@@ -79,8 +79,8 @@ public sealed partial class MainWindow
         }
         else
         {
-            MenuButton.ClearValue(WidthProperty);
-            MenuButton.ClearValue(HeightProperty);
+            MenuButton.ClearValue(FrameworkElement.WidthProperty);
+            MenuButton.ClearValue(FrameworkElement.HeightProperty);
         }
         TopRow.Height = new GridLength(labels ? (large ? 58 : 52) : 40);
         Tabs.VerticalAlignment = labels ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
