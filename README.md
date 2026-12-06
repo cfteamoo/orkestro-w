@@ -1,0 +1,50 @@
+# Orkestro for Windows
+
+A native Windows connection manager for Remote Desktop and SSH (WinUI 3, .NET 10).
+
+- **Remote Desktop** through the client of Windows itself (`mstscax.dll`, the same as Remote
+  Desktop Connection): NLA, certificates, clipboard, sound, scaling for high-DPI screens.
+- **SSH** with SSH.NET, in a terminal drawn by xterm.js in WebView2, with Windows Terminal's
+  colours and font.
+- **Connection tree** with folders, drag and drop, search; sessions in tabs.
+- **Passwords encrypted** (AES-256-GCM), optionally with a master password (Argon2id).
+- **Backups** of the connections file, restore, re-encryption with the master password.
+- **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
+- English and Russian.
+
+The app works with the same files as Orkestro Classic (the Electron app,
+[cfteamoo/orkestro](https://github.com/cfteamoo/orkestro)): `Documents\Orkestro\Connections.orkestro`,
+its backups and the key in `%APPDATA%\Orkestro`. While Orkestro Classic is open, this app only
+reads the file.
+
+## Layout
+
+| Folder | What |
+| --- | --- |
+| `src/Orkestro` | The WinUI app: window, tree, tabs, settings, sessions |
+| `src/Orkestro.Rdp` | The Remote Desktop client of Windows, hosted in a child window |
+| `src/Orkestro.Core` | The connections file, encryption, backups, sharing, tree, interface strings |
+| `tests/Orkestro.Core.Tests` | Tests of the core, with files written the way Orkestro Classic writes them |
+| `tools/fixtures` | Writes those test files (Node.js) |
+| `installer` | Inno Setup script |
+
+## Build
+
+The core and its tests build on any system with the .NET 10 SDK:
+
+```sh
+dotnet test tests/Orkestro.Core.Tests
+```
+
+The app builds on Windows only. GitHub Actions (`.github/workflows/build.yml`) generates the
+Remote Desktop interop from `C:\Windows\System32\mstscax.dll` with TlbImp, publishes a
+self-contained x64 build and makes the installer with Inno Setup.
+
+## Releases
+
+`VERSION` holds the version (0.1, 0.2 … are pre-releases, then 1.0 …). A push to `main` with a new
+version publishes `v<version>` with `Orkestro-<version>-x64-setup.exe`; the text comes from
+`RELEASE_NOTES.md`. The installer is for the current user and needs no administrator rights; it is
+not signed, so SmartScreen asks on first launch (More info → Run anyway).
+
+Third-party components: see `THIRD-PARTY-NOTICES.md`.

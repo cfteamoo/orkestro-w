@@ -1,0 +1,8 @@
+bin/
+obj/
+out/
+*.user
+.vs/
+node_modules/
+# Generated on the build machine from Windows' own mstscax.dll (see .github/workflows/build.yml).
+lib/MSTSCLib.dll
