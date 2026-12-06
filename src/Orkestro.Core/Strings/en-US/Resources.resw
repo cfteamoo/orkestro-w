@@ -7,7 +7,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="About_Releases" xml:space="preserve"><value>Releases on GitHub</value></data>
-  <data name="About_Text" xml:space="preserve"><value>Connection manager for Remote Desktop and SSH. Works with the same connections file as Orkestro Classic.</value></data>
+  <data name="About_Text" xml:space="preserve"><value>Connection manager for Remote Desktop and SSH.</value></data>
   <data name="About_Version" xml:space="preserve"><value>Version {0}</value></data>
   <data name="App_SaveFailedText" xml:space="preserve"><value>The connections file couldn't be written: {0}</value></data>
   <data name="App_SaveFailedTitle" xml:space="preserve"><value>Changes not saved</value></data>
@@ -15,6 +15,7 @@
   <data name="Backup_Damaged" xml:space="preserve"><value>damaged</value></data>
   <data name="Backup_Empty" xml:space="preserve"><value>No backups yet</value></data>
   <data name="Backup_Enabled" xml:space="preserve"><value>Make backups</value></data>
+  <data name="Backup_Folder" xml:space="preserve"><value>Backup folder</value></data>
   <data name="Backup_Frequency" xml:space="preserve"><value>How often</value></data>
   <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself.</value></data>
   <data name="Backup_Keep" xml:space="preserve"><value>Keep</value></data>
@@ -72,7 +73,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_Ssh" xml:space="preserve"><value>SSH connection</value></data>
   <data name="Editor_SshSection" xml:space="preserve"><value>Terminal</value></data>
   <data name="Editor_Username" xml:space="preserve"><value>User</value></data>
-  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP connections open in Orkestro Classic for now</value></data>
+  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP connections aren't supported here yet</value></data>
   <data name="Lock_Password" xml:space="preserve"><value>Master password</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Master password</value></data>
   <data name="Lock_Unlock" xml:space="preserve"><value>Unlock</value></data>
@@ -81,6 +82,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Menu_Export" xml:space="preserve"><value>Export to an Orkestro file…</value></data>
   <data name="Menu_Import" xml:space="preserve"><value>Import from an Orkestro file…</value></data>
   <data name="Menu_Lock" xml:space="preserve"><value>Lock</value></data>
+  <data name="Menu_OpenLog" xml:space="preserve"><value>Open the log folder</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Menu_Title" xml:space="preserve"><value>Menu</value></data>
   <data name="Prompt_Connect" xml:space="preserve"><value>Connect</value></data>
@@ -92,10 +94,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Rdp_NoClient" xml:space="preserve"><value>Windows' Remote Desktop client couldn't be started</value></data>
   <data name="ReadOnly_CantEdit" xml:space="preserve"><value>Close Orkestro Classic to change connections</value></data>
   <data name="ReadOnly_CantSave" xml:space="preserve"><value>Not saved: Orkestro Classic is open</value></data>
-  <data name="ReadOnly_NoFileYet" xml:space="preserve"><value>There is no connections file yet. Close Orkestro Classic, and Orkestro will create one.</value></data>
-  <data name="ReadOnly_SettingsText" xml:space="preserve"><value>Settings are stored in the connections file: close Orkestro Classic to change them.</value></data>
-  <data name="ReadOnly_Text" xml:space="preserve"><value>Both apps use the same connections file. Until you close Orkestro Classic, connections can only be opened here, not changed.</value></data>
-  <data name="ReadOnly_Title" xml:space="preserve"><value>Orkestro Classic is open</value></data>
   <data name="Resolution_Window" xml:space="preserve"><value>As the tab</value></data>
   <data name="Search_Placeholder" xml:space="preserve"><value>Name, address or user</value></data>
   <data name="Session_Close" xml:space="preserve"><value>Close</value></data>
@@ -111,6 +109,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Settings_HostKeyCheckHint" xml:space="preserve"><value>Remember the key on the first connection and warn if it changes. Off: any key is accepted.</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
   <data name="Settings_LanguageRestart" xml:space="preserve"><value>The language changes when Orkestro starts again. Restart now? Open sessions will close.</value></data>
+  <data name="Settings_Log" xml:space="preserve"><value>Log</value></data>
+  <data name="Settings_LogHint" xml:space="preserve"><value>For bug reports: the steps of connections and errors, without passwords.</value></data>
   <data name="Settings_MasterChange" xml:space="preserve"><value>Change password…</value></data>
   <data name="Settings_MasterChanged" xml:space="preserve"><value>The master password has been changed. Backups are re-encrypted with it.</value></data>
   <data name="Settings_MasterDisabled" xml:space="preserve"><value>The master password is off. Backups have been re-encrypted too.</value></data>
@@ -122,6 +122,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Settings_MasterOn" xml:space="preserve"><value>Master password: on</value></data>
   <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Turn off</value></data>
   <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Turn on…</value></data>
+  <data name="Settings_NavAbout" xml:space="preserve"><value>About</value></data>
+  <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
   <data name="Settings_NewPassword" xml:space="preserve"><value>Enter the new master password.</value></data>
   <data name="Settings_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="Settings_Rdp" xml:space="preserve"><value>Remote Desktop (RDP)</value></data>
@@ -140,7 +142,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Settings_RestartNow" xml:space="preserve"><value>Restart</value></data>
   <data name="Settings_Scrollback" xml:space="preserve"><value>Lines kept above the screen</value></data>
   <data name="Settings_Security" xml:space="preserve"><value>Security</value></data>
-  <data name="Settings_SharedWithClassic" xml:space="preserve"><value>Orkestro Classic uses the same file, backups and key.</value></data>
   <data name="Settings_Sort" xml:space="preserve"><value>Connection order</value></data>
   <data name="Settings_Ssh" xml:space="preserve"><value>SSH</value></data>
   <data name="Settings_SshNewSessions" xml:space="preserve"><value>Changes apply to new sessions.</value></data>

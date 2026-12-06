@@ -18,11 +18,13 @@
   with a new version publishes tag `v0.N` "Orkestro 0.N" with the installer. Tags can't be pushed
   from the session, and the session can't create or edit releases: the workflow does.
   Update `RELEASE_NOTES.md` (a `## 0.N` section) before a release. Bump only for finished work.
-- Orkestro Classic (the Electron app, `cfteamoo/orkestro`) uses the same connections file, backups
-  and keys. Their formats must stay compatible both ways: keep every JSON field this app doesn't
-  know; never delete a key (the old one goes to `vault.key.old`), except when the master password
-  is turned on (after every backup is re-encrypted and checked). While Classic is open this app
-  only reads the file.
+- Orkestro Classic (the Electron app, `cfteamoo/orkestro`) keeps its own folders (`Orkestro
+  Classic`); this app owns `Documents\Orkestro` and `%APPDATA%\Orkestro`. The file formats
+  (`.orkestro`, `.orkestro-share`) must stay compatible both ways: keep every JSON field this app
+  doesn't know. Never delete a key (the old one goes to `vault.key.old`), except when the master
+  password is turned on (after every backup is re-encrypted and checked).
+- The app installs into `%LOCALAPPDATA%\Programs\Orkestro`; its log is
+  `%LOCALAPPDATA%\Orkestro\WinUI\orkestro.log` (menu ☰ → Open the log folder).
 - New settings default to how things look "out of the box", or to what the owner chose.
 - Our own code; anything may be taken from Orkestro and Orkestro X (our apps); nothing from Conduit.
 - Full names for our programs and files, no abbreviations.

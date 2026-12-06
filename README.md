@@ -12,10 +12,10 @@ A native Windows connection manager for Remote Desktop and SSH (WinUI 3, .NET 10
 - **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
 - English and Russian.
 
-The app works with the same files as Orkestro Classic (the Electron app,
-[cfteamoo/orkestro](https://github.com/cfteamoo/orkestro)): `Documents\Orkestro\Connections.orkestro`,
-its backups and the key in `%APPDATA%\Orkestro`. While Orkestro Classic is open, this app only
-reads the file.
+Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups
+next to it in `Backups`, the key in `%APPDATA%\Orkestro`. The file formats are the same as in
+Orkestro Classic (the Electron app, [cfteamoo/orkestro](https://github.com/cfteamoo/orkestro)), which
+keeps its own folders (`Orkestro Classic`): files and `.orkestro-share` exports open in both.
 
 ## Layout
 

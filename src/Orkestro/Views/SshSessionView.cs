@@ -36,19 +36,55 @@ public sealed partial class SshSessionView : Grid, ITabContent
         _window = window;
         NodeId = nodeId;
         var dark = ThemeIsDark();
-        _web.DefaultBackgroundColor = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
+        var background = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
+        // The whole tab has the terminal's colour, so no strip of another colour shows at any moment.
+        Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(background);
+        _web.DefaultBackgroundColor = background;
+        _web.HorizontalAlignment = HorizontalAlignment.Left;
+        _web.VerticalAlignment = VerticalAlignment.Top;
         Children.Add(_web);
         Children.Add(_bar);
-        Loaded += async (_, _) =>
+        // WebView2 is given the tab's size explicitly every time it changes: left to itself it kept
+        // the size it had when it was made (one line high).
+        SizeChanged += (_, e) => SizeWeb(e.NewSize.Width, e.NewSize.Height);
+        Loaded += (_, _) =>
         {
+            SizeWeb(ActualWidth, ActualHeight);
             if (_started)
             {
                 Post(new JsonObject { ["t"] = "focus" });
                 return;
             }
-            _started = true;
-            await InitAsync();
+            TryStart();
         };
+    }
+
+    private void SizeWeb(double width, double height)
+    {
+        if (width < 1 || height < 1) return;
+        _web.Width = width;
+        _web.Height = height;
+        if (!_started) TryStart();
+    }
+
+    /// <summary>The terminal is made once the tab has its real size, after WinUI's layout pass.</summary>
+    private void TryStart()
+    {
+        if (_started || !IsLoaded || ActualHeight < 40 || ActualWidth < 40) return;
+        _started = true;
+        Log.Info($"ssh view {(int)ActualWidth}x{(int)ActualHeight}");
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            try
+            {
+                await InitAsync();
+            }
+            catch (Exception e)
+            {
+                Log.Error("ssh start", e);
+                ShowBar(L.T("Session_Failed"), e.Message, InfoBarSeverity.Error, reconnect: false);
+            }
+        });
     }
 
     public string? NodeId { get; }
@@ -112,6 +148,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 _cols = Json.Int(m, "cols", 80);
                 _rows = Json.Int(m, "rows", 24);
                 _pageReady = true;
+                Log.Info($"ssh terminal {_cols}x{_rows}");
                 Flush();
                 _ = ConnectAsync();
                 break;

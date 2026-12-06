@@ -48,24 +48,51 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _resizeTimer.IsRepeating = false;
         _resizeTimer.Tick += (_, _) => SendSize();
 
-        Loaded += async (_, _) =>
+        Loaded += (_, _) =>
         {
-            UpdateNative();
+            QueueUpdateNative();
             if (_started) return;
             _started = true;
-            await StartAsync();
+            // Not inside Loaded: the client's window is made once WinUI has finished this pass.
+            DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    await StartAsync();
+                }
+                catch (Exception e)
+                {
+                    Log.Error("rdp start", e);
+                    ShowStatus(L.T("Session_Failed"), busy: false, details: e.Message, canReconnect: true);
+                }
+            });
         };
         Unloaded += (_, _) => UpdateNative();
         _viewport.SizeChanged += (_, _) =>
         {
-            UpdateNative();
+            QueueUpdateNative();
             if (_connected && !_fixedSize)
             {
                 _resizeTimer.Stop();
                 _resizeTimer.Start();
             }
         };
-        LayoutUpdated += (_, _) => UpdateNative();
+        // After the layout pass, once for many: placing the Remote Desktop window inside WinUI's own
+        // layout event would run into WinUI while it is busy.
+        LayoutUpdated += (_, _) => QueueUpdateNative();
+    }
+
+    private bool _updateQueued;
+
+    private void QueueUpdateNative()
+    {
+        if (_updateQueued || _client is null) return;
+        _updateQueued = true;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _updateQueued = false;
+            UpdateNative();
+        });
     }
 
     public string? NodeId { get; }
@@ -112,8 +139,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             ShowStatus(L.T("Rdp_NoClient"), busy: false, details: e.Message, canReconnect: false);
             return;
         }
-        _client.Connected += OnConnected;
-        _client.Disconnected += OnDisconnected;
+        // The client's events come from inside the control: the work is done a moment later, on the
+        // window's own queue, not inside them.
+        _client.Connected += () => DispatcherQueue.TryEnqueue(OnConnected);
+        _client.LoginComplete += () => DispatcherQueue.TryEnqueue(OnLoginComplete);
+        _client.Disconnected += (reason, text) => DispatcherQueue.TryEnqueue(() => OnDisconnected(reason, text));
 
         var s = _window.Settings;
         string Own(string key, bool global) => node.Get(key) switch
@@ -163,7 +193,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 desktopScale,
                 deviceScale,
                 _fixedSize));
-            Log.Info($"rdp connect {w}x{h} scale {desktopScale}");
         }
         catch (Exception e)
         {
@@ -187,8 +216,17 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         return (w, h);
     }
 
+    /// <summary>Now the server can take the tab's size and the screen's scale.</summary>
+    private void OnLoginComplete()
+    {
+        if (_closing) return;
+        _sentSize = (0, 0);
+        SendSize();
+    }
+
     private void OnConnected()
     {
+        if (_closing) return;
         _connected = true;
         _overlay.Visibility = Visibility.Collapsed;
         UpdateNative();
@@ -247,7 +285,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         var raster = XamlRoot?.RasterizationScale ?? 1.0;
         var desktopScale = Math.Clamp((int)Math.Round((highDpi ? raster : 1.0) * zoom), 100, 500);
         var deviceScale = desktopScale >= 180 ? 180 : desktopScale >= 140 ? 140 : 100;
-        if (_client.UpdateDisplay(w, h, desktopScale, deviceScale)) _sentSize = (w, h);
+        if (_client.UpdateDisplay(w, h, desktopScale, deviceScale))
+        {
+            _sentSize = (w, h);
+            Log.Info($"rdp size {w}x{h} scale {desktopScale}");
+        }
     }
 
     public void SetSelected(bool selected)
@@ -258,6 +300,18 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     }
 
     public void UpdateNative()
+    {
+        try
+        {
+            PlaceNative();
+        }
+        catch (Exception e)
+        {
+            Log.Error("rdp place", e);
+        }
+    }
+
+    private void PlaceNative()
     {
         if (_client is null) return;
         var show = _connected && _selected && !_closing && _window.NativeAllowed && IsLoaded && XamlRoot is not null

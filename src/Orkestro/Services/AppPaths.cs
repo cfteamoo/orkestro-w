@@ -4,9 +4,9 @@ using Orkestro.Core.Vault;
 namespace Orkestro.Services;
 
 /// <summary>
-/// Where things are. The connections file, the backups and the keys are the same ones Orkestro
-/// Classic uses (both apps work with one file); what belongs to this app alone lives in
-/// %APPDATA%\Orkestro\WinUI and %LOCALAPPDATA%\Orkestro\WinUI.
+/// Where things are: Documents\Orkestro (connections file, backups), %APPDATA%\Orkestro (keys,
+/// this app's small files in WinUI) and %LOCALAPPDATA%\Orkestro\WinUI (log, terminal data).
+/// Orkestro Classic keeps its own folders (Orkestro Classic); the file formats are the same.
 /// </summary>
 public static class AppPaths
 {
@@ -17,7 +17,7 @@ public static class AppPaths
 
     public static string BackupFolder => Path.Combine(DocumentsFolder, "Backups");
 
-    /// <summary>%APPDATA%\Orkestro: vault.key and vault.key.old (shared with Orkestro Classic).</summary>
+    /// <summary>%APPDATA%\Orkestro: vault.key and vault.key.old.</summary>
     public static string SharedAppData =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Orkestro");
 

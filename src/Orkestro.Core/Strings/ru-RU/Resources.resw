@@ -7,7 +7,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="About_Releases" xml:space="preserve"><value>Релизы на GitHub</value></data>
-  <data name="About_Text" xml:space="preserve"><value>Менеджер подключений по RDP и SSH. Работает с тем же файлом подключений, что и Orkestro Classic.</value></data>
+  <data name="About_Text" xml:space="preserve"><value>Менеджер подключений по RDP и SSH.</value></data>
   <data name="About_Version" xml:space="preserve"><value>Версия {0}</value></data>
   <data name="App_SaveFailedText" xml:space="preserve"><value>Не удалось записать файл подключений: {0}</value></data>
   <data name="App_SaveFailedTitle" xml:space="preserve"><value>Изменения не сохранены</value></data>
@@ -15,6 +15,7 @@
   <data name="Backup_Damaged" xml:space="preserve"><value>файл повреждён</value></data>
   <data name="Backup_Empty" xml:space="preserve"><value>Бэкапов пока нет</value></data>
   <data name="Backup_Enabled" xml:space="preserve"><value>Делать бэкап</value></data>
+  <data name="Backup_Folder" xml:space="preserve"><value>Папка с бэкапами</value></data>
   <data name="Backup_Frequency" xml:space="preserve"><value>Как часто</value></data>
   <data name="Backup_Hint" xml:space="preserve"><value>Копии файла подключений. Пароли в них зашифрованы, как и в самом файле.</value></data>
   <data name="Backup_Keep" xml:space="preserve"><value>Хранить</value></data>
@@ -73,7 +74,7 @@
   <data name="Editor_Ssh" xml:space="preserve"><value>SSH-подключение</value></data>
   <data name="Editor_SshSection" xml:space="preserve"><value>Терминал</value></data>
   <data name="Editor_Username" xml:space="preserve"><value>Пользователь</value></data>
-  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP-подключения пока открываются в Orkestro Classic</value></data>
+  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP-подключения здесь пока не поддерживаются</value></data>
   <data name="Lock_Password" xml:space="preserve"><value>Мастер-пароль</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Мастер-пароль</value></data>
   <data name="Lock_Unlock" xml:space="preserve"><value>Открыть</value></data>
@@ -82,6 +83,7 @@
   <data name="Menu_Export" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
   <data name="Menu_Import" xml:space="preserve"><value>Импорт из файла Orkestro…</value></data>
   <data name="Menu_Lock" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="Menu_OpenLog" xml:space="preserve"><value>Открыть папку с логом</value></data>
   <data name="Menu_Settings" xml:space="preserve"><value>Настройки</value></data>
   <data name="Menu_Title" xml:space="preserve"><value>Меню</value></data>
   <data name="Prompt_Connect" xml:space="preserve"><value>Подключиться</value></data>
@@ -93,10 +95,6 @@
   <data name="Rdp_NoClient" xml:space="preserve"><value>Не удалось запустить клиент удалённого рабочего стола Windows</value></data>
   <data name="ReadOnly_CantEdit" xml:space="preserve"><value>Закройте Orkestro Classic, чтобы менять подключения</value></data>
   <data name="ReadOnly_CantSave" xml:space="preserve"><value>Не сохранено: открыт Orkestro Classic</value></data>
-  <data name="ReadOnly_NoFileYet" xml:space="preserve"><value>Файла подключений ещё нет. Закройте Orkestro Classic, и Orkestro создаст его.</value></data>
-  <data name="ReadOnly_SettingsText" xml:space="preserve"><value>Настройки хранятся в файле подключений: закройте Orkestro Classic, чтобы их изменить.</value></data>
-  <data name="ReadOnly_Text" xml:space="preserve"><value>Обе программы работают с одним файлом подключений. Пока Orkestro Classic открыт, здесь подключения можно только открывать, но не менять.</value></data>
-  <data name="ReadOnly_Title" xml:space="preserve"><value>Открыт Orkestro Classic</value></data>
   <data name="Resolution_Window" xml:space="preserve"><value>По размеру вкладки</value></data>
   <data name="Search_Placeholder" xml:space="preserve"><value>Имя, адрес или логин</value></data>
   <data name="Session_Close" xml:space="preserve"><value>Закрыть</value></data>
@@ -112,6 +110,8 @@
   <data name="Settings_HostKeyCheckHint" xml:space="preserve"><value>Запомнить ключ при первом подключении и предупреждать, если он сменится. Выключено — принимается любой.</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Язык</value></data>
   <data name="Settings_LanguageRestart" xml:space="preserve"><value>Язык сменится при следующем запуске Orkestro. Перезапустить сейчас? Открытые сессии закроются.</value></data>
+  <data name="Settings_Log" xml:space="preserve"><value>Лог</value></data>
+  <data name="Settings_LogHint" xml:space="preserve"><value>Для разбора ошибок: шаги подключений и ошибки, без паролей.</value></data>
   <data name="Settings_MasterChange" xml:space="preserve"><value>Сменить пароль…</value></data>
   <data name="Settings_MasterChanged" xml:space="preserve"><value>Мастер-пароль сменён. Бэкапы перешифрованы им.</value></data>
   <data name="Settings_MasterDisabled" xml:space="preserve"><value>Мастер-пароль выключен. Бэкапы тоже перешифрованы.</value></data>
@@ -123,6 +123,8 @@
   <data name="Settings_MasterOn" xml:space="preserve"><value>Мастер-пароль: включён</value></data>
   <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Выключить</value></data>
   <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Включить…</value></data>
+  <data name="Settings_NavAbout" xml:space="preserve"><value>О программе</value></data>
+  <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
   <data name="Settings_NewPassword" xml:space="preserve"><value>Введите новый мастер-пароль.</value></data>
   <data name="Settings_OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
   <data name="Settings_Rdp" xml:space="preserve"><value>Удалённый рабочий стол (RDP)</value></data>
@@ -141,7 +143,6 @@
   <data name="Settings_RestartNow" xml:space="preserve"><value>Перезапустить</value></data>
   <data name="Settings_Scrollback" xml:space="preserve"><value>Строк над экраном</value></data>
   <data name="Settings_Security" xml:space="preserve"><value>Безопасность</value></data>
-  <data name="Settings_SharedWithClassic" xml:space="preserve"><value>Orkestro Classic использует тот же файл, бэкапы и ключ.</value></data>
   <data name="Settings_Sort" xml:space="preserve"><value>Порядок подключений</value></data>
   <data name="Settings_Ssh" xml:space="preserve"><value>SSH</value></data>
   <data name="Settings_SshNewSessions" xml:space="preserve"><value>Изменения действуют для новых сессий.</value></data>

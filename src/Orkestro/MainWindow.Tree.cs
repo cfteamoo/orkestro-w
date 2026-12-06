@@ -75,7 +75,7 @@ public sealed partial class MainWindow
 
     private void ConnectionTree_Collapsed(TreeView sender, TreeViewCollapsedEventArgs args) => SetCollapsed(args.Item as TreeItem, true);
 
-    /// <summary>Remembered in the file, as Orkestro Classic does; written a moment later, once for several clicks.</summary>
+    /// <summary>Remembered in the file; written a moment later, once for several clicks.</summary>
     private void SetCollapsed(TreeItem? item, bool collapsed)
     {
         if (item is null || FindNode(item.Id) is not { IsFolder: true } node || node.Collapsed == collapsed) return;
@@ -391,6 +391,7 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Menu_Lock"), "", LockNow));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData)));
         menu.Items.Add(Item(L.T("Menu_About"), "", () => _ = Dialogs.AboutAsync()));
         ShowMenu(menu, MenuButton);
     }

@@ -46,18 +46,40 @@ public sealed class RdpClient : IDisposable
     private readonly RdpAxControl _ax;
     private bool _disposed;
 
+    static RdpClient()
+    {
+        // WinForms would otherwise put its own SynchronizationContext on the window's thread when
+        // its first control is made: the app's awaits would then go on inside a WinForms window's
+        // message handler, where WinUI must not be called (it ends the app).
+        WindowsFormsSynchronizationContext.AutoInstall = false;
+    }
+
     public RdpClient(IntPtr parentWindow)
     {
         var clsid = ClassIds.FirstOrDefault(IsRegistered) ?? throw new NotSupportedException("the Remote Desktop client of Windows is not installed");
-        _host = new HostPanel(parentWindow);
-        _ax = new RdpAxControl(clsid, this) { Dock = DockStyle.Fill };
-        ((ISupportInitialize)_ax).BeginInit();
-        _host.Controls.Add(_ax);
-        ((ISupportInitialize)_ax).EndInit();
-        _host.CreateControl();
-        _ = _ax.Handle; // makes sure the control itself is created
-        _host.Visible = false;
+        Trace?.Invoke($"create {clsid}");
+        var context = SynchronizationContext.Current;
+        try
+        {
+            _host = new HostPanel(parentWindow);
+            _ax = new RdpAxControl(clsid, this) { Dock = DockStyle.Fill };
+            ((ISupportInitialize)_ax).BeginInit();
+            _host.Controls.Add(_ax);
+            ((ISupportInitialize)_ax).EndInit();
+            _host.CreateControl();
+            _ = _ax.Handle; // makes sure the control itself is created
+            _host.Visible = false;
+        }
+        finally
+        {
+            // Whatever WinForms did, the thread keeps the app's own context.
+            if (SynchronizationContext.Current != context) SynchronizationContext.SetSynchronizationContext(context);
+        }
+        Trace?.Invoke("created");
     }
+
+    /// <summary>Steps of a session, for the app's log (never passwords).</summary>
+    public static Action<string>? Trace { get; set; }
 
     public event Action? Connecting;
     public event Action? Connected;
@@ -126,11 +148,9 @@ public sealed class RdpClient : IDisposable
         ns.AllowPromptingForCredentials = string.IsNullOrEmpty(o.Password);
         ns.DisableConnectionBar = true;
 
-        _pendingScale = (o.DesktopScale, o.DeviceScale);
+        Trace?.Invoke($"connect {o.Width}x{o.Height} depth {o.ColorDepth} nla {o.Nla} scale {o.DesktopScale}");
         rdp.Connect();
     }
-
-    private (int Desktop, int Device)? _pendingScale;
 
     public void Disconnect()
     {
@@ -191,20 +211,22 @@ public sealed class RdpClient : IDisposable
         }
     }
 
-    internal void RaiseConnecting() => Connecting?.Invoke();
+    internal void RaiseConnecting()
+    {
+        Trace?.Invoke("event connecting");
+        Connecting?.Invoke();
+    }
 
-    internal void RaiseConnected() => Connected?.Invoke();
+    internal void RaiseConnected()
+    {
+        Trace?.Invoke("event connected");
+        Connected?.Invoke();
+    }
 
     internal void RaiseLoginComplete()
     {
+        Trace?.Invoke("event login complete");
         LoginComplete?.Invoke();
-        if (_pendingScale is { } s && s.Desktop != 100)
-        {
-            var width = _host.ClientSize.Width;
-            var height = _host.ClientSize.Height;
-            UpdateDisplay(width, height, s.Desktop, s.Device);
-        }
-        _pendingScale = null;
     }
 
     internal void RaiseDisconnected(int reason)
@@ -218,6 +240,7 @@ public sealed class RdpClient : IDisposable
         {
             text = "";
         }
+        Trace?.Invoke($"event disconnected {reason}");
         Disconnected?.Invoke(reason, text ?? "");
     }
 

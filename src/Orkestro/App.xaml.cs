@@ -35,7 +35,7 @@ public partial class App : Application
         _single = new Mutex(true, @"Local\Orkestro.WinUI.SingleInstance", out var first);
         if (!first)
         {
-            using var other = ClassicWatch.FindOtherInstance();
+            using var other = OtherInstance.Find();
             if (other is not null && other.MainWindowHandle != IntPtr.Zero)
             {
                 ShowWindow(other.MainWindowHandle, 9); // SW_RESTORE
@@ -46,6 +46,7 @@ public partial class App : Application
         }
 
         Log.Info($"start {AppPaths.Version}");
+        Orkestro.Rdp.RdpClient.Trace = message => Log.Info($"rdp {message}");
         // The terminal's WebView2 keeps its data with this app's own files, not next to the program.
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppPaths.OwnLocalData, "WebView2"));
         // The language is in the connections file's settings, which can be read before it is unlocked.

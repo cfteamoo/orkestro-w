@@ -61,8 +61,6 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <InfoBar x:Name="ReadOnlyBar" Grid.Row="0" Margin="6,0,6,6" Severity="Warning" IsClosable="False" IsOpen="False" />
-
             <TextBox x:Name="SearchBox" Grid.Row="1" Margin="8,0,8,6" Visibility="Collapsed"
                      TextChanged="SearchBox_TextChanged" KeyDown="SearchBox_KeyDown" />
 

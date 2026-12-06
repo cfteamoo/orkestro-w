@@ -22,7 +22,6 @@ namespace Orkestro;
 public sealed partial class MainWindow : Window
 {
     private readonly VaultStore _store = new(AppPaths.Vault);
-    private readonly DispatcherQueueTimer _classicTimer;
     private readonly DispatcherQueueTimer _reloadTimer;
     private readonly DispatcherQueueTimer _statusTimer;
     private FileSystemWatcher? _watcher;
@@ -32,7 +31,6 @@ public sealed partial class MainWindow : Window
     private int _overlays;
 
     private bool _locked;
-    private bool _classicOpen;
 
     public MainWindow()
     {
@@ -59,9 +57,6 @@ public sealed partial class MainWindow : Window
         Results.ItemsSource = _results;
 
         var dq = DispatcherQueue;
-        _classicTimer = dq.CreateTimer();
-        _classicTimer.Interval = TimeSpan.FromSeconds(3);
-        _classicTimer.Tick += async (_, _) => await CheckClassicAsync();
         _reloadTimer = dq.CreateTimer();
         _reloadTimer.Interval = TimeSpan.FromMilliseconds(700);
         _reloadTimer.IsRepeating = false;
@@ -99,20 +94,11 @@ public sealed partial class MainWindow : Window
         if (_started) return;
         _started = true;
         UpdateDragRegion();
-        _classicOpen = ClassicWatch.IsClassicRunning();
-        _store.ReadOnly = _classicOpen;
-        UpdateReadOnlyBar();
 
         VaultStatus status;
         try
         {
             status = await _store.OpenAsync();
-        }
-        catch (VaultReadOnlyException)
-        {
-            ShowError(L.T("Vault_OpenFailed"), L.T("ReadOnly_NoFileYet"));
-            _classicTimer.Start();
-            return;
         }
         catch (VaultFormatException e)
         {
@@ -133,7 +119,6 @@ public sealed partial class MainWindow : Window
 
         ApplySettingsToUi();
         StartWatching();
-        _classicTimer.Start();
         if (status == VaultStatus.Locked) ShowLock();
         else await AfterUnlockAsync();
     }
@@ -205,8 +190,6 @@ public sealed partial class MainWindow : Window
         LockTitle.Text = L.T("Lock_Title");
         LockPassword.PlaceholderText = L.T("Lock_Password");
         UnlockButton.Content = L.T("Lock_Unlock");
-        ReadOnlyBar.Title = L.T("ReadOnly_Title");
-        ReadOnlyBar.Message = L.T("ReadOnly_Text");
         ErrorFolderButton.Content = L.T("Settings_OpenFolder");
     }
 
@@ -335,7 +318,6 @@ public sealed partial class MainWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
-        _classicTimer.Stop();
         _watcher?.Dispose();
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
         {

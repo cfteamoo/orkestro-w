@@ -8,7 +8,7 @@ using Orkestro.Views;
 
 namespace Orkestro;
 
-/// <summary>The connections file: saving, reading it again after Orkestro Classic wrote it, the master password.</summary>
+/// <summary>The connections file: saving, reading it again after another program wrote it, the master password.</summary>
 public sealed partial class MainWindow
 {
     /// <summary>Write the file. On any failure the file is read again, so the tree shows what is really saved.</summary>
@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>False (with a note) while Orkestro Classic has the file open.</summary>
+    /// <summary>False (with a note) when the file may not be written.</summary>
     public bool EnsureWritable()
     {
         if (!_store.ReadOnly) return true;
@@ -94,7 +94,7 @@ public sealed partial class MainWindow
         if (await _store.ChangedOnDiskAsync()) await ReloadFromDiskAsync();
     }
 
-    /// <summary>Notice when Orkestro Classic writes the file.</summary>
+    /// <summary>Notice when another program (an older Orkestro, a sync tool) writes the file.</summary>
     private void StartWatching()
     {
         try
@@ -122,45 +122,6 @@ public sealed partial class MainWindow
         {
             Log.Error("watch", e);
         }
-    }
-
-    /// <summary>While Orkestro Classic is open, this app only reads the file.</summary>
-    private async Task CheckClassicAsync()
-    {
-        bool open;
-        try
-        {
-            open = await Task.Run(ClassicWatch.IsClassicRunning);
-        }
-        catch (Exception)
-        {
-            return;
-        }
-        if (open == _classicOpen) return;
-        _classicOpen = open;
-        _store.ReadOnly = open;
-        UpdateReadOnlyBar();
-        Log.Info(open ? "Orkestro Classic opened: read only" : "Orkestro Classic closed: writable");
-        if (!open)
-        {
-            if (!_store.IsOpen)
-            {
-                ErrorOverlay.Visibility = Visibility.Collapsed;
-                SetSidebarEnabled(true);
-                _started = false;
-                await StartAsync();
-                return;
-            }
-            await ReloadIfChangedAsync();
-        }
-        RefreshSettingsTab();
-    }
-
-    private void UpdateReadOnlyBar()
-    {
-        ReadOnlyBar.IsOpen = _classicOpen;
-        ConnectionTree.CanDragItems = !_classicOpen;
-        ConnectionTree.CanReorderItems = !_classicOpen;
     }
 
     // ---- master password ----

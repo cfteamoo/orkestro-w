@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.2
+
+- Remote Desktop no longer closes the app when connecting: the client's window is made after
+  WinUI's layout pass, its events are handled a moment later, and WinForms no longer takes over
+  the app's thread. Each step of a connection goes to the log.
+- The SSH terminal fills the whole tab (it was one line high).
+- Settings in sections (General, RDP, SSH, Security, Backups, About), one row per setting.
+- Menu ☰ → Open the log folder (also in Settings → About).
+- Installs into `AppData\Local\Programs\Orkestro`; the 0.1 folder `Orkestro WinUI` is removed. The
+  installer stops if the old Electron Orkestro is still in that folder.
+- No more "Orkestro Classic is open" mode: Orkestro Classic now keeps its own folders.
+
 ## 0.1
 
 The first version of the native Windows app (WinUI 3).

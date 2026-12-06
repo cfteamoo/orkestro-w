@@ -60,7 +60,7 @@ public sealed partial class MainWindow
         AddTab(L.T("Settings_Title"), "", new SettingsView(this));
     }
 
-    /// <summary>The settings tab shows the file as it is now (after a reload or Orkestro Classic opening).</summary>
+    /// <summary>The settings tab shows the file as it is now (after the file was read again).</summary>
     private void RefreshSettingsTab()
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
