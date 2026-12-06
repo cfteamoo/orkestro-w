@@ -44,5 +44,9 @@ public static class AppPaths
         }
     }
 
-    public const string ReleasesUrl = "https://github.com/cfteamoo/orkestro-w/releases";
+    public const string Repository = "cfteamoo/orkestro-w";
+
+    public const string RepositoryUrl = "https://github.com/" + Repository;
+
+    public const string ReleasesUrl = RepositoryUrl + "/releases";
 }

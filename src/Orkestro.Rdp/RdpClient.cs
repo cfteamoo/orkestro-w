@@ -207,6 +207,25 @@ public sealed class RdpClient : IDisposable
         }
     }
 
+    /// <summary>
+    /// Ctrl+Alt+Del on the server: Ctrl+Alt+End is the Remote Desktop client's own key for it (the
+    /// real Ctrl+Alt+Del always stays with this computer).
+    /// </summary>
+    public void SendCtrlAltDel()
+    {
+        if (_disposed || State != 1) return;
+        SetForegroundWindow(_host.Handle);
+        Focus();
+        const byte ctrl = 0x11, alt = 0x12, end = 0x23;
+        const uint extended = 0x0001, up = 0x0002;
+        keybd_event(ctrl, 0x1d, 0, 0);
+        keybd_event(alt, 0x38, 0, 0);
+        keybd_event(end, 0x4f, extended, 0);
+        keybd_event(end, 0x4f, extended | up, 0);
+        keybd_event(alt, 0x38, up, 0);
+        keybd_event(ctrl, 0x1d, up, 0);
+    }
+
     /// <summary>Tell the server the new size and scale (Windows 8.1 / Server 2012 R2 and newer).</summary>
     public bool UpdateDisplay(int width, int height, int desktopScale, int deviceScale)
     {
@@ -291,6 +310,12 @@ public sealed class RdpClient : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool ClientToScreen(IntPtr hWnd, ref Point point);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern void keybd_event(byte vk, byte scan, uint flags, nuint extraInfo);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);

@@ -1,36 +1,37 @@
-using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json.Nodes;
 using Microsoft.UI;
-using Microsoft.UI.Dispatching;
+using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
-using Orkestro.Core.Model;
-using Orkestro.Core.Vault;
+using Microsoft.Web.WebView2.Core;
+using Orkestro.Host;
 using Orkestro.Services;
-using Orkestro.Views;
+using Windows.Graphics;
 using Windows.UI;
 using WinRT.Interop;
 
 namespace Orkestro;
 
 /// <summary>
-/// The window: one top row (menu, sidebar buttons, tabs, Windows' buttons), the connection tree
-/// at the left and the sessions in tabs. The parts are in MainWindow.*.cs.
+/// The window: the interface is a page (web\, shared with Orkestro Classic) in WebView2 filling the
+/// whole window; the tab bar is also the title bar, with Windows' minimize / maximize / close over
+/// its right end. The connections file, SSH and Remote Desktop are native (Host\*).
 /// </summary>
 public sealed partial class MainWindow : Window
 {
-    private readonly VaultStore _store = new(AppPaths.Vault);
-    private readonly DispatcherQueueTimer _reloadTimer;
-    private readonly DispatcherQueueTimer _statusTimer;
-    private FileSystemWatcher? _watcher;
+    /// <summary>The page's own address (the Web folder next to the program, served by WebView2).</summary>
+    private const string PageHost = "orkestro.example";
+
+    private readonly Bridge _bridge;
+    private readonly VaultApi _vault;
+    private readonly SshApi _ssh;
+    private readonly RdpApi _rdp;
+    private bool _dialogOpen;
+    private string? _tabBarColor;
+    private bool _closeConfirmed;
     private bool _started;
-
-    /// <summary>Dialogs and menus over the window: the Remote Desktop pictures hide meanwhile (they are separate windows and would cover them).</summary>
-    private int _overlays;
-
-    private bool _locked;
 
     public MainWindow()
     {
@@ -46,334 +47,309 @@ public sealed partial class MainWindow : Window
             Log.Error("icon", e);
         }
 
-        ExtendsContentIntoTitleBar = true;
-        SetTitleBar(DragRegion);
+        // No title bar of Windows: the page's tab bar is it (like Chrome).
+        AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard;
-        AppWindow.TitleBar.ButtonBackgroundColor = Colors.Transparent;
-        AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
+        if (AppWindow.Presenter is OverlappedPresenter op)
+        {
+            op.PreferredMinimumWidth = 760;
+            op.PreferredMinimumHeight = 480;
+        }
         WindowPlacement.Restore(AppWindow);
 
-        ConnectionTree.ItemsSource = _rootItems;
-        Results.ItemsSource = _results;
+        _bridge = new Bridge(DispatcherQueue);
+        _vault = new VaultApi(this, _bridge);
+        _ssh = new SshApi(_vault, _bridge, DispatcherQueue);
+        _rdp = new RdpApi(this, _vault, _bridge);
+        _ = new AppApi(this, _bridge);
+        ApplyColors();
 
-        var dq = DispatcherQueue;
-        _reloadTimer = dq.CreateTimer();
-        _reloadTimer.Interval = TimeSpan.FromMilliseconds(700);
-        _reloadTimer.IsRepeating = false;
-        _reloadTimer.Tick += async (_, _) => await ReloadIfChangedAsync();
-        _statusTimer = dq.CreateTimer();
-        _statusTimer.Interval = TimeSpan.FromSeconds(4);
-        _statusTimer.IsRepeating = false;
-        _statusTimer.Tick += (_, _) => StatusBar.IsOpen = false;
-
-        ApplyTexts();
-        AddShortcuts();
         Root.Loaded += async (_, _) => await StartAsync();
-        Root.ActualThemeChanged += (_, _) => ApplyColors();
-        Root.SizeChanged += (_, _) => UpdateDragRegion();
-        // The Remote Desktop windows are separate windows: they follow this one when it moves.
+        // The Remote Desktop windows are separate windows: they follow this one.
         AppWindow.Changed += (_, e) =>
         {
-            if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) UpdateNativeViews();
+            if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) _rdp.UpdateAll();
+            if (e.DidSizeChange || e.DidPresenterChange) _bridge.Emit("app.caption", new { width = CaptionWidth });
+            if (e.DidPresenterChange) _bridge.Emit("app.fullScreenChanged", AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen);
         };
+        AppWindow.Closing += OnClosing;
         Closed += OnClosed;
+        AppApi.Settings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            ApplyColors();
+            _bridge.Emit("app.accent", AppApi.AccentColor());
+        });
     }
 
     public IntPtr Hwnd { get; }
 
-    public VaultStore Store => _store;
+    /// <summary>May the Remote Desktop pictures show now (no dialog of the page over them, not minimized)?</summary>
+    public bool NativeAllowed => !_dialogOpen && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
 
-    public AppSettings Settings => _store.File.Settings;
-
-    /// <summary>May the Remote Desktop windows show now (no dialog, menu or lock screen over them)?</summary>
-    public bool NativeAllowed => _overlays == 0 && !_locked && !IsMinimized;
-
-    private bool IsMinimized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
-
-    public ElementTheme ActualTheme => Root.ActualTheme;
-
-    public XamlRoot XamlRoot => Root.XamlRoot;
-
-    // ---- start ----
+    // ---- the page ----
 
     private async Task StartAsync()
     {
         if (_started) return;
         _started = true;
-        UpdateDragRegion();
-
-        VaultStatus status;
         try
         {
-            status = await _store.OpenAsync();
-        }
-        catch (VaultFormatException e)
-        {
-            ShowError(L.T("Vault_OpenFailed"), L.F(e.Key, e.Args));
-            return;
-        }
-        catch (VaultException e)
-        {
-            ShowError(L.T("Vault_OpenFailed"), L.T(e.Key));
-            return;
+            await Web.EnsureCoreWebView2Async();
         }
         catch (Exception e)
         {
-            Log.Error("open", e);
-            ShowError(L.T("Vault_OpenFailed"), e.Message);
+            Log.Error("webview2", e);
+            Win32.Error(Hwnd, L.T("Web_MissingTitle"), L.F("Web_MissingText", e.Message));
+            Close();
             return;
         }
+        var core = Web.CoreWebView2;
+        var s = core.Settings;
+        s.AreDefaultContextMenusEnabled = false;
+        s.AreBrowserAcceleratorKeysEnabled = false;
+        s.IsZoomControlEnabled = false;
+        s.IsPinchZoomEnabled = false;
+        s.IsSwipeNavigationEnabled = false;
+        s.IsStatusBarEnabled = false;
+        s.IsGeneralAutofillEnabled = false;
+        s.IsPasswordAutosaveEnabled = false;
+        s.AreDefaultScriptDialogsEnabled = false;
+        s.AreDevToolsEnabled = Environment.GetEnvironmentVariable("ORKESTRO_DEVTOOLS") == "1";
+        core.SetVirtualHostNameToFolderMapping(PageHost, Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.Allow);
+        _bridge.Attach(core);
 
-        ApplySettingsToUi();
-        StartWatching();
-        if (status == VaultStatus.Locked) ShowLock();
-        else await AfterUnlockAsync();
+        // Links never open inside the window: web links go to the browser.
+        core.NewWindowRequested += (_, e) =>
+        {
+            e.Handled = true;
+            OpenLink(e.Uri);
+        };
+        core.NavigationStarting += (_, e) =>
+        {
+            if (e.Uri.StartsWith($"https://{PageHost}/", StringComparison.OrdinalIgnoreCase)) return;
+            e.Cancel = true;
+            OpenLink(e.Uri);
+        };
+        core.ScriptDialogOpening += OnScriptDialog;
+        // The terminal's paste (Ctrl+Shift+V) reads the clipboard: allowed for the app's own page.
+        core.PermissionRequested += (_, e) =>
+        {
+            if (e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.Uri.StartsWith($"https://{PageHost}/", StringComparison.OrdinalIgnoreCase))
+                e.State = CoreWebView2PermissionState.Allow;
+        };
+        core.ProcessFailed += (_, e) => Log.Error($"page process failed: {e.ProcessFailedKind} {e.Reason}");
+        ApplyColors();
+        core.Navigate($"https://{PageHost}/index.html");
     }
 
-    private async Task AfterUnlockAsync()
+    private static void OpenLink(string uri)
     {
-        _locked = false;
-        LockOverlay.Visibility = Visibility.Collapsed;
-        LockPassword.Password = "";
-        RebuildTree();
-        UpdateEmptyState();
+        if (uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            AppApi.OpenShell(uri);
+    }
+
+    /// <summary>The page's confirm() and alert(): Windows' own boxes, the pictures hidden meanwhile.</summary>
+    private void OnScriptDialog(CoreWebView2 sender, CoreWebView2ScriptDialogOpeningEventArgs e)
+    {
+        var deferral = e.GetDeferral();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            var was = _dialogOpen;
+            SetDialogOpen(true);
+            try
+            {
+                if (e.Kind == CoreWebView2ScriptDialogKind.Confirm)
+                {
+                    if (MessageBoxW(Hwnd, e.Message, "Orkestro", 0x21 /* MB_OKCANCEL | MB_ICONQUESTION */) == 1) e.Accept();
+                }
+                else if (e.Kind == CoreWebView2ScriptDialogKind.Alert)
+                {
+                    MessageBoxW(Hwnd, e.Message, "Orkestro", 0x40 /* MB_ICONINFORMATION */);
+                }
+            }
+            finally
+            {
+                SetDialogOpen(was);
+                deferral.Complete();
+            }
+        });
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr hwnd, string text, string caption, uint type);
+
+    // ---- title bar: Windows' buttons over the tab bar ----
+
+    /// <summary>Room for minimize / maximize / close at the right, in the page's pixels.</summary>
+    public double CaptionWidth
+    {
+        get
+        {
+            var scale = Math.Max(1, GetDpiForWindow(Hwnd)) / 96.0;
+            return Math.Round(AppWindow.TitleBar.RightInset / scale);
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(IntPtr hwnd);
+
+    /// <summary>
+    /// The parts of the page that move the window (the tab bar's empty space), the controls inside
+    /// them, and floating menus (they show over the Remote Desktop pictures).
+    /// </summary>
+    public void SetRegions(JsonObject regions)
+    {
+        static RectInt32[] Rects(JsonNode? list) => (list as JsonArray ?? new JsonArray())
+            .OfType<JsonArray>()
+            .Where(r => r.Count == 4)
+            .Select(r => new RectInt32((int)(double)r[0]!, (int)(double)r[1]!, (int)(double)r[2]!, (int)(double)r[3]!))
+            .ToArray();
         try
         {
-            await _store.BackupIfNewVersionAsync(AppPaths.Version);
-            if (Settings.BackupEnabled) await _store.AutoBackupIfDueAsync(Settings.BackupFrequency, Settings.BackupKeep);
+            var source = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
+            source.SetRegionRects(NonClientRegionKind.Caption, Rects(regions["caption"]));
+            source.SetRegionRects(NonClientRegionKind.Passthrough, Rects(regions["passthrough"]));
         }
         catch (Exception e)
         {
-            Log.Error("backup on start", e);
+            Log.Error("title bar regions", e);
         }
+        _rdp.SetOverlays(Rects(regions["overlays"]).Select(r => (r.X, r.Y, r.Width, r.Height)).ToList());
     }
 
-    /// <summary>Ctrl+Shift shortcuts, so the terminal and Remote Desktop keep every Ctrl+letter.</summary>
-    private void AddShortcuts()
+    public void SetTabBarColor(string? color)
     {
-        var mods = Windows.System.VirtualKeyModifiers.Control | Windows.System.VirtualKeyModifiers.Shift;
-        var find = new KeyboardAccelerator { Key = Windows.System.VirtualKey.F, Modifiers = mods };
-        find.Invoked += (_, a) =>
-        {
-            a.Handled = true;
-            if (_store.IsOpen && _store.Status == VaultStatus.Unlocked) ToggleSearch(true);
-        };
-        var close = new KeyboardAccelerator { Key = Windows.System.VirtualKey.W, Modifiers = mods };
-        close.Invoked += (_, a) =>
-        {
-            a.Handled = true;
-            if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) CloseTab(c);
-        };
-        var settings = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = mods }; // comma
-        settings.Invoked += (_, a) =>
-        {
-            a.Handled = true;
-            if (_store.IsOpen) OpenSettings();
-        };
-        var lockNow = new KeyboardAccelerator { Key = Windows.System.VirtualKey.L, Modifiers = mods };
-        lockNow.Invoked += (_, a) =>
-        {
-            a.Handled = true;
-            if (_store.IsOpen && _store.HasMasterPassword && _store.Status == VaultStatus.Unlocked) LockNow();
-        };
-        Root.KeyboardAccelerators.Add(find);
-        Root.KeyboardAccelerators.Add(close);
-        Root.KeyboardAccelerators.Add(settings);
-        Root.KeyboardAccelerators.Add(lockNow);
-        Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
-    }
-
-    private void ShowError(string title, string text)
-    {
-        ErrorTitle.Text = title;
-        ErrorText.Text = text;
-        ErrorOverlay.Visibility = Visibility.Visible;
-        SetSidebarEnabled(false);
-    }
-
-    private void SetSidebarEnabled(bool on)
-    {
-        AddButton.IsEnabled = on;
-        NewFolderButton.IsEnabled = on;
-        SearchButton.IsEnabled = on;
-    }
-
-    private void ApplyTexts()
-    {
-        ToolTipService.SetToolTip(MenuButton, L.T("Menu_Title"));
-        ToolTipService.SetToolTip(AddButton, L.T("Toolbar_NewConnection"));
-        ToolTipService.SetToolTip(NewFolderButton, L.T("Toolbar_NewFolder"));
-        ToolTipService.SetToolTip(SearchButton, L.T("Toolbar_Search"));
-        ToolTipService.SetToolTip(SidebarSplitter, L.T("Toolbar_Resize"));
-        SearchBox.PlaceholderText = L.T("Search_Placeholder");
-        EmptyTreeText.Text = L.T("Tree_Empty");
-        EmptyTabsText.Text = L.T("Tabs_Empty");
-        LockTitle.Text = L.T("Lock_Title");
-        LockPassword.PlaceholderText = L.T("Lock_Password");
-        UnlockButton.Content = L.T("Lock_Unlock");
-        ErrorFolderButton.Content = L.T("Settings_OpenFolder");
-    }
-
-    /// <summary>Theme and sidebar width from the settings.</summary>
-    public void ApplySettingsToUi()
-    {
-        if (!_store.IsOpen) return;
-        Root.RequestedTheme = Settings.Theme switch
-        {
-            "light" => ElementTheme.Light,
-            "dark" => ElementTheme.Dark,
-            _ => ElementTheme.Default,
-        };
-        SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
-        Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        _tabBarColor = color is { Length: 7 } && color[0] == '#' ? color : null;
         ApplyColors();
     }
 
-    /// <summary>
-    /// The owner's colours: a white sidebar and a grey tab bar (#e1e2e6) in the light theme,
-    /// darker ones in the dark theme.
-    /// </summary>
+    /// <summary>A dialog of the page is open: the pictures hide and Windows' buttons darken with the rest.</summary>
+    public void SetDialogOpen(bool open)
+    {
+        _dialogOpen = open;
+        ApplyColors();
+        _rdp.UpdateAll();
+    }
+
+    /// <summary>Settings were read or changed: light or dark, the colours of the title bar.</summary>
+    public void ApplySettings() => ApplyColors();
+
+    private bool Dark => _vault.Settings.Theme switch
+    {
+        "dark" => true,
+        "light" => false,
+        _ => AppApi.SystemDark(),
+    };
+
     private void ApplyColors()
     {
-        var dark = Root.ActualTheme == ElementTheme.Dark;
-        Root.Background = new SolidColorBrush(dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6));
-        SidebarBackground.Background = new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : Rgb(0xff, 0xff, 0xff));
-        var tb = AppWindow.TitleBar;
-        tb.ButtonForegroundColor = dark ? Colors.White : Colors.Black;
-        tb.ButtonInactiveForegroundColor = dark ? Rgb(0x9a, 0x9a, 0x9a) : Rgb(0x70, 0x70, 0x70);
-        tb.ButtonHoverBackgroundColor = dark ? Color.FromArgb(0x20, 0xff, 0xff, 0xff) : Color.FromArgb(0x18, 0, 0, 0);
-        tb.ButtonHoverForegroundColor = dark ? Colors.White : Colors.Black;
-        tb.ButtonPressedBackgroundColor = dark ? Color.FromArgb(0x30, 0xff, 0xff, 0xff) : Color.FromArgb(0x28, 0, 0, 0);
-        tb.ButtonPressedForegroundColor = dark ? Colors.White : Colors.Black;
+        try
+        {
+            var dark = Dark;
+            var bar = Parse(_tabBarColor ?? (dark ? "#1e1e1e" : "#e1e2e6"));
+            var light = Luminance(bar) < 0.179;
+            var symbol = light ? Colors.White : Colors.Black;
+            if (_dialogOpen)
+            {
+                bar = Dim(bar);
+                symbol = Dim(symbol);
+            }
+            var t = AppWindow.TitleBar;
+            t.ButtonBackgroundColor = bar;
+            t.ButtonInactiveBackgroundColor = bar;
+            t.ButtonForegroundColor = symbol;
+            t.ButtonInactiveForegroundColor = Color.FromArgb(255, (byte)((symbol.R + bar.R) / 2), (byte)((symbol.G + bar.G) / 2), (byte)((symbol.B + bar.B) / 2));
+            t.ButtonHoverBackgroundColor = light ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(24, 0, 0, 0);
+            t.ButtonHoverForegroundColor = symbol;
+            t.ButtonPressedBackgroundColor = light ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(48, 0, 0, 0);
+            t.ButtonPressedForegroundColor = symbol;
+            t.PreferredTheme = dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+
+            var background = dark ? Color.FromArgb(255, 0x1e, 0x1e, 0x1e) : Colors.White;
+            Root.Background = new SolidColorBrush(background);
+            Web.DefaultBackgroundColor = background;
+            if (Web.CoreWebView2 is { } core)
+            {
+                core.Profile.PreferredColorScheme = _vault.Settings.Theme switch
+                {
+                    "dark" => CoreWebView2PreferredColorScheme.Dark,
+                    "light" => CoreWebView2PreferredColorScheme.Light,
+                    _ => CoreWebView2PreferredColorScheme.Auto,
+                };
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error("colours", e);
+        }
     }
 
-    private static Color Rgb(byte r, byte g, byte b) => Color.FromArgb(0xff, r, g, b);
-
-    /// <summary>Keep the empty part of the tab row clear of Windows' own buttons.</summary>
-    private void UpdateDragRegion()
+    private static Color Parse(string hex)
     {
-        var scale = Root.XamlRoot?.RasterizationScale ?? 1.0;
-        DragRegion.MinWidth = AppWindow.TitleBar.RightInset / scale + 48;
+        var n = int.Parse(hex.AsSpan(1), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
+        return Color.FromArgb(255, (byte)(n >> 16), (byte)(n >> 8), (byte)n);
     }
 
-    private void UpdateEmptyState()
+    /// <summary>Black at 25 % over the colour: the page's dialog backdrop.</summary>
+    private static Color Dim(Color c) => Color.FromArgb(c.A, (byte)Math.Round(c.R * 0.75), (byte)Math.Round(c.G * 0.75), (byte)Math.Round(c.B * 0.75));
+
+    private static double Luminance(Color c)
     {
-        EmptyTabsPanel.Visibility = Tabs.TabItems.Count == 0 && !_locked && ErrorOverlay.Visibility != Visibility.Visible
-            ? Visibility.Visible
-            : Visibility.Collapsed;
+        static double Lin(byte v)
+        {
+            var x = v / 255.0;
+            return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
     }
 
-    // ---- status line under the tree ----
-
-    public void ShowStatus(string message, InfoBarSeverity severity = InfoBarSeverity.Informational)
+    public void ToggleMaximize()
     {
-        StatusBar.Severity = severity;
-        StatusBar.Message = message;
-        StatusBar.IsOpen = true;
-        _statusTimer.Stop();
-        _statusTimer.Start();
+        if (AppWindow.Presenter is not OverlappedPresenter op) return;
+        if (op.State == OverlappedPresenterState.Maximized) op.Restore();
+        else op.Maximize();
     }
 
-    // ---- dialogs over the Remote Desktop windows ----
-
-    public void BeginOverlay()
+    public void ToggleFullScreen()
     {
-        _overlays++;
-        UpdateNativeViews();
-    }
-
-    public void EndOverlay()
-    {
-        _overlays = Math.Max(0, _overlays - 1);
-        UpdateNativeViews();
-    }
-
-    // ---- sidebar width ----
-
-    private bool _resizing;
-    private double _resizeStartX;
-    private double _resizeStartWidth;
-
-    private void Splitter_PointerPressed(object sender, PointerRoutedEventArgs e)
-    {
-        _resizing = true;
-        _resizeStartX = e.GetCurrentPoint(Root).Position.X;
-        _resizeStartWidth = SidebarColumn.ActualWidth;
-        SidebarSplitter.CapturePointer(e.Pointer);
-        e.Handled = true;
-    }
-
-    private void Splitter_PointerMoved(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_resizing) return;
-        var x = e.GetCurrentPoint(Root).Position.X;
-        SidebarColumn.Width = new GridLength(Math.Clamp(_resizeStartWidth + x - _resizeStartX, 220, 520));
-        e.Handled = true;
-    }
-
-    private async void Splitter_PointerReleased(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_resizing) return;
-        _resizing = false;
-        SidebarSplitter.ReleasePointerCapture(e.Pointer);
-        await SaveSidebarWidthAsync();
-    }
-
-    private async void Splitter_PointerCaptureLost(object sender, PointerRoutedEventArgs e)
-    {
-        if (!_resizing) return;
-        _resizing = false;
-        await SaveSidebarWidthAsync();
-    }
-
-    private async Task SaveSidebarWidthAsync()
-    {
-        if (!_store.IsOpen || _store.ReadOnly) return;
-        var width = (int)Math.Round(SidebarColumn.ActualWidth);
-        if (width == Settings.SidebarWidth) return;
-        Settings.SidebarWidth = width;
-        await SaveAsync();
+        var full = AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
+        AppWindow.SetPresenter(full ? AppWindowPresenterKind.Overlapped : AppWindowPresenterKind.FullScreen);
     }
 
     // ---- closing ----
 
+    /// <summary>Closing with connections open: the page asks (its texts), then <see cref="ConfirmClose"/>.</summary>
+    private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
+    {
+        var open = _ssh.Count + _rdp.Count;
+        if (_closeConfirmed || open == 0) return;
+        e.Cancel = true;
+        _bridge.Emit("app.closeRequest", new { count = open });
+    }
+
+    public void ConfirmClose(JsonObject texts)
+    {
+        var was = _dialogOpen;
+        SetDialogOpen(true);
+        var ok = Win32.Confirm(Hwnd, "Orkestro", (string?)texts["message"] ?? "", (string?)texts["detail"] ?? "", (string?)texts["ok"] ?? "OK", (string?)texts["cancel"] ?? "Cancel");
+        SetDialogOpen(was);
+        if (!ok) return;
+        _closeConfirmed = true;
+        Close();
+    }
+
     private void OnClosed(object sender, WindowEventArgs args)
     {
-        _watcher?.Dispose();
-        foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
-        {
-            if (tab.Tag is ITabContent content) content.Close();
-        }
-        SettingsWindow.CloseOpen();
         WindowPlacement.Save(AppWindow);
-        Log.Info("closed");
-    }
-
-    private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.DocumentsFolder);
-
-    public static void OpenFolder(string path)
-    {
         try
         {
-            Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"") { UseShellExecute = true });
+            _rdp.CloseAll();
+            _ssh.CloseAll();
         }
         catch (Exception e)
         {
-            Log.Error("open folder", e);
+            Log.Error("close sessions", e);
         }
-    }
-
-    public static void OpenUrl(string url)
-    {
-        try
-        {
-            if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-        }
-        catch (Exception e)
-        {
-            Log.Error("open url", e);
-        }
+        Log.Info("quit");
     }
 }

@@ -1,0 +1,205 @@
+@import 'tailwindcss';
+
+/* "macOS" scheme. Values are swapped for the dark theme via .dark on <html>. */
+:root {
+  --accent: #007aff;
+  --sidebar: #ecedee;
+  --content: #ffffff;
+  /* The standard tab bar (both platforms since 1.33; on Windows also its buttons, shared/winTitleBar.ts). */
+  --win-tabbar: #e1e2e6;
+  /* Home and the connecting screen: grey in the light theme, the content colour in the dark one. */
+  --pane: #f5f5f7;
+  --text: #000000;
+  --text-2: #6e6e73;
+  --text-3: #a1a1a6;
+  --separator: rgba(0, 0, 0, 0.1);
+  --hover: rgba(0, 0, 0, 0.05);
+  --card: #ffffff;
+  --card-border: rgba(0, 0, 0, 0.08);
+  --group-bg: #f5f5f7;
+  --field: #ffffff;
+  --field-border: rgba(0, 0, 0, 0.15);
+  --sel-unfocused: color-mix(in srgb, var(--accent) 18%, transparent);
+  --live: #30d158;
+  --warn: #c9720c;
+  --row-h: 24px;
+  --icon: 18px;
+  --list-text: #000000;
+  color-scheme: light;
+}
+
+:root.contrast-normal {
+  --list-text: #3a3a3c;
+}
+
+/* Connection list look (values set from Settings by theme.ts). */
+.conn-list {
+  font-size: var(--list-font-size, 13px);
+  font-weight: var(--list-weight, 400);
+  letter-spacing: var(--list-spacing, 0);
+}
+:root.list-thin .conn-list {
+  -webkit-font-smoothing: antialiased;
+}
+
+:root.dark {
+  --warn: #ff9f0a;
+  --sidebar: #2b2b2d;
+  --content: #1e1e1e;
+  --win-tabbar: #1e1e1e;
+  --pane: #1e1e1e;
+  --text: #ffffff;
+  --text-2: #98989d;
+  --text-3: #6e6e73;
+  --separator: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.06);
+  --card: #2c2c2e;
+  --card-border: rgba(255, 255, 255, 0.08);
+  --group-bg: #1e1e1e;
+  --field: #3a3a3c;
+  --field-border: rgba(255, 255, 255, 0.12);
+  --sel-unfocused: rgba(255, 255, 255, 0.12);
+  --list-text: #ffffff;
+  color-scheme: dark;
+}
+
+:root.dark.contrast-normal {
+  --list-text: #d1d1d6;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', sans-serif;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--content);
+  -webkit-font-smoothing: auto; /* native macOS text rendering */
+  user-select: none;
+  cursor: default;
+  overflow: hidden;
+}
+
+input,
+textarea,
+select {
+  user-select: text;
+  font: inherit;
+  color: inherit;
+}
+
+.drag {
+  -webkit-app-region: drag;
+}
+.no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* macOS-style text field */
+.mac-field {
+  background: var(--field);
+  border: 1px solid var(--field-border);
+  border-radius: 6px;
+  padding: 3px 7px;
+  outline: none;
+  height: 24px;
+}
+.mac-field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+/* Select fields draw their own arrow 10 px from the right edge (Chromium's own sits at the very
+   edge). The grey reads on both the light and the dark field. */
+select.mac-field {
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 13px 13px;
+}
+
+.mac-button {
+  height: 24px;
+  padding: 0 12px;
+  border-radius: 6px;
+  background: var(--card);
+  border: 1px solid var(--field-border);
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.08);
+}
+.mac-button:active {
+  filter: brightness(0.95);
+}
+.mac-button.primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+}
+.mac-button:disabled {
+  opacity: 0.5;
+}
+
+/* macOS-like scrollbars: thin, shown while scrolling and fading out after it. main.tsx drives
+   --sb-alpha (1 while scrolling, then down to 0 over a third of a second) on the element that
+   scrolls; the thumb inherits it. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, calc(0.5 * var(--sb-alpha, 0)));
+  border-radius: 3px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* Lists keep their width when a scrollbar appears: its 6 px track is always reserved (invisible
+   until scrolling) and the list's right padding is 6 px smaller to match. */
+.scroll-stable {
+  scrollbar-gutter: stable;
+}
+/* Centered content: the same room on both sides, so nothing shifts when scrolling starts. */
+.scroll-stable-both {
+  scrollbar-gutter: stable both-edges;
+}
+
+/* The spinner keeps turning even with Reduce Motion: it shows progress, it's not decoration */
+@keyframes ork-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spinner {
+  animation: ork-spin 0.9s linear infinite;
+}
+
+/* Tab bar: inactive tabs are grey chips (darker on hover), the active one is accent-tinted
+   with a 2 px accent line at the bottom. */
+/* Tabs: flat, of equal width, a thin line between neighbours. */
+.tab-flat {
+  color: var(--text-2);
+}
+.tab-flat + .tab-flat {
+  border-left: 1px solid var(--separator);
+}
+.tab-flat:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.tab-flat.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 -2.5px 0 var(--accent);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+/* A field with icon buttons inside it (see Row in ui.tsx): text stops before the buttons. */
+[style*='--field-actions'] .mac-field {
+  padding-right: var(--field-actions);
+}
