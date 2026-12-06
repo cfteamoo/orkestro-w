@@ -205,6 +205,13 @@ public sealed partial class SshSessionView : Grid, ITabContent
         }
     }
 
+    /// <summary>Tab menu → Reconnect: the old connection ends, a new one starts in the same terminal.</summary>
+    public void Reconnect()
+    {
+        if (_closing || !_pageReady) return;
+        _ = ConnectAsync();
+    }
+
     private async Task ConnectAsync()
     {
         if (_connecting || _closing) return;

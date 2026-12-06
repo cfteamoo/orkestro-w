@@ -41,27 +41,17 @@ public sealed partial class MainWindow
         // (TabView's own content area sized them to their content: one line high).
         var tab = new TabViewItem
         {
-            Header = title,
+            Header = new TabHeader(title),
             IconSource = new FontIconSource { Glyph = glyph },
             Tag = content,
         };
         ToolTipService.SetToolTip(tab, title);
-        if (content is RdpSessionView rdp)
+        // Right-click on a tab: reconnect, close, close the others; Ctrl+Alt+Del for Remote Desktop.
+        tab.RightTapped += (_, e) =>
         {
-            // Right-click on a Remote Desktop tab: Ctrl+Alt+Del for the server.
-            tab.RightTapped += (_, e) =>
-            {
-                e.Handled = true;
-                var menu = new MenuFlyout { ShouldConstrainToRootBounds = false };
-                var cad = new MenuFlyoutItem { Text = L.T("Tab_SendCad"), IsEnabled = rdp.IsConnected };
-                cad.Click += (_, _) => rdp.SendCtrlAltDel();
-                menu.Items.Add(cad);
-                var close = new MenuFlyoutItem { Text = L.T("Session_Close") };
-                close.Click += (_, _) => CloseTab(rdp);
-                menu.Items.Add(close);
-                menu.ShowAt(tab, e.GetPosition(tab));
-            };
-        }
+            e.Handled = true;
+            TabMenu(content).ShowAt(tab, e.GetPosition(tab));
+        };
         if (content is UIElement view)
         {
             view.Visibility = Visibility.Collapsed;
@@ -70,6 +60,7 @@ public sealed partial class MainWindow
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
         UpdateEmptyState();
+        UpdateTabTitles();
     }
 
     public void OpenSettingsTab()
@@ -92,17 +83,99 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Tab titles follow renamed connections.</summary>
+    /// <summary>
+    /// Tab titles follow renamed connections; the company (the connection's folder) is shown small
+    /// at the top as Settings → Appearance → Tabs says; text is white on a dark tab bar.
+    /// </summary>
     private void UpdateTabTitles()
     {
-        foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
+        var tabs = Tabs.TabItems.OfType<TabViewItem>().ToList();
+        var mode = _store.IsOpen ? Settings.TabCompanyMode : "never";
+        var plain = !_store.IsOpen || Settings.TabCompanyPlain;
+        var width = _store.IsOpen ? Look.CompanyWidth(Settings.TabCompanyWidth) : null;
+        string TitleOf(TabViewItem t) =>
+            t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { Name.Length: > 0 } n ? n.Name : (t.Header as TabHeader)?.Title.Text ?? "";
+        Node? FolderOf(TabViewItem t) =>
+            t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { ParentId: { } p } && FindNode(p) is { IsFolder: true } f ? f : null;
+        foreach (var t in tabs)
         {
-            if (t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { } node && node.Name.Length > 0 && (t.Header as string) != node.Name)
+            if (t.Header is not TabHeader h) continue;
+            var title = TitleOf(t);
+            var folder = FolderOf(t);
+            var key = title.Trim().ToLowerInvariant();
+            var show = folder is not null && mode != "never" && (mode == "always" ||
+                tabs.Any(o => o != t && TitleOf(o).Trim().ToLowerInvariant() == key && FolderOf(o)?.Id != folder.Id));
+            var company = show ? (plain ? Look.PlainName(folder!.Name) : folder!.Name) : "";
+            h.Set(title, company, width, ReferenceEquals(t, Tabs.SelectedItem) ? null : _tabText);
+            ToolTipService.SetToolTip(t, company.Length > 0 ? $"{title} — {company}" : title);
+        }
+    }
+
+    /// <summary>A tab's title, with the company small above it when there is one.</summary>
+    private sealed partial class TabHeader : StackPanel
+    {
+        public TabHeader(string title)
+        {
+            Title.Text = title;
+            Company.Visibility = Visibility.Collapsed;
+            Children.Add(Company);
+            Children.Add(Title);
+            VerticalAlignment = VerticalAlignment.Center;
+        }
+
+        public TextBlock Company { get; } = new()
+        {
+            FontSize = 10,
+            Opacity = 0.7,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(0, -2, 0, -2),
+        };
+
+        public TextBlock Title { get; } = new() { TextTrimming = TextTrimming.CharacterEllipsis };
+
+        public void Set(string title, string company, double? companyWidth, Microsoft.UI.Xaml.Media.Brush? text)
+        {
+            Title.Text = title;
+            Company.Text = company;
+            Company.Visibility = company.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Company.MaxWidth = companyWidth ?? double.PositiveInfinity;
+            if (text is null)
             {
-                t.Header = node.Name;
-                ToolTipService.SetToolTip(t, node.Name);
+                Title.ClearValue(TextBlock.ForegroundProperty);
+                Company.ClearValue(TextBlock.ForegroundProperty);
+            }
+            else
+            {
+                Title.Foreground = text;
+                Company.Foreground = text;
             }
         }
+    }
+
+    private MenuFlyout TabMenu(ITabContent content)
+    {
+        var menu = new MenuFlyout { ShouldConstrainToRootBounds = false };
+        MenuFlyoutItem Add(string text, string glyph, Action click, bool enabled = true)
+        {
+            var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
+            item.Click += (_, _) => click();
+            menu.Items.Add(item);
+            return item;
+        }
+        if (content is RdpSessionView rdp)
+        {
+            Add(L.T("Tab_SendCad"), "\uE785", rdp.SendCtrlAltDel, rdp.IsConnected);
+            menu.Items.Add(new MenuFlyoutSeparator());
+        }
+        if (content.NodeId is not null) Add(L.T("Session_Reconnect"), "\uE72C", content.Reconnect);
+        Add(L.T("Tab_Close"), "\uE711", () => CloseTab(content));
+        var others = Tabs.TabItems.OfType<TabViewItem>().Select(t => t.Tag).OfType<ITabContent>().Where(c => !ReferenceEquals(c, content)).ToList();
+        Add(L.T("Tab_CloseOthers"), "", () =>
+        {
+            foreach (var c in others) CloseTab(c);
+        }, others.Count > 0);
+        return menu;
     }
 
     public void CloseTab(ITabContent content)
@@ -144,6 +217,7 @@ public sealed partial class MainWindow
             c.SetSelected(selected);
         }
         UpdateNativeViews();
+        UpdateTabTitles();
     }
 
     /// <summary>Show, hide and place the Remote Desktop windows.</summary>

@@ -263,4 +263,102 @@
   <data name="Updates_Latest" xml:space="preserve"><value>У вас последняя версия ({0}).</value></data>
   <data name="Updates_Failed" xml:space="preserve"><value>Не удалось проверить обновления: {0}</value></data>
   <data name="Updates_Download" xml:space="preserve"><value>Скачать</value></data>
+  <data name="Tab_Close" xml:space="preserve"><value>Закрыть вкладку</value></data>
+  <data name="Tab_CloseOthers" xml:space="preserve"><value>Закрыть остальные вкладки</value></data>
+  <data name="Settings_Appearance" xml:space="preserve"><value>Внешний вид</value></data>
+  <data name="Appearance_Hint" xml:space="preserve"><value>Цвета, список подключений, вкладки и панель инструментов.</value></data>
+  <data name="Appearance_SidebarColor" xml:space="preserve"><value>Цвет боковой панели</value></data>
+  <data name="Appearance_SidebarColorHint" xml:space="preserve"><value>В тёмной теме панель остаётся тёмной.</value></data>
+  <data name="Appearance_TabBarColor" xml:space="preserve"><value>Цвет панели вкладок</value></data>
+  <data name="Appearance_FullWidth" xml:space="preserve"><value>Панель вкладок на всю ширину</value></data>
+  <data name="Appearance_FullWidthHint" xml:space="preserve"><value>Цвет панели вкладок продолжается и над боковой панелью.</value></data>
+  <data name="Appearance_List" xml:space="preserve"><value>Список подключений</value></data>
+  <data name="Appearance_TextSize" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="Appearance_Px" xml:space="preserve"><value>{0} px</value></data>
+  <data name="Appearance_FontWeight" xml:space="preserve"><value>Насыщенность</value></data>
+  <data name="Weight_Regular" xml:space="preserve"><value>Обычный</value></data>
+  <data name="Weight_Medium" xml:space="preserve"><value>Средний</value></data>
+  <data name="Weight_Semibold" xml:space="preserve"><value>Полужирный</value></data>
+  <data name="Appearance_LetterSpacing" xml:space="preserve"><value>Межбуквенный интервал</value></data>
+  <data name="Spacing_Normal" xml:space="preserve"><value>Обычный</value></data>
+  <data name="Spacing_Tight" xml:space="preserve"><value>Плотнее</value></data>
+  <data name="Spacing_Tighter" xml:space="preserve"><value>Ещё плотнее</value></data>
+  <data name="Appearance_Contrast" xml:space="preserve"><value>Контраст текста</value></data>
+  <data name="Contrast_High" xml:space="preserve"><value>Высокий</value></data>
+  <data name="Contrast_Normal" xml:space="preserve"><value>Обычный</value></data>
+  <data name="Appearance_RowHeight" xml:space="preserve"><value>Высота строки</value></data>
+  <data name="Appearance_IconSize" xml:space="preserve"><value>Размер иконок</value></data>
+  <data name="Appearance_IconColor" xml:space="preserve"><value>Цвет иконок</value></data>
+  <data name="IconColor_Single" xml:space="preserve"><value>Один цвет</value></data>
+  <data name="IconColor_Type" xml:space="preserve"><value>По типу подключения</value></data>
+  <data name="Type_Folders" xml:space="preserve"><value>Папки</value></data>
+  <data name="Type_Rdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Type_Ssh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Type_Ftp" xml:space="preserve"><value>FTP / SFTP</value></data>
+  <data name="Appearance_Tabs" xml:space="preserve"><value>Вкладки</value></data>
+  <data name="Appearance_Company" xml:space="preserve"><value>Компания на вкладке</value></data>
+  <data name="Appearance_CompanyHint" xml:space="preserve"><value>Папка подключения, мелко над его названием.</value></data>
+  <data name="Company_Always" xml:space="preserve"><value>Всегда</value></data>
+  <data name="Company_Same" xml:space="preserve"><value>Только при совпадении имён</value></data>
+  <data name="Company_Never" xml:space="preserve"><value>Никогда</value></data>
+  <data name="Appearance_CompanyWidth" xml:space="preserve"><value>Длина названия компании</value></data>
+  <data name="CompanyWidth_Short" xml:space="preserve"><value>Короткое</value></data>
+  <data name="CompanyWidth_Medium" xml:space="preserve"><value>Среднее</value></data>
+  <data name="CompanyWidth_Long" xml:space="preserve"><value>Длинное</value></data>
+  <data name="CompanyWidth_Full" xml:space="preserve"><value>Целиком</value></data>
+  <data name="Appearance_CompanyPlain" xml:space="preserve"><value>Название компании без скобок</value></data>
+  <data name="Appearance_CompanyPlainHint" xml:space="preserve"><value>«Пример (АБ-3)» показывается как «Пример».</value></data>
+  <data name="Appearance_Toolbar" xml:space="preserve"><value>Панель инструментов</value></data>
+  <data name="Appearance_ToolbarSize" xml:space="preserve"><value>Размер</value></data>
+  <data name="ToolbarSize_Medium" xml:space="preserve"><value>Средняя</value></data>
+  <data name="ToolbarSize_Large" xml:space="preserve"><value>Крупная</value></data>
+  <data name="Appearance_ToolbarLabels" xml:space="preserve"><value>Подписи под значками</value></data>
+  <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Кнопки</value></data>
+  <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Отметьте нужные кнопки; перетащите, чтобы изменить порядок.</value></data>
+  <data name="Color_standard" xml:space="preserve"><value>Стандартный</value></data>
+  <data name="Color_white" xml:space="preserve"><value>Белый</value></data>
+  <data name="Color_gray" xml:space="preserve"><value>Серый</value></data>
+  <data name="Color_blue" xml:space="preserve"><value>Синий</value></data>
+  <data name="Color_purple" xml:space="preserve"><value>Фиолетовый</value></data>
+  <data name="Color_pink" xml:space="preserve"><value>Розовый</value></data>
+  <data name="Color_red" xml:space="preserve"><value>Красный</value></data>
+  <data name="Color_orange" xml:space="preserve"><value>Оранжевый</value></data>
+  <data name="Color_yellow" xml:space="preserve"><value>Жёлтый</value></data>
+  <data name="Color_green" xml:space="preserve"><value>Зелёный</value></data>
+  <data name="Color_Custom" xml:space="preserve"><value>Свой цвет…</value></data>
+  <data name="Color_CustomValue" xml:space="preserve"><value>Свой цвет ({0})</value></data>
+  <data name="Palette_Accent" xml:space="preserve"><value>Цвет акцента Windows</value></data>
+  <data name="Palette_Blue" xml:space="preserve"><value>Синий</value></data>
+  <data name="Palette_Purple" xml:space="preserve"><value>Фиолетовый</value></data>
+  <data name="Palette_Pink" xml:space="preserve"><value>Розовый</value></data>
+  <data name="Palette_Red" xml:space="preserve"><value>Красный</value></data>
+  <data name="Palette_Orange" xml:space="preserve"><value>Оранжевый</value></data>
+  <data name="Palette_Yellow" xml:space="preserve"><value>Жёлтый</value></data>
+  <data name="Palette_Green" xml:space="preserve"><value>Зелёный</value></data>
+  <data name="Palette_Graphite" xml:space="preserve"><value>Графит</value></data>
+  <data name="Toolbar_SelectFirst" xml:space="preserve"><value>Сначала выберите подключение в списке.</value></data>
+  <data name="Toolbar_Name_Add" xml:space="preserve"><value>Новое подключение</value></data>
+  <data name="Toolbar_Name_NewFolder" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Toolbar_Name_Search" xml:space="preserve"><value>Поиск (Ctrl+Shift+F)</value></data>
+  <data name="Toolbar_Name_NewRdp" xml:space="preserve"><value>Новое подключение RDP</value></data>
+  <data name="Toolbar_Name_NewSsh" xml:space="preserve"><value>Новое подключение SSH</value></data>
+  <data name="Toolbar_Name_Properties" xml:space="preserve"><value>Изменить</value></data>
+  <data name="Toolbar_Name_CopyUser" xml:space="preserve"><value>Скопировать логин</value></data>
+  <data name="Toolbar_Name_CopyPass" xml:space="preserve"><value>Скопировать пароль</value></data>
+  <data name="Toolbar_Name_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Toolbar_Name_Collapse" xml:space="preserve"><value>Свернуть все папки</value></data>
+  <data name="Toolbar_Name_Sort" xml:space="preserve"><value>Порядок подключений</value></data>
+  <data name="Toolbar_Name_Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Toolbar_Short_Add" xml:space="preserve"><value>Новое</value></data>
+  <data name="Toolbar_Short_NewFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Toolbar_Short_Search" xml:space="preserve"><value>Поиск</value></data>
+  <data name="Toolbar_Short_NewRdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Toolbar_Short_NewSsh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Toolbar_Short_Properties" xml:space="preserve"><value>Изменить</value></data>
+  <data name="Toolbar_Short_CopyUser" xml:space="preserve"><value>Логин</value></data>
+  <data name="Toolbar_Short_CopyPass" xml:space="preserve"><value>Пароль</value></data>
+  <data name="Toolbar_Short_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Свернуть</value></data>
+  <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Порядок</value></data>
+  <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Настройки</value></data>
 </root>

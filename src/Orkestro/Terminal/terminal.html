@@ -8,6 +8,12 @@
   <style>
     html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0c0c; }
     #term { position: absolute; top: 6px; right: 4px; bottom: 4px; left: 10px; }
+    /* A thin scroll bar as in Windows Terminal: shown while the pointer is over the terminal. */
+    .xterm .xterm-viewport::-webkit-scrollbar { width: 10px; }
+    .xterm .xterm-viewport::-webkit-scrollbar-track { background: transparent; }
+    .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 5px; min-height: 30px; }
+    .xterm:hover .xterm-viewport::-webkit-scrollbar-thumb { background-color: rgba(128, 128, 128, 0.55); }
+    .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(128, 128, 128, 0.8); }
   </style>
 </head>
 <body>

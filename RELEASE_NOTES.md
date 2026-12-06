@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.9
+
+- Dialogs (Edit, settings…) open in front of a Remote Desktop session again, and switching between
+  session tabs no longer blinks.
+- Right-click on any tab: Reconnect, Close tab, Close other tabs; on Remote Desktop tabs also
+  Send Ctrl+Alt+Del.
+- SSH: a thin scrollbar that shows only when the mouse is over the terminal.
+- Tabs appear at once and can be dragged to a new place.
+- New settings section "Appearance" (the settings of Orkestro Classic that fit a Windows app):
+  theme, sidebar and tab bar colours (or a custom colour), tab bar across the full width; text
+  size, weight, letter spacing, contrast, row height, icon size and icon colours of the
+  connection list; tab width, company (folder) shown small on tabs, its length and brackets;
+  toolbar size, labels and buttons (choose them and drag to change their order). Theme,
+  connection order and tab width moved here from "General". Out of the box everything looks as
+  before.
+
 ## 0.8
 
 Back to the look of 0.3 (WinUI, Windows' own controls), with every Remote Desktop and SSH fix made

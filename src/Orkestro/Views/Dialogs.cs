@@ -17,6 +17,11 @@ public interface ITabContent
     void UpdateNative();
 
     void Close();
+
+    /// <summary>Connect again (sessions); nothing for the settings.</summary>
+    void Reconnect()
+    {
+    }
 }
 
 /// <summary>

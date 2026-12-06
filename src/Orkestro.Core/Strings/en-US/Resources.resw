@@ -255,4 +255,102 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Updates_Latest" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
   <data name="Updates_Failed" xml:space="preserve"><value>Could not check for updates: {0}</value></data>
   <data name="Updates_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Tab_Close" xml:space="preserve"><value>Close tab</value></data>
+  <data name="Tab_CloseOthers" xml:space="preserve"><value>Close other tabs</value></data>
+  <data name="Settings_Appearance" xml:space="preserve"><value>Appearance</value></data>
+  <data name="Appearance_Hint" xml:space="preserve"><value>Colours, the connection list, tabs and the toolbar.</value></data>
+  <data name="Appearance_SidebarColor" xml:space="preserve"><value>Sidebar colour</value></data>
+  <data name="Appearance_SidebarColorHint" xml:space="preserve"><value>In the dark theme the sidebar stays dark.</value></data>
+  <data name="Appearance_TabBarColor" xml:space="preserve"><value>Tab bar colour</value></data>
+  <data name="Appearance_FullWidth" xml:space="preserve"><value>Tab bar across the full width</value></data>
+  <data name="Appearance_FullWidthHint" xml:space="preserve"><value>The tab bar's colour runs over the top of the sidebar too.</value></data>
+  <data name="Appearance_List" xml:space="preserve"><value>Connection list</value></data>
+  <data name="Appearance_TextSize" xml:space="preserve"><value>Text size</value></data>
+  <data name="Appearance_Px" xml:space="preserve"><value>{0} px</value></data>
+  <data name="Appearance_FontWeight" xml:space="preserve"><value>Font weight</value></data>
+  <data name="Weight_Regular" xml:space="preserve"><value>Regular</value></data>
+  <data name="Weight_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Weight_Semibold" xml:space="preserve"><value>Semibold</value></data>
+  <data name="Appearance_LetterSpacing" xml:space="preserve"><value>Letter spacing</value></data>
+  <data name="Spacing_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Spacing_Tight" xml:space="preserve"><value>Tighter</value></data>
+  <data name="Spacing_Tighter" xml:space="preserve"><value>Tightest</value></data>
+  <data name="Appearance_Contrast" xml:space="preserve"><value>Text contrast</value></data>
+  <data name="Contrast_High" xml:space="preserve"><value>High</value></data>
+  <data name="Contrast_Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="Appearance_RowHeight" xml:space="preserve"><value>Row height</value></data>
+  <data name="Appearance_IconSize" xml:space="preserve"><value>Icon size</value></data>
+  <data name="Appearance_IconColor" xml:space="preserve"><value>Icon colour</value></data>
+  <data name="IconColor_Single" xml:space="preserve"><value>One colour</value></data>
+  <data name="IconColor_Type" xml:space="preserve"><value>By connection type</value></data>
+  <data name="Type_Folders" xml:space="preserve"><value>Folders</value></data>
+  <data name="Type_Rdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Type_Ssh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Type_Ftp" xml:space="preserve"><value>FTP / SFTP</value></data>
+  <data name="Appearance_Tabs" xml:space="preserve"><value>Tabs</value></data>
+  <data name="Appearance_Company" xml:space="preserve"><value>Company on the tab</value></data>
+  <data name="Appearance_CompanyHint" xml:space="preserve"><value>The connection's folder, small above its name.</value></data>
+  <data name="Company_Always" xml:space="preserve"><value>Always</value></data>
+  <data name="Company_Same" xml:space="preserve"><value>Only when names repeat</value></data>
+  <data name="Company_Never" xml:space="preserve"><value>Never</value></data>
+  <data name="Appearance_CompanyWidth" xml:space="preserve"><value>Company name length</value></data>
+  <data name="CompanyWidth_Short" xml:space="preserve"><value>Short</value></data>
+  <data name="CompanyWidth_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="CompanyWidth_Long" xml:space="preserve"><value>Long</value></data>
+  <data name="CompanyWidth_Full" xml:space="preserve"><value>Full</value></data>
+  <data name="Appearance_CompanyPlain" xml:space="preserve"><value>Company name without brackets</value></data>
+  <data name="Appearance_CompanyPlainHint" xml:space="preserve"><value>“Example (AB-3)” is shown as “Example”.</value></data>
+  <data name="Appearance_Toolbar" xml:space="preserve"><value>Toolbar</value></data>
+  <data name="Appearance_ToolbarSize" xml:space="preserve"><value>Size</value></data>
+  <data name="ToolbarSize_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="ToolbarSize_Large" xml:space="preserve"><value>Large</value></data>
+  <data name="Appearance_ToolbarLabels" xml:space="preserve"><value>Labels under the icons</value></data>
+  <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Buttons</value></data>
+  <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Tick the buttons to show; drag them to change the order.</value></data>
+  <data name="Color_standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Color_white" xml:space="preserve"><value>White</value></data>
+  <data name="Color_gray" xml:space="preserve"><value>Grey</value></data>
+  <data name="Color_blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Color_purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Color_pink" xml:space="preserve"><value>Pink</value></data>
+  <data name="Color_red" xml:space="preserve"><value>Red</value></data>
+  <data name="Color_orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Color_yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Color_green" xml:space="preserve"><value>Green</value></data>
+  <data name="Color_Custom" xml:space="preserve"><value>Custom colour…</value></data>
+  <data name="Color_CustomValue" xml:space="preserve"><value>Custom colour ({0})</value></data>
+  <data name="Palette_Accent" xml:space="preserve"><value>Windows accent colour</value></data>
+  <data name="Palette_Blue" xml:space="preserve"><value>Blue</value></data>
+  <data name="Palette_Purple" xml:space="preserve"><value>Purple</value></data>
+  <data name="Palette_Pink" xml:space="preserve"><value>Pink</value></data>
+  <data name="Palette_Red" xml:space="preserve"><value>Red</value></data>
+  <data name="Palette_Orange" xml:space="preserve"><value>Orange</value></data>
+  <data name="Palette_Yellow" xml:space="preserve"><value>Yellow</value></data>
+  <data name="Palette_Green" xml:space="preserve"><value>Green</value></data>
+  <data name="Palette_Graphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="Toolbar_SelectFirst" xml:space="preserve"><value>Select a connection in the list first.</value></data>
+  <data name="Toolbar_Name_Add" xml:space="preserve"><value>New connection</value></data>
+  <data name="Toolbar_Name_NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="Toolbar_Name_Search" xml:space="preserve"><value>Search (Ctrl+Shift+F)</value></data>
+  <data name="Toolbar_Name_NewRdp" xml:space="preserve"><value>New RDP connection</value></data>
+  <data name="Toolbar_Name_NewSsh" xml:space="preserve"><value>New SSH connection</value></data>
+  <data name="Toolbar_Name_Properties" xml:space="preserve"><value>Edit</value></data>
+  <data name="Toolbar_Name_CopyUser" xml:space="preserve"><value>Copy user name</value></data>
+  <data name="Toolbar_Name_CopyPass" xml:space="preserve"><value>Copy password</value></data>
+  <data name="Toolbar_Name_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Toolbar_Name_Collapse" xml:space="preserve"><value>Collapse all folders</value></data>
+  <data name="Toolbar_Name_Sort" xml:space="preserve"><value>Connection order</value></data>
+  <data name="Toolbar_Name_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Toolbar_Short_Add" xml:space="preserve"><value>New</value></data>
+  <data name="Toolbar_Short_NewFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Toolbar_Short_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Toolbar_Short_NewRdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Toolbar_Short_NewSsh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Toolbar_Short_Properties" xml:space="preserve"><value>Edit</value></data>
+  <data name="Toolbar_Short_CopyUser" xml:space="preserve"><value>User</value></data>
+  <data name="Toolbar_Short_CopyPass" xml:space="preserve"><value>Password</value></data>
+  <data name="Toolbar_Short_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Collapse</value></data>
+  <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Order</value></data>
+  <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Settings</value></data>
 </root>

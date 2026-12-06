@@ -19,6 +19,7 @@ public sealed partial class SettingsView : Grid, ITabContent
     private enum Section
     {
         General,
+        Appearance,
         Rdp,
         Ssh,
         Security,
@@ -50,6 +51,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         Children.Add(scroll);
 
         AddNav(Section.General, "", L.T("Settings_General"));
+        AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
         AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
         AddNav(Section.Ssh, "", L.T("Settings_Ssh"));
         AddNav(Section.Security, "", L.T("Settings_Security"));
@@ -94,6 +96,9 @@ public sealed partial class SettingsView : Grid, ITabContent
             case Section.General:
                 BuildGeneral();
                 break;
+            case Section.Appearance:
+                BuildAppearance();
+                break;
             case Section.Rdp:
                 BuildRdp();
                 break;
@@ -124,20 +129,303 @@ public sealed partial class SettingsView : Grid, ITabContent
             if (!await _window.SaveAsync()) return;
             if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
         });
+    }
+
+    /// <summary>Settings → Appearance: the settings of Orkestro Classic that fit a Windows app.</summary>
+    private void BuildAppearance()
+    {
+        Title(L.T("Settings_Appearance"));
+        Hint(L.T("Appearance_Hint"));
+
+        // Colours.
         Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
         {
             S.Theme = v;
-            if (await _window.SaveAsync()) _window.ApplySettingsToUi();
+            await SaveAndApply();
         });
+        ColorCombo(L.T("Appearance_SidebarColor"), L.T("Appearance_SidebarColorHint"), Look.SidebarColors, Look.SidebarSample,
+            S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
+            {
+                S.SidebarColor = choice;
+                if (custom is not null) S.SidebarCustomColor = custom;
+                await SaveAndApply();
+            });
+        ColorCombo(L.T("Appearance_TabBarColor"), "", Look.TabBarColors, Look.TabBarSample,
+            S.TabBarColor, S.TabBarCustomColor, async (choice, custom) =>
+            {
+                S.TabBarColor = choice;
+                if (custom is not null) S.TabBarCustomColor = custom;
+                await SaveAndApply();
+            });
+        Toggle(L.T("Appearance_FullWidth"), L.T("Appearance_FullWidthHint"), S.TabBarFullWidth, async v =>
+        {
+            S.TabBarFullWidth = v;
+            await SaveAndApply();
+        });
+
+        // The connection list.
+        Group(L.T("Appearance_List"));
         Combo(L.T("Settings_Sort"), "", new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>
         {
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
         });
+        Combo(L.T("Appearance_TextSize"), "", Enumerable.Range(11, 7).Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListFontSize), async v =>
+        {
+            S.ListFontSize = int.Parse(v, CultureInfo.InvariantCulture);
+            await SaveAndApply();
+        });
+        Combo(L.T("Appearance_FontWeight"), "", new[] { ("regular", L.T("Weight_Regular")), ("medium", L.T("Weight_Medium")), ("semibold", L.T("Weight_Semibold")) },
+            S.ListFontWeight, async v =>
+            {
+                S.ListFontWeight = v;
+                await SaveAndApply();
+            });
+        Combo(L.T("Appearance_LetterSpacing"), "", new[] { ("normal", L.T("Spacing_Normal")), ("tight", L.T("Spacing_Tight")), ("tighter", L.T("Spacing_Tighter")) },
+            S.ListLetterSpacing, async v =>
+            {
+                S.ListLetterSpacing = v;
+                await SaveAndApply();
+            });
+        Combo(L.T("Appearance_Contrast"), "", new[] { ("high", L.T("Contrast_High")), ("normal", L.T("Contrast_Normal")) }, S.Contrast, async v =>
+        {
+            S.Contrast = v;
+            await SaveAndApply();
+        });
+        Combo(L.T("Appearance_RowHeight"), "", new[] { 22, 24, 28, 32 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
+        {
+            S.ListRowHeight = int.Parse(v, CultureInfo.InvariantCulture);
+            await SaveAndApply();
+        });
+        Combo(L.T("Appearance_IconSize"), "", new[] { 14, 16, 18, 20 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListIconSize), async v =>
+        {
+            S.ListIconSize = int.Parse(v, CultureInfo.InvariantCulture);
+            await SaveAndApply();
+        });
+        Combo(L.T("Appearance_IconColor"), "", new[] { ("single", L.T("IconColor_Single")), ("type", L.T("IconColor_Type")) }, S.IconColorMode, async v =>
+        {
+            S.IconColorMode = v;
+            await SaveAndApply();
+            Build();
+        });
+        if (S.IconColorMode == "type")
+        {
+            foreach (var (kind, name) in new[] { ("folder", "Type_Folders"), ("rdp", "Type_Rdp"), ("ssh", "Type_Ssh"), ("ftp", "Type_Ftp") })
+            {
+                PaletteCombo(L.T(name), S.TypeColor(kind), async index =>
+                {
+                    S.SetTypeColor(kind, index);
+                    await SaveAndApply();
+                });
+            }
+        }
+
+        // Tabs.
+        Group(L.T("Appearance_Tabs"));
         Combo(L.T("Settings_TabWidth"), "", new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, async v =>
         {
             S.TabWidthMode = v;
-            if (await _window.SaveAsync()) _window.ApplySettingsToUi();
+            await SaveAndApply();
+        });
+        Combo(L.T("Appearance_Company"), L.T("Appearance_CompanyHint"),
+            new[] { ("always", L.T("Company_Always")), ("same", L.T("Company_Same")), ("never", L.T("Company_Never")) }, S.TabCompanyMode, async v =>
+            {
+                S.TabCompanyMode = v;
+                await SaveAndApply();
+            });
+        Combo(L.T("Appearance_CompanyWidth"), "",
+            new[] { ("short", L.T("CompanyWidth_Short")), ("medium", L.T("CompanyWidth_Medium")), ("long", L.T("CompanyWidth_Long")), ("full", L.T("CompanyWidth_Full")) },
+            S.TabCompanyWidth, async v =>
+            {
+                S.TabCompanyWidth = v;
+                await SaveAndApply();
+            });
+        Toggle(L.T("Appearance_CompanyPlain"), L.T("Appearance_CompanyPlainHint"), S.TabCompanyPlain, async v =>
+        {
+            S.TabCompanyPlain = v;
+            await SaveAndApply();
+        });
+
+        // Toolbar.
+        Group(L.T("Appearance_Toolbar"));
+        Combo(L.T("Appearance_ToolbarSize"), "", new[] { ("medium", L.T("ToolbarSize_Medium")), ("large", L.T("ToolbarSize_Large")) }, S.ToolbarSize, async v =>
+        {
+            S.ToolbarSize = v;
+            await SaveAndApply();
+        });
+        Toggle(L.T("Appearance_ToolbarLabels"), "", S.ToolbarLabels, async v =>
+        {
+            S.ToolbarLabels = v;
+            await SaveAndApply();
+        });
+        ToolbarButtonsCard();
+    }
+
+    private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
+
+    private async Task SaveAndApply()
+    {
+        if (await _window.SaveAsync()) _window.ApplySettingsToUi();
+    }
+
+    /// <summary>A small rounded square of a colour, for the colour lists.</summary>
+    private static Border Swatch(Windows.UI.Color color) => new()
+    {
+        Width = 16,
+        Height = 16,
+        CornerRadius = new CornerRadius(4),
+        Background = new SolidColorBrush(color),
+        BorderBrush = Res("ControlStrokeColorDefaultBrush"),
+        BorderThickness = new Thickness(1),
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    private static Windows.UI.Color ColorOf(string hex)
+    {
+        var (r, g, b) = Look.Rgb(hex);
+        return Windows.UI.Color.FromArgb(0xff, r, g, b);
+    }
+
+    private static StackPanel SwatchItem(Windows.UI.Color? color, string text, string glyph = "")
+    {
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        if (color is { } c) row.Children.Add(Swatch(c));
+        else row.Children.Add(new FontIcon { Glyph = glyph, FontSize = 14, Width = 16 });
+        row.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        return row;
+    }
+
+    /// <summary>A colour list: a square and a name per colour, then "Custom colour…" (a colour picker).</summary>
+    private void ColorCombo(string title, string hint, string[] choices, Func<string, string> sample, string current, string custom,
+        Func<string, string?, Task> changed)
+    {
+        var box = new ComboBox { MinWidth = 220 };
+        foreach (var c in choices) box.Items.Add(SwatchItem(ColorOf(sample(c)), L.T(string.Concat("Color_", c))));
+        var customText = Look.IsHex(custom) ? L.F("Color_CustomValue", custom.ToUpperInvariant()) : L.T("Color_Custom");
+        box.Items.Add(SwatchItem(Look.IsHex(custom) ? ColorOf(custom) : null, customText, ""));
+        var index = Array.IndexOf(choices, current);
+        box.SelectedIndex = current == "custom" ? choices.Length : Math.Max(0, index);
+        var last = box.SelectedIndex;
+        box.SelectionChanged += async (_, _) =>
+        {
+            if (_building || box.SelectedIndex < 0) return;
+            if (box.SelectedIndex < choices.Length)
+            {
+                last = box.SelectedIndex;
+                await changed(choices[box.SelectedIndex], null);
+                return;
+            }
+            var picked = await PickColorAsync(title, Look.IsHex(custom) ? custom : sample(current == "custom" ? choices[0] : current));
+            if (picked is null)
+            {
+                _building = true;
+                box.SelectedIndex = last;
+                _building = false;
+                return;
+            }
+            await changed("custom", picked);
+            Build();
+        };
+        Row(title, hint, box);
+    }
+
+    private static async Task<string?> PickColorAsync(string title, string start)
+    {
+        var picker = new ColorPicker
+        {
+            Color = ColorOf(start),
+            IsAlphaEnabled = false,
+            IsMoreButtonVisible = false,
+            IsColorChannelTextInputVisible = false,
+            IsHexInputVisible = true,
+        };
+        var dialog = new ContentDialog
+        {
+            Title = title,
+            Content = picker,
+            PrimaryButtonText = L.T("Common_Ok"),
+            CloseButtonText = L.T("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        if (await Dialogs.ShowAsync(dialog) != ContentDialogResult.Primary) return null;
+        var c = picker.Color;
+        return $"#{c.R:x2}{c.G:x2}{c.B:x2}";
+    }
+
+    /// <summary>A kind's icon colour: Windows' accent colour or one of the eight of Orkestro Classic.</summary>
+    private void PaletteCombo(string title, int current, Func<int, Task> changed)
+    {
+        var names = new[] { "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "Green", "Graphite" };
+        var box = new ComboBox { MinWidth = 220 };
+        var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
+        box.Items.Add(SwatchItem(accent, L.T("Palette_Accent")));
+        for (var i = 0; i < names.Length; i++) box.Items.Add(SwatchItem(ColorOf(Look.Palette[i]), L.T(string.Concat("Palette_", names[i]))));
+        box.SelectedIndex = current >= 0 && current < names.Length ? current + 1 : 0;
+        box.SelectionChanged += async (_, _) =>
+        {
+            if (_building || box.SelectedIndex < 0) return;
+            await changed(box.SelectedIndex - 1);
+        };
+        Row(title, "", box);
+    }
+
+    /// <summary>Which toolbar buttons show and in which order: tick them, drag them up and down.</summary>
+    private void ToolbarButtonsCard()
+    {
+        var shown = S.ToolbarButtons;
+        var order = shown.Concat(AppSettings.AllToolbarButtons.Where(k => !shown.Contains(k))).ToList();
+        var list = new ListView
+        {
+            SelectionMode = ListViewSelectionMode.None,
+            CanReorderItems = true,
+            CanDragItems = true,
+            AllowDrop = true,
+            MinWidth = 260,
+        };
+        async Task Save()
+        {
+            S.ToolbarButtons = list.Items.OfType<ListViewItem>()
+                .Where(i => i.Content is Grid g && g.Children.OfType<CheckBox>().FirstOrDefault() is { IsChecked: true })
+                .Select(i => (string)i.Tag)
+                .ToList();
+            await SaveAndApply();
+        }
+        foreach (var key in order)
+        {
+            var (_, glyph, name) = MainWindow.ToolbarCatalog.FirstOrDefault(c => c.Key == key);
+            if (name is null) continue;
+            var grid = new Grid { ColumnSpacing = 8 };
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var check = new CheckBox { IsChecked = shown.Contains(key), MinWidth = 0 };
+            check.Click += async (_, _) => await Save();
+            grid.Children.Add(check);
+            var icon = new FontIcon { Glyph = glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+            SetColumn(icon, 1);
+            grid.Children.Add(icon);
+            var text = new TextBlock { Text = L.T(string.Concat("Toolbar_Name_", name)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            SetColumn(text, 2);
+            grid.Children.Add(text);
+            var grip = new FontIcon { Glyph = "", FontSize = 14, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
+            SetColumn(grip, 3);
+            grid.Children.Add(grip);
+            list.Items.Add(new ListViewItem { Content = grid, Tag = key, HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36 });
+        }
+        list.DragItemsCompleted += async (_, _) => await Save();
+        var panel = new StackPanel { Spacing = 8 };
+        panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtons") });
+        panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtonsHint"), TextWrapping = TextWrapping.Wrap, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() });
+        panel.Children.Add(list);
+        _panel.Children.Add(new Border
+        {
+            Child = panel,
+            Background = Res("CardBackgroundFillColorDefaultBrush"),
+            BorderBrush = Res("CardStrokeColorDefaultBrush"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(16, 12, 16, 12),
         });
     }
 

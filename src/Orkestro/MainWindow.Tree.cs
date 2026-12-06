@@ -407,7 +407,7 @@ public sealed partial class MainWindow
         var menu = new MenuFlyout();
         menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
         menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
-        ShowMenu(menu, AddButton);
+        ShowMenu(menu, (FrameworkElement)sender);
     }
 
     private void NewFolderButton_Click(object sender, RoutedEventArgs e)

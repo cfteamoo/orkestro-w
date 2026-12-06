@@ -131,3 +131,25 @@ public class RdmFileTests
         Assert.False(RdmFile.IsProtected("<?xml version=\"1.0\"?><RDMExport/>"));
     }
 }
+
+public class LookTests
+{
+    [Fact]
+    public void Colours_follow_orkestro_classic()
+    {
+        Assert.Equal("#ffffff", Orkestro.Core.Model.Look.SidebarColor("white", "", dark: false));
+        Assert.Null(Orkestro.Core.Model.Look.SidebarColor("white", "", dark: true));
+        Assert.Equal("#123456", Orkestro.Core.Model.Look.SidebarColor("custom", "#123456", dark: false));
+        Assert.Equal(((string?)null, false), Orkestro.Core.Model.Look.TabBarColor("standard", "", dark: false));
+        var (blue, light) = Orkestro.Core.Model.Look.TabBarColor("blue", "", dark: false);
+        Assert.Equal("#2f5fb3", blue);
+        Assert.True(light);
+        Assert.Null(Orkestro.Core.Model.Look.TabBarColor("white", "", dark: true).Color);
+    }
+
+    [Theory]
+    [InlineData("Ромашка (АБ-3)", "Ромашка")]
+    [InlineData("Ромашка", "Ромашка")]
+    [InlineData("(только скобки)", "(только скобки)")]
+    public void Plain_company_names(string name, string plain) => Assert.Equal(plain, Orkestro.Core.Model.Look.PlainName(name));
+}

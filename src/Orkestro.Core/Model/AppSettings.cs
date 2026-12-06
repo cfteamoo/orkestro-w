@@ -150,4 +150,152 @@ public sealed class AppSettings(JsonObject json)
         get => S("tabWidthMode", "dynamic");
         set => Json["tabWidthMode"] = value;
     }
+
+    // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
+
+    /// <summary>white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
+    public string SidebarColor
+    {
+        get => S("sidebarColor", "white");
+        set => Json["sidebarColor"] = value;
+    }
+
+    /// <summary>#rrggbb for SidebarColor "custom".</summary>
+    public string SidebarCustomColor
+    {
+        get => S("sidebarCustomColor", "");
+        set => Json["sidebarCustomColor"] = value;
+    }
+
+    /// <summary>standard, white, blue, purple, pink, red, orange, yellow, green or custom.</summary>
+    public string TabBarColor
+    {
+        get => S("tabBarColor", "standard");
+        set => Json["tabBarColor"] = value;
+    }
+
+    public string TabBarCustomColor
+    {
+        get => S("tabBarCustomColor", "");
+        set => Json["tabBarCustomColor"] = value;
+    }
+
+    /// <summary>The tab bar's colour runs over the sidebar's top row too.</summary>
+    public bool TabBarFullWidth
+    {
+        get => B("tabBarFullWidth", false);
+        set => Json["tabBarFullWidth"] = value;
+    }
+
+    /// <summary>Text size of the connection list, px.</summary>
+    public int ListFontSize
+    {
+        get => Math.Clamp(I("listFontSize", 14), 10, 18);
+        set => Json["listFontSize"] = value;
+    }
+
+    /// <summary>regular, medium or semibold.</summary>
+    public string ListFontWeight
+    {
+        get => S("listFontWeight", "regular");
+        set => Json["listFontWeight"] = value;
+    }
+
+    /// <summary>normal, tight or tighter.</summary>
+    public string ListLetterSpacing
+    {
+        get => S("listLetterSpacing", "normal");
+        set => Json["listLetterSpacing"] = value;
+    }
+
+    /// <summary>high (black text) or normal (a little softer).</summary>
+    public string Contrast
+    {
+        get => S("contrast", "high");
+        set => Json["contrast"] = value;
+    }
+
+    /// <summary>Row height of the connection list, px.</summary>
+    public int ListRowHeight
+    {
+        get => Math.Clamp(I("listRowHeight", 28), 20, 40);
+        set => Json["listRowHeight"] = value;
+    }
+
+    public int ListIconSize
+    {
+        get => Math.Clamp(I("listIconSize", 16), 12, 24);
+        set => Json["listIconSize"] = value;
+    }
+
+    /// <summary>single (one colour) or type (a colour per kind).</summary>
+    public string IconColorMode
+    {
+        get => S("iconColorMode", "single");
+        set => Json["iconColorMode"] = value;
+    }
+
+    /// <summary>Palette index of a kind's icons (-1 = Windows' accent colour).</summary>
+    public int TypeColor(string kind)
+    {
+        var fallback = kind switch { "rdp" => 4, "ssh" => 6, "ftp" => 1, _ => 0 };
+        return Json["typeColors"] is JsonObject o ? Core.Json.Int(o, kind, fallback) : fallback;
+    }
+
+    public void SetTypeColor(string kind, int index)
+    {
+        if (Json["typeColors"] is not JsonObject o)
+        {
+            o = new JsonObject { ["folder"] = 0, ["rdp"] = 4, ["ssh"] = 6, ["ftp"] = 1 };
+            Json["typeColors"] = o;
+        }
+        o[kind] = index;
+    }
+
+    /// <summary>always, same (only where titles repeat) or never.</summary>
+    public string TabCompanyMode
+    {
+        get => S("tabCompanyMode", "same");
+        set => Json["tabCompanyMode"] = value;
+    }
+
+    /// <summary>short, medium, long or full.</summary>
+    public string TabCompanyWidth
+    {
+        get => S("tabCompanyWidth", "medium");
+        set => Json["tabCompanyWidth"] = value;
+    }
+
+    public bool TabCompanyPlain
+    {
+        get => B("tabCompanyPlain", true);
+        set => Json["tabCompanyPlain"] = value;
+    }
+
+    /// <summary>medium or large.</summary>
+    public string ToolbarSize
+    {
+        get => S("toolbarSize", "medium");
+        set => Json["toolbarSize"] = value;
+    }
+
+    public bool ToolbarLabels
+    {
+        get => B("toolbarLabels", false);
+        set => Json["toolbarLabels"] = value;
+    }
+
+    /// <summary>Buttons of this app's toolbar (its own field: Orkestro Classic's toolbar has other buttons).</summary>
+    public static readonly string[] AllToolbarButtons =
+        ["add", "new-folder", "search", "new-rdp", "new-ssh", "properties", "copy-user", "copy-pass", "delete", "collapse", "sort", "settings"];
+
+    public static readonly string[] DefaultToolbarButtons = ["add", "new-folder", "search"];
+
+    public List<string> ToolbarButtons
+    {
+        get => Json["toolbarWindows"] is JsonArray a
+            ? a.Select(x => (string?)x ?? "").Where(x => AllToolbarButtons.Contains(x)).Distinct().ToList()
+            : DefaultToolbarButtons.ToList();
+        set => Json["toolbarWindows"] = new JsonArray(value.Select(v => (JsonNode?)v).ToArray());
+    }
 }

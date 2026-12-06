@@ -69,8 +69,17 @@ public sealed partial class MainWindow : Window
         ApplyTexts();
         AddShortcuts();
         Root.Loaded += async (_, _) => await StartAsync();
-        Root.ActualThemeChanged += (_, _) => ApplyColors();
+        Root.ActualThemeChanged += (_, _) =>
+        {
+            ApplyColors();
+            ApplyListLook();
+        };
         Root.SizeChanged += (_, _) => UpdateDragRegion();
+        // Tabs appear at once: no sliding-in animation of the tab strip.
+        Tabs.Loaded += (_, _) =>
+        {
+            foreach (var list in Descendants(Tabs).OfType<ListView>()) list.ItemContainerTransitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
+        };
         // The Remote Desktop windows are separate windows: they follow this one when it moves.
         AppWindow.Changed += (_, e) =>
         {
@@ -182,17 +191,14 @@ public sealed partial class MainWindow : Window
 
     private void SetSidebarEnabled(bool on)
     {
-        AddButton.IsEnabled = on;
-        NewFolderButton.IsEnabled = on;
-        SearchButton.IsEnabled = on;
+        _toolbarEnabled = on;
+        foreach (var b in ToolbarPanel.Children.OfType<Button>()) b.IsEnabled = on;
     }
 
     private void ApplyTexts()
     {
         ToolTipService.SetToolTip(MenuButton, L.T("Menu_Title"));
-        ToolTipService.SetToolTip(AddButton, L.T("Toolbar_NewConnection"));
-        ToolTipService.SetToolTip(NewFolderButton, L.T("Toolbar_NewFolder"));
-        ToolTipService.SetToolTip(SearchButton, L.T("Toolbar_Search"));
+        BuildToolbar();
         ToolTipService.SetToolTip(SidebarSplitter, L.T("Toolbar_Resize"));
         SearchBox.PlaceholderText = L.T("Search_Placeholder");
         EmptyTreeText.Text = L.T("Tree_Empty");
@@ -215,25 +221,66 @@ public sealed partial class MainWindow : Window
         };
         SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
         Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        BuildToolbar();
         ApplyColors();
+        ApplyListLook();
     }
 
+    /// <summary>Settings → Appearance → connection list: text, rows, icons (the tree is made again).</summary>
+    private void ApplyListLook()
+    {
+        if (!_store.IsOpen) return;
+        var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
+        ListLook.Update(Settings, Root.ActualTheme == ElementTheme.Dark, accent);
+        RebuildTree();
+    }
+
+    /// <summary>White text for tabs on a dark tab bar (Settings → Appearance); null: the theme's own.</summary>
+    private Brush? _tabText;
+
     /// <summary>
-    /// The owner's colours: a white sidebar and a grey tab bar (#e1e2e6) in the light theme,
-    /// darker ones in the dark theme.
+    /// The colours of Settings → Appearance: by default a white sidebar and a grey tab bar
+    /// (#e1e2e6) in the light theme, darker ones in the dark theme.
     /// </summary>
     private void ApplyColors()
     {
         var dark = Root.ActualTheme == ElementTheme.Dark;
-        Root.Background = new SolidColorBrush(dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6));
-        SidebarBackground.Background = new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : Rgb(0xff, 0xff, 0xff));
+        string? sidebar = null;
+        string? bar = null;
+        var lightText = false;
+        var fullWidth = false;
+        if (_store.IsOpen)
+        {
+            sidebar = Look.SidebarColor(Settings.SidebarColor, Settings.SidebarCustomColor, dark);
+            (bar, lightText) = Look.TabBarColor(Settings.TabBarColor, Settings.TabBarCustomColor, dark);
+            fullWidth = Settings.TabBarFullWidth;
+        }
+        var barColor = bar is null ? (dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6)) : Hex(bar);
+        Root.Background = new SolidColorBrush(barColor);
+        SidebarBackground.Background = new SolidColorBrush(sidebar is null ? (dark ? Rgb(0x26, 0x26, 0x26) : Rgb(0xec, 0xed, 0xee)) : Hex(sidebar));
+        // Across the full width: the sidebar's top row is part of the tab bar.
+        SidebarTop.Background = fullWidth ? new SolidColorBrush(barColor) : null;
+        var light = lightText || dark;
+        _tabText = lightText ? new SolidColorBrush(Colors.White) : null;
+        foreach (var b in new[] { MenuButton }.Concat(ToolbarPanel.Children.OfType<Button>()))
+        {
+            if (fullWidth && lightText) b.Foreground = new SolidColorBrush(Colors.White);
+            else b.ClearValue(Control.ForegroundProperty);
+        }
         var tb = AppWindow.TitleBar;
-        tb.ButtonForegroundColor = dark ? Colors.White : Colors.Black;
-        tb.ButtonInactiveForegroundColor = dark ? Rgb(0x9a, 0x9a, 0x9a) : Rgb(0x70, 0x70, 0x70);
-        tb.ButtonHoverBackgroundColor = dark ? Color.FromArgb(0x20, 0xff, 0xff, 0xff) : Color.FromArgb(0x18, 0, 0, 0);
-        tb.ButtonHoverForegroundColor = dark ? Colors.White : Colors.Black;
-        tb.ButtonPressedBackgroundColor = dark ? Color.FromArgb(0x30, 0xff, 0xff, 0xff) : Color.FromArgb(0x28, 0, 0, 0);
-        tb.ButtonPressedForegroundColor = dark ? Colors.White : Colors.Black;
+        tb.ButtonForegroundColor = light ? Colors.White : Colors.Black;
+        tb.ButtonInactiveForegroundColor = light ? Rgb(0xc0, 0xc0, 0xc0) : Rgb(0x70, 0x70, 0x70);
+        tb.ButtonHoverBackgroundColor = light ? Color.FromArgb(0x20, 0xff, 0xff, 0xff) : Color.FromArgb(0x18, 0, 0, 0);
+        tb.ButtonHoverForegroundColor = light ? Colors.White : Colors.Black;
+        tb.ButtonPressedBackgroundColor = light ? Color.FromArgb(0x30, 0xff, 0xff, 0xff) : Color.FromArgb(0x28, 0, 0, 0);
+        tb.ButtonPressedForegroundColor = light ? Colors.White : Colors.Black;
+        UpdateTabTitles();
+    }
+
+    private static Color Hex(string hex)
+    {
+        var (r, g, b) = Look.Rgb(hex);
+        return Rgb(r, g, b);
     }
 
     private static Color Rgb(byte r, byte g, byte b) => Color.FromArgb(0xff, r, g, b);
@@ -338,6 +385,17 @@ public sealed partial class MainWindow : Window
     }
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppPaths.DocumentsFolder);
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        var count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var i = 0; i < count; i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, i);
+            yield return child;
+            foreach (var d in Descendants(child)) yield return d;
+        }
+    }
 
     public static void OpenFolder(string path)
     {

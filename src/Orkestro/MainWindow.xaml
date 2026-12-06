@@ -22,7 +22,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition Height="40" />
+            <RowDefinition x:Name="TopRow" Height="40" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -39,17 +39,8 @@
             <Button x:Name="MenuButton" Style="{StaticResource ToolButton}" Click="MenuButton_Click">
                 <FontIcon Glyph="&#xE700;" FontSize="16" />
             </Button>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
-                <Button x:Name="AddButton" Style="{StaticResource ToolButton}" Click="AddButton_Click">
-                    <FontIcon Glyph="&#xE710;" FontSize="15" />
-                </Button>
-                <Button x:Name="NewFolderButton" Style="{StaticResource ToolButton}" Click="NewFolderButton_Click">
-                    <FontIcon Glyph="&#xE8F4;" FontSize="15" />
-                </Button>
-                <Button x:Name="SearchButton" Style="{StaticResource ToolButton}" Click="SearchButton_Click">
-                    <FontIcon Glyph="&#xE721;" FontSize="15" />
-                </Button>
-            </StackPanel>
+            <!-- Buttons of Settings → Appearance → Toolbar (made in MainWindow.Toolbar.cs). -->
+            <StackPanel x:Name="ToolbarPanel" Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" />
         </Grid>
 
         <!-- The tree. -->
@@ -72,11 +63,13 @@
                 <TreeView.ItemTemplate>
                     <DataTemplate x:DataType="local:TreeItem">
                         <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
-                                      MinHeight="28" Padding="0"
+                                      MinHeight="{x:Bind RowHeight}" Padding="0"
                                       DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
+                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           FontSize="{x:Bind FontSize}" FontWeight="{x:Bind FontWeight}"
+                                           CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}" />
                             </StackPanel>
                         </TreeViewItem>
                     </DataTemplate>
@@ -88,9 +81,10 @@
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="local:TreeItem">
                         <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,4">
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                             <StackPanel>
-                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" FontSize="{x:Bind FontSize}"
+                                           FontWeight="{x:Bind FontWeight}" CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}" />
                                 <TextBlock Text="{x:Bind Detail}" TextTrimming="CharacterEllipsis"
                                            Style="{StaticResource CaptionTextBlockStyle}"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
@@ -114,7 +108,7 @@
         <!-- Tabs in the same top row; the empty part of the row moves the window. -->
         <TabView x:Name="Tabs" Grid.Row="0" Grid.Column="1"
                  TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
-                 CanReorderTabs="True" CanDragTabs="False" AllowDropTabs="False"
+                 CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
             <TabView.TabStripFooter>
                 <Grid x:Name="DragRegion" Background="Transparent" />

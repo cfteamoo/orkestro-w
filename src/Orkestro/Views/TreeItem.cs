@@ -47,6 +47,15 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         _ => "",
     };
 
+    // How the row looks (Settings → Appearance), as it was when the row was made.
+    public double FontSize { get; } = ListLook.Current.FontSize;
+    public Windows.UI.Text.FontWeight FontWeight { get; } = ListLook.Current.FontWeight;
+    public int CharacterSpacing { get; } = ListLook.Current.CharacterSpacing;
+    public double RowHeight { get; } = ListLook.Current.RowHeight;
+    public double IconSize { get; } = ListLook.Current.IconSize;
+    public Microsoft.UI.Xaml.Media.Brush TextBrush { get; } = ListLook.Current.Text;
+    public Microsoft.UI.Xaml.Media.Brush IconBrush => ListLook.Current.IconFor(Kind);
+
     public bool IsExpanded
     {
         get => _isExpanded;

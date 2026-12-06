@@ -1,0 +1,112 @@
+namespace Orkestro.Core.Model;
+
+/// <summary>Colours of the appearance settings (Orkestro Classic's src/shared/theme.ts and icons).</summary>
+public static class Look
+{
+    public static readonly string[] SidebarColors = ["white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+
+    public static readonly string[] TabBarColors = ["standard", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+
+    private static readonly Dictionary<string, string> Sidebar = new()
+    {
+        ["white"] = "#ffffff",
+        ["gray"] = "#ecedee",
+        ["blue"] = "#eef2f9",
+        ["purple"] = "#f1effa",
+        ["pink"] = "#faeff4",
+        ["red"] = "#fbefee",
+        ["orange"] = "#fbf2e9",
+        ["yellow"] = "#faf5e2",
+        ["green"] = "#edf5ee",
+    };
+
+    public const string StandardTabBar = "#e1e2e6";
+
+    private static readonly Dictionary<string, string> TabBar = new()
+    {
+        ["white"] = "#ffffff",
+        ["blue"] = "#2f5fb3",
+        ["purple"] = "#5b4bb7",
+        ["pink"] = "#b03a78",
+        ["red"] = "#b8393b",
+        ["orange"] = "#c0631a",
+        ["yellow"] = "#b8900f",
+        ["green"] = "#2e7d4f",
+    };
+
+    /// <summary>Icon colours: Blue, Purple, Pink, Red, Orange, Yellow, Green, Graphite (index 0–7).</summary>
+    public static readonly string[] Palette = ["#007aff", "#a550a7", "#f74f9e", "#ff5257", "#f7821b", "#ffc600", "#62ba46", "#8c8c8c"];
+
+    public static bool IsHex(string s) => s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
+
+    /// <summary>A sample colour for a choice of the list (for the settings' colour squares).</summary>
+    public static string SidebarSample(string choice) => Sidebar.GetValueOrDefault(choice, "#ffffff");
+
+    public static string TabBarSample(string choice) => choice == "standard" ? StandardTabBar : TabBar.GetValueOrDefault(choice, StandardTabBar);
+
+    /// <summary>The sidebar's colour, or null for the theme's own (the dark theme keeps it dark).</summary>
+    public static string? SidebarColor(string choice, string custom, bool dark)
+    {
+        if (dark) return null;
+        if (choice == "custom") return IsHex(custom) ? custom.ToLowerInvariant() : null;
+        return Sidebar.GetValueOrDefault(choice);
+    }
+
+    /// <summary>The tab bar's colour (null: the standard one) and whether text on it is white.</summary>
+    public static (string? Color, bool LightText) TabBarColor(string choice, string custom, bool dark)
+    {
+        string? c = choice switch
+        {
+            "standard" => null,
+            "custom" => IsHex(custom) ? custom.ToLowerInvariant() : null,
+            _ => TabBar.GetValueOrDefault(choice),
+        };
+        if (c is not null && dark) c = WantsLightText(c) ? MixBlack(c, 0.3) : null;
+        return (c, c is not null && WantsLightText(c));
+    }
+
+    public static (byte R, byte G, byte B) Rgb(string hex)
+    {
+        var n = Convert.ToInt32(hex[1..], 16);
+        return ((byte)(n >> 16), (byte)(n >> 8), (byte)n);
+    }
+
+    private static double Luminance(string hex)
+    {
+        var (r, g, b) = Rgb(hex);
+        static double Lin(byte v)
+        {
+            var x = v / 255.0;
+            return x <= 0.03928 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * Lin(r) + 0.7152 * Lin(g) + 0.0722 * Lin(b);
+    }
+
+    /// <summary>White text reads better than black on this colour.</summary>
+    public static bool WantsLightText(string hex) => Luminance(hex) < 0.179;
+
+    public static string MixBlack(string hex, double amount)
+    {
+        var (r, g, b) = Rgb(hex);
+        byte M(byte v) => (byte)Math.Round(v * (1 - amount));
+        return $"#{M(r):x2}{M(g):x2}{M(b):x2}";
+    }
+
+    /// <summary>"Company (AB-3)" → "Company": a name ending in ")" loses everything from the first "(".</summary>
+    public static string PlainName(string name)
+    {
+        if (!name.TrimEnd().EndsWith(')')) return name;
+        var i = name.IndexOf('(');
+        var head = i < 0 ? "" : name[..i].Trim();
+        return head.Length > 0 ? head : name;
+    }
+
+    /// <summary>Widest a company may be on a tab, px; null = as wide as the tab allows.</summary>
+    public static double? CompanyWidth(string width) => width switch
+    {
+        "short" => 60,
+        "long" => 140,
+        "full" => null,
+        _ => 90,
+    };
+}

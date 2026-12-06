@@ -264,6 +264,13 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         return flags;
     }
 
+    /// <summary>Tab menu → Reconnect.</summary>
+    public void Reconnect()
+    {
+        if (_closing || !_started) return;
+        if (_window.FindNode(NodeId) is { } node) Connect(node);
+    }
+
     /// <summary>Tab menu → Send Ctrl+Alt+Del.</summary>
     public void SendCtrlAltDel() => _client?.SendCtrlAltDel();
 
@@ -406,7 +413,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             // Every time: the window may have moved (the client converts to screen and skips no-ops).
             _client.SetBounds(b.Item1, b.Item2, b.Item3, b.Item4);
             _hideTimer.Stop();
-            _hiding++;
+            if (_hiding % 2 == 1) _hiding++; // a hide under way is called off
             _client.Visible = true;
             _shown = true;
             return;
