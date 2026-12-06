@@ -50,23 +50,23 @@ public sealed partial class SettingsView : Grid, ITabContent
 
         // ---- general ----
         Section(L.T("Settings_General"));
-        Combo(L.T("Settings_Language"), [("en", "English"), ("ru", "Русский")], S.Language, enabled, async v =>
+        Combo(L.T("Settings_Language"), new[] { ("en", "English"), ("ru", "Русский") }, S.Language, enabled, async v =>
         {
             S.Language = v;
             if (!await _window.SaveAsync()) return;
             if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
         });
-        Combo(L.T("Settings_Theme"), [("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark"))], S.Theme, enabled, async v =>
+        Combo(L.T("Settings_Theme"), new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, enabled, async v =>
         {
             S.Theme = v;
             if (await _window.SaveAsync()) _window.ApplySettingsToUi();
         });
-        Combo(L.T("Settings_Sort"), [("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual"))], S.Sort, enabled, async v =>
+        Combo(L.T("Settings_Sort"), new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, enabled, async v =>
         {
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
         });
-        Combo(L.T("Settings_TabWidth"), [("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed"))], S.TabWidthMode, enabled, async v =>
+        Combo(L.T("Settings_TabWidth"), new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, enabled, async v =>
         {
             S.TabWidthMode = v;
             if (await _window.SaveAsync()) _window.ApplySettingsToUi();
@@ -91,7 +91,7 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.RdpHighDpi = v;
             await _window.SaveAsync();
         });
-        Combo(L.T("Settings_RdpColorDepth"), [("32", "32 bit"), ("24", "24 bit"), ("16", "16 bit"), ("15", "15 bit")],
+        Combo(L.T("Settings_RdpColorDepth"), new[] { "32", "24", "16", "15" }.Select(b => (b, L.F("Settings_Bits", b))).ToList(),
             S.RdpColorDepth.ToString(CultureInfo.InvariantCulture), enabled, async v =>
             {
                 S.RdpColorDepth = int.Parse(v, CultureInfo.InvariantCulture);
@@ -102,7 +102,7 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.RdpClipboard = v;
             await _window.SaveAsync();
         });
-        Combo(L.T("Settings_RdpSound"), [("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off"))], S.RdpSound, enabled, async v =>
+        Combo(L.T("Settings_RdpSound"), new[] { ("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off")) }, S.RdpSound, enabled, async v =>
         {
             S.RdpSound = v;
             await _window.SaveAsync();
@@ -120,7 +120,7 @@ public sealed partial class SettingsView : Grid, ITabContent
 
         // ---- SSH ----
         Section(L.T("Settings_Ssh"));
-        Combo(L.T("Settings_TerminalTheme"), [("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App"))], S.TerminalTheme, enabled, async v =>
+        Combo(L.T("Settings_TerminalTheme"), new[] { ("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App")) }, S.TerminalTheme, enabled, async v =>
         {
             S.TerminalTheme = v;
             await _window.SaveAsync();
@@ -173,12 +173,12 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.BackupEnabled = v;
             await _window.SaveAsync();
         });
-        Combo(L.T("Backup_Frequency"), [("daily", L.T("Backup_Daily")), ("weekly", L.T("Backup_Weekly")), ("launch", L.T("Backup_Launch"))], S.BackupFrequency, enabled, async v =>
+        Combo(L.T("Backup_Frequency"), new[] { ("daily", L.T("Backup_Daily")), ("weekly", L.T("Backup_Weekly")), ("launch", L.T("Backup_Launch")) }, S.BackupFrequency, enabled, async v =>
         {
             S.BackupFrequency = v;
             await _window.SaveAsync();
         });
-        var keepChoices = new[] { 3, 5, 7, 10, 14, 30 }.Union([S.BackupKeep]).OrderBy(n => n)
+        var keepChoices = new[] { 3, 5, 7, 10, 14, 30 }.Union(new[] { S.BackupKeep }).OrderBy(n => n)
             .Select(n => (n.ToString(CultureInfo.InvariantCulture), L.P("Backup_KeepN", n))).ToList();
         Combo(L.T("Backup_Keep"), keepChoices, S.BackupKeep.ToString(CultureInfo.InvariantCulture), enabled, async v =>
         {

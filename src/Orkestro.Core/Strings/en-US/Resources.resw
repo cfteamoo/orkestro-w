@@ -103,6 +103,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Session_Ended" xml:space="preserve"><value>Session ended</value></data>
   <data name="Session_Failed" xml:space="preserve"><value>Couldn't connect</value></data>
   <data name="Session_Reconnect" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="Settings_Bits" xml:space="preserve"><value>{0} bit</value></data>
   <data name="Settings_CurrentPassword" xml:space="preserve"><value>Enter the current master password.</value></data>
   <data name="Settings_FontSize" xml:space="preserve"><value>Text size</value></data>
   <data name="Settings_General" xml:space="preserve"><value>General</value></data>

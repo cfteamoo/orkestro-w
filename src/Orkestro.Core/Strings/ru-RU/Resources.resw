@@ -104,6 +104,7 @@
   <data name="Session_Ended" xml:space="preserve"><value>Сессия завершена</value></data>
   <data name="Session_Failed" xml:space="preserve"><value>Не удалось подключиться</value></data>
   <data name="Session_Reconnect" xml:space="preserve"><value>Переподключить</value></data>
+  <data name="Settings_Bits" xml:space="preserve"><value>{0} бит</value></data>
   <data name="Settings_CurrentPassword" xml:space="preserve"><value>Введите текущий мастер-пароль.</value></data>
   <data name="Settings_FontSize" xml:space="preserve"><value>Размер текста</value></data>
   <data name="Settings_General" xml:space="preserve"><value>Общие</value></data>

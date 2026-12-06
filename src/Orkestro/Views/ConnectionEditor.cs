@@ -66,7 +66,7 @@ public static class ConnectionEditor
                 choices.Add(OnOff(panel, node, "nla", L.T("Settings_RdpNla"), s.RdpNla));
                 choices.Add(OnOff(panel, node, "clipboard", L.T("Settings_RdpClipboard"), s.RdpClipboard));
                 choices.Add(Choice(panel, node, "sound", L.T("Settings_RdpSound"),
-                    [("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off"))], SoundText(s.RdpSound)));
+                    new[] { ("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off")) }, SoundText(s.RdpSound)));
                 choices.Add(OnOff(panel, node, "certCheck", L.T("Settings_RdpCertCheck"), s.RdpCertCheck));
                 var console = new CheckBox { Content = L.T("Editor_Console"), IsChecked = node.GetBool("console") == true };
                 panel.Children.Add(console);
@@ -76,7 +76,7 @@ public static class ConnectionEditor
             {
                 panel.Children.Add(Heading(L.T("Editor_SshSection")));
                 choices.Add(Choice(panel, node, "termTheme", L.T("Settings_TerminalTheme"),
-                    [("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App"))], TerminalThemeText(s.TerminalTheme)));
+                    new[] { ("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App")) }, TerminalThemeText(s.TerminalTheme)));
                 choices.Add(OnOff(panel, node, "hostKeyCheck", L.T("Settings_HostKeyCheck"), s.SshHostKeyCheck));
             }
         }
@@ -175,7 +175,7 @@ public static class ConnectionEditor
     }
 
     private static Action OnOff(StackPanel panel, Node node, string key, string header, bool global) =>
-        Choice(panel, node, key, header, [("on", L.T("Common_On")), ("off", L.T("Common_Off"))], global ? L.T("Common_On") : L.T("Common_Off"));
+        Choice(panel, node, key, header, new[] { ("on", L.T("Common_On")), ("off", L.T("Common_Off")) }, global ? L.T("Common_On") : L.T("Common_Off"));
 
     public static string ResolutionText(string r) => r == "window" ? L.T("Resolution_Window") : r.Replace("x", " × ");
 
