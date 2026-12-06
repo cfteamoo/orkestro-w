@@ -71,6 +71,11 @@ public sealed partial class MainWindow : Window
         Root.Loaded += async (_, _) => await StartAsync();
         Root.ActualThemeChanged += (_, _) => ApplyColors();
         Root.SizeChanged += (_, _) => UpdateDragRegion();
+        // The Remote Desktop windows are separate windows: they follow this one when it moves.
+        AppWindow.Changed += (_, e) =>
+        {
+            if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) UpdateNativeViews();
+        };
         Closed += OnClosed;
     }
 
@@ -81,7 +86,9 @@ public sealed partial class MainWindow : Window
     public AppSettings Settings => _store.File.Settings;
 
     /// <summary>May the Remote Desktop windows show now (no dialog, menu or lock screen over them)?</summary>
-    public bool NativeAllowed => _overlays == 0 && !_locked;
+    public bool NativeAllowed => _overlays == 0 && !_locked && !IsMinimized;
+
+    private bool IsMinimized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
 
     public ElementTheme ActualTheme => Root.ActualTheme;
 
@@ -157,8 +164,22 @@ public sealed partial class MainWindow : Window
             a.Handled = true;
             if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) CloseTab(c);
         };
+        var settings = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = mods }; // comma
+        settings.Invoked += (_, a) =>
+        {
+            a.Handled = true;
+            if (_store.IsOpen) OpenSettings();
+        };
+        var lockNow = new KeyboardAccelerator { Key = Windows.System.VirtualKey.L, Modifiers = mods };
+        lockNow.Invoked += (_, a) =>
+        {
+            a.Handled = true;
+            if (_store.IsOpen && _store.HasMasterPassword && _store.Status == VaultStatus.Unlocked) LockNow();
+        };
         Root.KeyboardAccelerators.Add(find);
         Root.KeyboardAccelerators.Add(close);
+        Root.KeyboardAccelerators.Add(settings);
+        Root.KeyboardAccelerators.Add(lockNow);
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
     }
 
@@ -323,6 +344,7 @@ public sealed partial class MainWindow : Window
         {
             if (tab.Tag is ITabContent content) content.Close();
         }
+        SettingsWindow.CloseOpen();
         WindowPlacement.Save(AppWindow);
         Log.Info("closed");
     }

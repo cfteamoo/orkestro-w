@@ -10,11 +10,11 @@ using Orkestro.Services;
 namespace Orkestro.Views;
 
 /// <summary>
-/// The settings, in a tab: sections in a list at the left, the open section at the right, one row
-/// per setting (name and hint at the left, its switch or list at the right), as in Windows 11's
-/// Settings. They are stored in the connections file.
+/// The content of the settings window: section icons along the top, then compact rows — the name
+/// at the left (right-aligned), the switch or list at the right, a short hint after it. The
+/// settings are stored in the connections file.
 /// </summary>
-public sealed partial class SettingsView : Grid, ITabContent
+public sealed partial class SettingsView : Grid
 {
     private enum Section
     {
@@ -26,89 +26,94 @@ public sealed partial class SettingsView : Grid, ITabContent
         About,
     }
 
+    private const double LabelWidth = 170;
+
     private readonly MainWindow _window;
-    private readonly ListView _nav = new() { SelectionMode = ListViewSelectionMode.Single, Margin = new Thickness(4, 0, 4, 0) };
-    private readonly StackPanel _panel = new() { Spacing = 4, MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(28, 20, 28, 40) };
-    private readonly StackPanel _backups = new() { Spacing = 4 };
+    private readonly StackPanel _sections = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Spacing = 2, Padding = new Thickness(8) };
+    private readonly StackPanel _panel = new() { Spacing = 2, Padding = new Thickness(24, 14, 24, 18) };
+    private readonly StackPanel _backups = new() { Spacing = 2 };
+    private readonly Dictionary<Section, Button> _sectionButtons = [];
     private Section _section = Section.General;
     private bool _building;
 
     public SettingsView(MainWindow window)
     {
         _window = window;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Background = Res("SolidBackgroundFillColorBaseBrush");
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var left = new StackPanel { Padding = new Thickness(4, 20, 4, 12), Spacing = 8 };
-        left.Children.Add(new TextBlock { Text = L.T("Settings_Title"), Style = St("SubtitleTextBlockStyle"), Margin = new Thickness(16, 0, 0, 4) });
-        left.Children.Add(_nav);
-        var leftBorder = new Border { Child = left, BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 1, 0) };
-        Children.Add(leftBorder);
-
+        var top = new Border { Child = _sections, BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 0, 1) };
+        Children.Add(top);
         var scroll = new ScrollViewer { Content = _panel };
-        SetColumn(scroll, 1);
+        SetRow(scroll, 1);
         Children.Add(scroll);
 
-        AddNav(Section.General, "", L.T("Settings_General"));
-        AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
-        AddNav(Section.Ssh, "", L.T("Settings_Ssh"));
-        AddNav(Section.Security, "", L.T("Settings_Security"));
-        AddNav(Section.Backups, "", L.T("Backup_Title"));
-        AddNav(Section.About, "", L.T("Settings_NavAbout"));
-        _nav.SelectionChanged += (_, _) =>
-        {
-            if (_nav.SelectedItem is ListViewItem { Tag: Section s })
-            {
-                _section = s;
-                Build();
-            }
-        };
-        _nav.SelectedIndex = 0;
+        AddSection(Section.General, "", L.T("Settings_General"));
+        AddSection(Section.Rdp, "", L.T("Settings_NavRdp"));
+        AddSection(Section.Ssh, "", L.T("Settings_Ssh"));
+        AddSection(Section.Security, "", L.T("Settings_NavSecurity"));
+        AddSection(Section.Backups, "", L.T("Backup_Title"));
+        AddSection(Section.About, "", L.T("Settings_NavAbout"));
+        Build();
     }
-
-    public string? NodeId => null;
 
     private AppSettings S => _window.Settings;
 
     public void Refresh() => Build();
 
-    private void AddNav(Section section, string glyph, string text)
+    private void AddSection(Section section, string glyph, string text)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
-        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        _nav.Items.Add(new ListViewItem { Content = content, Tag = section });
+        var content = new StackPanel { Spacing = 2, MinWidth = 64 };
+        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 18 });
+        content.Children.Add(new TextBlock { Text = text, FontSize = 11, HorizontalAlignment = HorizontalAlignment.Center });
+        var button = new Button
+        {
+            Content = content,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(8, 5, 8, 5),
+        };
+        button.Click += (_, _) =>
+        {
+            _section = section;
+            Build();
+        };
+        _sectionButtons[section] = button;
+        _sections.Children.Add(button);
     }
 
     private void Build()
     {
         _building = true;
-        _panel.Children.Clear();
-        if (!_window.Store.IsOpen)
+        foreach (var (section, button) in _sectionButtons)
         {
-            _building = false;
-            return;
+            button.Background = section == _section ? Res("SubtleFillColorSecondaryBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         }
-        switch (_section)
+        _panel.Children.Clear();
+        if (_window.Store.IsOpen)
         {
-            case Section.General:
-                BuildGeneral();
-                break;
-            case Section.Rdp:
-                BuildRdp();
-                break;
-            case Section.Ssh:
-                BuildSsh();
-                break;
-            case Section.Security:
-                BuildSecurity();
-                break;
-            case Section.Backups:
-                BuildBackups();
-                break;
-            case Section.About:
-                BuildAbout();
-                break;
+            switch (_section)
+            {
+                case Section.General:
+                    BuildGeneral();
+                    break;
+                case Section.Rdp:
+                    BuildRdp();
+                    break;
+                case Section.Ssh:
+                    BuildSsh();
+                    break;
+                case Section.Security:
+                    BuildSecurity();
+                    break;
+                case Section.Backups:
+                    BuildBackups();
+                    break;
+                case Section.About:
+                    BuildAbout();
+                    break;
+            }
         }
         _building = false;
     }
@@ -117,24 +122,25 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     private void BuildGeneral()
     {
-        Title(L.T("Settings_General"));
-        Combo(L.T("Settings_Language"), "", new[] { ("en", "English"), ("ru", "Русский") }, S.Language, async v =>
+        Combo(L.T("Settings_Language"), new[] { ("en", "English"), ("ru", "Русский") }, S.Language, async v =>
         {
             S.Language = v;
             if (!await _window.SaveAsync()) return;
-            if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
+            if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"), XamlRoot)) App.Restart();
         });
-        Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
+        Combo(L.T("Settings_Theme"), new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
         {
             S.Theme = v;
-            if (await _window.SaveAsync()) _window.ApplySettingsToUi();
+            if (!await _window.SaveAsync()) return;
+            _window.ApplySettingsToUi();
+            RequestedTheme = _window.ActualTheme;
         });
-        Combo(L.T("Settings_Sort"), "", new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>
+        Combo(L.T("Settings_Sort"), new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>
         {
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
         });
-        Combo(L.T("Settings_TabWidth"), "", new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, async v =>
+        Combo(L.T("Settings_TabWidth"), new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, async v =>
         {
             S.TabWidthMode = v;
             if (await _window.SaveAsync()) _window.ApplySettingsToUi();
@@ -143,57 +149,54 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     private void BuildRdp()
     {
-        Title(L.T("Settings_Rdp"));
-        Hint(L.T("Settings_RdpHint"));
-        Combo(L.T("Settings_RdpResolution"), "", ConnectionEditor.Resolutions.Select(r => (r, ConnectionEditor.ResolutionText(r))).ToList(), S.RdpResolution, async v =>
+        Combo(L.T("Editor_Resolution"), ConnectionEditor.Resolutions.Select(r => (r, ConnectionEditor.ResolutionText(r))).ToList(), S.RdpResolution, async v =>
         {
             S.RdpResolution = v;
             await _window.SaveAsync();
         });
-        Combo(L.T("Settings_RdpZoom"), "", ConnectionEditor.Zooms.Select(z => (z.ToString(CultureInfo.InvariantCulture), $"{z} %")).ToList(),
+        Combo(L.T("Editor_Zoom"), ConnectionEditor.Zooms.Select(z => (z.ToString(CultureInfo.InvariantCulture), $"{z} %")).ToList(),
             S.RdpZoom.ToString(CultureInfo.InvariantCulture), async v =>
             {
                 S.RdpZoom = int.Parse(v, CultureInfo.InvariantCulture);
                 await _window.SaveAsync();
             });
-        Toggle(L.T("Settings_RdpHighDpi"), L.T("Settings_RdpHighDpiHint"), S.RdpHighDpi, async v =>
-        {
-            S.RdpHighDpi = v;
-            await _window.SaveAsync();
-        });
-        Combo(L.T("Settings_RdpColorDepth"), "", new[] { "32", "24", "16", "15" }.Select(b => (b, L.F("Settings_Bits", b))).ToList(),
+        Combo(L.T("Settings_RdpColorDepth"), new[] { "32", "24", "16", "15" }.Select(b => (b, L.F("Settings_Bits", b))).ToList(),
             S.RdpColorDepth.ToString(CultureInfo.InvariantCulture), async v =>
             {
                 S.RdpColorDepth = int.Parse(v, CultureInfo.InvariantCulture);
                 await _window.SaveAsync();
             });
-        Toggle(L.T("Settings_RdpClipboard"), "", S.RdpClipboard, async v =>
-        {
-            S.RdpClipboard = v;
-            await _window.SaveAsync();
-        });
-        Combo(L.T("Settings_RdpSound"), "", new[] { ("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off")) }, S.RdpSound, async v =>
+        Combo(L.T("Editor_Sound"), new[] { ("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off")) }, S.RdpSound, async v =>
         {
             S.RdpSound = v;
             await _window.SaveAsync();
         });
-        Toggle(L.T("Settings_RdpNla"), L.T("Settings_RdpNlaHint"), S.RdpNla, async v =>
+        Toggle(L.T("Editor_HighDpi"), L.T("Settings_RdpHighDpiShort"), S.RdpHighDpi, async v =>
+        {
+            S.RdpHighDpi = v;
+            await _window.SaveAsync();
+        });
+        Toggle(L.T("Editor_Clipboard"), "", S.RdpClipboard, async v =>
+        {
+            S.RdpClipboard = v;
+            await _window.SaveAsync();
+        });
+        Toggle(L.T("Editor_Nla"), L.T("Settings_RdpNlaHint"), S.RdpNla, async v =>
         {
             S.RdpNla = v;
             await _window.SaveAsync();
         });
-        Toggle(L.T("Settings_RdpCertCheck"), L.T("Settings_RdpCertCheckHint"), S.RdpCertCheck, async v =>
+        Toggle(L.T("Editor_CertCheck"), L.T("Settings_RdpCertCheckShort"), S.RdpCertCheck, async v =>
         {
             S.RdpCertCheck = v;
             await _window.SaveAsync();
         });
+        Note(L.T("Settings_RdpHint"));
     }
 
     private void BuildSsh()
     {
-        Title(L.T("Settings_Ssh"));
-        Hint(L.T("Settings_SshNewSessions"));
-        Combo(L.T("Settings_TerminalTheme"), "", new[] { ("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App")) }, S.TerminalTheme, async v =>
+        Combo(L.T("Editor_Colors"), new[] { ("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App")) }, S.TerminalTheme, async v =>
         {
             S.TerminalTheme = v;
             await _window.SaveAsync();
@@ -208,19 +211,20 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.SshScrollback = v;
             await _window.SaveAsync();
         });
-        Toggle(L.T("Settings_HostKeyCheck"), L.T("Settings_HostKeyCheckHint"), S.SshHostKeyCheck, async v =>
+        Toggle(L.T("Editor_HostKey"), L.T("Settings_HostKeyShort"), S.SshHostKeyCheck, async v =>
         {
             S.SshHostKeyCheck = v;
             await _window.SaveAsync();
         });
+        Note(L.T("Settings_SshNewSessions"));
     }
 
     private void BuildSecurity()
     {
-        Title(L.T("Settings_Security"));
         var unlocked = _window.Store.Status == VaultStatus.Unlocked;
         var master = _window.Store.HasMasterPassword;
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        buttons.Children.Add(new TextBlock { Text = master ? L.T("Common_On") : L.T("Common_Off"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) });
         if (master)
         {
             buttons.Children.Add(MakeButton(L.T("Settings_MasterChange"), unlocked, ChangeMasterAsync));
@@ -230,75 +234,73 @@ public sealed partial class SettingsView : Grid, ITabContent
         {
             buttons.Children.Add(MakeButton(L.T("Settings_MasterTurnOn"), unlocked, EnableMasterAsync));
         }
-        Row(master ? L.T("Settings_MasterOn") : L.T("Settings_MasterOff"), L.T("Settings_MasterHint"), buttons);
-
-        Group(L.T("Settings_VaultFile"));
-        Row(L.T("Settings_VaultFile"), AppPaths.VaultFile, MakeButton(L.T("Settings_OpenFolder"), true, () =>
+        Row(L.T("Lock_Title"), buttons);
+        Note(L.T("Settings_MasterHint"));
+        Row(L.T("Settings_VaultFile"), MakeButton(L.T("Settings_OpenFolder"), true, () =>
         {
             MainWindow.OpenFolder(AppPaths.DocumentsFolder);
             return Task.CompletedTask;
         }));
+        Note(AppPaths.VaultFile);
     }
 
     private void BuildBackups()
     {
-        Title(L.T("Backup_Title"));
-        Hint(L.T("Backup_Hint"));
         Toggle(L.T("Backup_Enabled"), "", S.BackupEnabled, async v =>
         {
             S.BackupEnabled = v;
             await _window.SaveAsync();
         });
-        Combo(L.T("Backup_Frequency"), "", new[] { ("daily", L.T("Backup_Daily")), ("weekly", L.T("Backup_Weekly")), ("launch", L.T("Backup_Launch")) }, S.BackupFrequency, async v =>
+        Combo(L.T("Backup_Frequency"), new[] { ("daily", L.T("Backup_Daily")), ("weekly", L.T("Backup_Weekly")), ("launch", L.T("Backup_Launch")) }, S.BackupFrequency, async v =>
         {
             S.BackupFrequency = v;
             await _window.SaveAsync();
         });
         var keepChoices = new[] { 3, 5, 7, 10, 14, 30 }.Union(new[] { S.BackupKeep }).OrderBy(n => n)
             .Select(n => (n.ToString(CultureInfo.InvariantCulture), L.P("Backup_KeepN", n))).ToList();
-        Combo(L.T("Backup_Keep"), "", keepChoices, S.BackupKeep.ToString(CultureInfo.InvariantCulture), async v =>
+        Combo(L.T("Backup_Keep"), keepChoices, S.BackupKeep.ToString(CultureInfo.InvariantCulture), async v =>
         {
             S.BackupKeep = int.Parse(v, CultureInfo.InvariantCulture);
             await _window.SaveAsync();
         });
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         buttons.Children.Add(MakeButton(L.T("Backup_Now"), true, BackupNowAsync));
         buttons.Children.Add(MakeButton(L.T("Settings_OpenFolder"), true, () =>
         {
             MainWindow.OpenFolder(AppPaths.BackupFolder);
             return Task.CompletedTask;
         }));
-        Row(L.T("Backup_Folder"), AppPaths.BackupFolder, buttons);
-
-        Group(L.T("Backup_List"));
+        Row("", buttons);
+        _panel.Children.Add(new TextBlock { Text = L.T("Backup_List"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 4) });
         _panel.Children.Add(_backups);
         _ = FillBackupsAsync();
     }
 
     private void BuildAbout()
     {
-        Title(L.T("Settings_NavAbout"));
-        Row(L.F("About_Version", AppPaths.Version), L.T("About_Text"),
-            new HyperlinkButton { Content = L.T("About_Releases"), NavigateUri = new Uri(AppPaths.ReleasesUrl) });
-        Row(L.T("Settings_Log"), L.T("Settings_LogHint"), MakeButton(L.T("Menu_OpenLog"), true, () =>
+        Row(L.T("Settings_Version"), new TextBlock { Text = AppPaths.Version, VerticalAlignment = VerticalAlignment.Center });
+        Row("", new HyperlinkButton { Content = L.T("About_Releases"), NavigateUri = new Uri(AppPaths.ReleasesUrl), Padding = new Thickness(0) });
+        Row(L.T("Settings_Log"), MakeButton(L.T("Menu_OpenLog"), true, () =>
         {
             MainWindow.OpenFolder(AppPaths.OwnLocalData);
             return Task.CompletedTask;
         }));
+        Note(L.T("Settings_LogHint"));
+        Note(L.T("About_Text"));
     }
 
     // ---- master password ----
 
     private async Task EnableMasterAsync()
     {
-        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterTurnOn"), L.T("Settings_MasterHint"), L.T("Settings_MasterTurnOn"), 4, "Settings_TooShort");
+        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterTurnOn"), L.T("Settings_MasterHint"), L.T("Settings_MasterTurnOn"), 4, "Settings_TooShort", XamlRoot);
         if (pw is null) return;
         await RunAsync(() => _window.Store.EnableMasterPasswordAsync(pw), L.T("Settings_MasterEnabled"));
     }
 
     private async Task DisableMasterAsync()
     {
-        if (!await Dialogs.ConfirmAsync(L.T("Settings_MasterTurnOff"), L.T("Settings_MasterOffConfirm"), L.T("Settings_MasterTurnOff"))) return;
+        if (!await Dialogs.ConfirmAsync(L.T("Settings_MasterTurnOff"), L.T("Settings_MasterOffConfirm"), L.T("Settings_MasterTurnOff"), XamlRoot)) return;
         await RunAsync(() => _window.Store.DisableMasterPasswordAsync(), L.T("Settings_MasterDisabled"));
     }
 
@@ -319,9 +321,9 @@ public sealed partial class SettingsView : Grid, ITabContent
             {
                 return e.Message;
             }
-        });
+        }, XamlRoot);
         if (!ok || current is null) return;
-        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_NewPassword"), L.T("Common_Save"), 4, "Settings_TooShort");
+        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_NewPassword"), L.T("Common_Save"), 4, "Settings_TooShort", XamlRoot);
         if (pw is null) return;
         await RunAsync(() => _window.Store.ChangeMasterPasswordAsync(current, pw), L.T("Settings_MasterChanged"));
     }
@@ -332,21 +334,21 @@ public sealed partial class SettingsView : Grid, ITabContent
         try
         {
             await action();
-            await Dialogs.MessageAsync(L.T("Settings_Security"), done);
+            await Dialogs.MessageAsync(L.T("Settings_Security"), done, XamlRoot);
         }
         catch (VaultChangedOnDiskException)
         {
             await _window.ReloadFromDiskAsync();
-            await Dialogs.MessageAsync(L.T("Vault_ChangedTitle"), L.T("Vault_ChangedText"));
+            await Dialogs.MessageAsync(L.T("Vault_ChangedTitle"), L.T("Vault_ChangedText"), XamlRoot);
         }
         catch (WrongPasswordException)
         {
-            await Dialogs.MessageAsync(L.T("Settings_Security"), L.T("Lock_Wrong"));
+            await Dialogs.MessageAsync(L.T("Settings_Security"), L.T("Lock_Wrong"), XamlRoot);
         }
         catch (Exception e)
         {
             Log.Error("master password", e);
-            await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message));
+            await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message), XamlRoot);
         }
         Build();
     }
@@ -363,7 +365,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         catch (Exception e)
         {
             Log.Error("backup", e);
-            await Dialogs.MessageAsync(L.T("Backup_Title"), e.Message);
+            await Dialogs.MessageAsync(L.T("Backup_Title"), e.Message, XamlRoot);
         }
         await FillBackupsAsync();
     }
@@ -403,14 +405,23 @@ public sealed partial class SettingsView : Grid, ITabContent
                 _ => "",
             };
             var when = b.Time.ToLocalTime().ToString("g", Strings.Culture);
-            var canRestore = b.Access is BackupAccess.Key or BackupAccess.Master;
-            var restore = MakeButton(L.T("Backup_Restore"), canRestore, async () =>
+            var row = new Grid { ColumnSpacing = 10, Padding = new Thickness(0, 3, 0, 3) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(130) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.Children.Add(new TextBlock { Text = when, VerticalAlignment = VerticalAlignment.Center });
+            var info = new TextBlock { Text = $"{kind} · {SizeText(b.Size)}{access}", Foreground = Secondary(), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            SetColumn(info, 1);
+            row.Children.Add(info);
+            var restore = MakeButton(L.T("Backup_Restore"), b.Access is BackupAccess.Key or BackupAccess.Master, async () =>
             {
-                if (!await Dialogs.ConfirmAsync(L.T("Backup_Restore"), L.F("Backup_RestoreConfirm", when), L.T("Backup_Restore"))) return;
+                if (!await Dialogs.ConfirmAsync(L.T("Backup_Restore"), L.F("Backup_RestoreConfirm", when), L.T("Backup_Restore"), XamlRoot)) return;
                 await _window.RestoreBackupAsync(b.Name);
                 Build();
             });
-            _backups.Children.Add(Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore));
+            SetColumn(restore, 2);
+            row.Children.Add(restore);
+            _backups.Children.Add(row);
         }
     }
 
@@ -419,56 +430,50 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     // ---- building blocks ----
 
-    private static Style St(string key) => (Style)Application.Current.Resources[key];
-
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
     private static Brush Secondary() => Res("TextFillColorSecondaryBrush");
 
-    private void Title(string text) =>
-        _panel.Children.Add(new TextBlock { Text = text, Style = St("TitleTextBlockStyle"), Margin = new Thickness(0, 0, 0, 8) });
-
-    /// <summary>A heading inside a section.</summary>
-    private void Group(string text) =>
-        _panel.Children.Add(new TextBlock { Text = text, Style = St("BodyStrongTextBlockStyle"), Margin = new Thickness(0, 18, 0, 4) });
-
-    private void Hint(string text)
+    /// <summary>One setting: its name at the left (right-aligned), the control at the right.</summary>
+    private void Row(string label, FrameworkElement control, string hint = "")
     {
-        if (text.Length == 0) return;
-        _panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Secondary(), Margin = new Thickness(0, 0, 0, 8) });
-    }
-
-    /// <summary>One setting: name and hint at the left, its control at the right.</summary>
-    private static Border Card(string title, string hint, FrameworkElement control)
-    {
-        var grid = new Grid { ColumnSpacing = 16 };
+        var grid = new Grid { ColumnSpacing = 12, MinHeight = 34 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(LabelWidth) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (hint.Length > 0)
-            text.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() });
-        grid.Children.Add(text);
-        control.VerticalAlignment = VerticalAlignment.Center;
-        SetColumn(control, 1);
-        grid.Children.Add(control);
-        return new Border
+        grid.Children.Add(new TextBlock
         {
-            Child = grid,
-            Background = Res("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = Res("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(16, 12, 16, 12),
-            MinHeight = 60,
-        };
+            Text = label,
+            Foreground = Secondary(),
+            TextAlignment = TextAlignment.Right,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
+        control.VerticalAlignment = VerticalAlignment.Center;
+        right.Children.Add(control);
+        if (hint.Length > 0)
+            right.Children.Add(new TextBlock { Text = hint, Foreground = Secondary(), FontSize = 12, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 300 });
+        SetColumn(right, 1);
+        grid.Children.Add(right);
+        _panel.Children.Add(grid);
     }
 
-    private void Row(string title, string hint, FrameworkElement control) => _panel.Children.Add(Card(title, hint, control));
+    /// <summary>A small grey line under the rows, in the controls' column.</summary>
+    private void Note(string text) =>
+        _panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            Foreground = Secondary(),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = true,
+            Margin = new Thickness(LabelWidth + 12, 2, 0, 8),
+        });
 
-    private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
+    private void Combo(string label, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
     {
-        var box = new ComboBox { MinWidth = 220 };
+        var box = new ComboBox { MinWidth = 190 };
         foreach (var (_, text) in items) box.Items.Add(text);
         box.SelectedIndex = Math.Max(0, items.ToList().FindIndex(i => i.Value == current));
         box.SelectionChanged += async (_, _) =>
@@ -476,21 +481,21 @@ public sealed partial class SettingsView : Grid, ITabContent
             if (_building || box.SelectedIndex < 0) return;
             await changed(items[box.SelectedIndex].Value);
         };
-        Row(title, hint, box);
+        Row(label, box);
     }
 
-    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed)
+    private void Toggle(string label, string hint, bool value, Func<bool, Task> changed)
     {
-        var toggle = new ToggleSwitch { IsOn = value, OnContent = L.T("Common_On"), OffContent = L.T("Common_Off"), MinWidth = 0 };
+        var toggle = new ToggleSwitch { IsOn = value, OnContent = null, OffContent = null, MinWidth = 0 };
         toggle.Toggled += async (_, _) =>
         {
             if (_building) return;
             await changed(toggle.IsOn);
         };
-        Row(title, hint, toggle);
+        Row(label, toggle, hint);
     }
 
-    private void Number(string title, int value, int min, int max, int step, Func<int, Task> changed)
+    private void Number(string label, int value, int min, int max, int step, Func<int, Task> changed)
     {
         var box = new NumberBox
         {
@@ -500,14 +505,14 @@ public sealed partial class SettingsView : Grid, ITabContent
             SmallChange = step,
             LargeChange = step * 10,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
-            MinWidth = 160,
+            MinWidth = 130,
         };
         box.ValueChanged += async (_, args) =>
         {
             if (_building || double.IsNaN(args.NewValue)) return;
             await changed((int)Math.Clamp(Math.Round(args.NewValue), min, max));
         };
-        Row(title, "", box);
+        Row(label, box);
     }
 
     private static Button MakeButton(string text, bool enabled, Func<Task> click)
@@ -526,18 +531,5 @@ public sealed partial class SettingsView : Grid, ITabContent
             }
         };
         return b;
-    }
-
-    public void SetSelected(bool selected)
-    {
-        if (selected && _section == Section.Backups) _ = FillBackupsAsync();
-    }
-
-    public void UpdateNative()
-    {
-    }
-
-    public void Close()
-    {
     }
 }

@@ -29,7 +29,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private bool _connected;
     private bool _closing;
     private bool _fixedSize;
-    private (int X, int Y, int W, int H) _bounds;
     private (int W, int H) _sentSize;
 
     public RdpSessionView(MainWindow window, string nodeId)
@@ -329,11 +328,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
             var b = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
                 (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
-            if (b != _bounds || !_client.Visible)
-            {
-                _bounds = b;
-                _client.SetBounds(b.Item1, b.Item2, b.Item3, b.Item4);
-            }
+            // Every time: the window may have moved (the client converts to screen and skips no-ops).
+            _client.SetBounds(b.Item1, b.Item2, b.Item3, b.Item4);
         }
         _client.Visible = show;
     }

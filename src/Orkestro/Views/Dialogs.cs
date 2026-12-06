@@ -27,16 +27,19 @@ public static class Dialogs
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
-    public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog)
+    /// <param name="root">The window to show it in (the settings window); the main window by default.</param>
+    public static async Task<ContentDialogResult> ShowAsync(ContentDialog dialog, XamlRoot? root = null)
     {
         var w = App.Window ?? throw new InvalidOperationException("no window");
+        var inMain = root is null || ReferenceEquals(root, w.XamlRoot);
         await Gate.WaitAsync();
-        w.BeginOverlay();
+        if (inMain) w.BeginOverlay();
         try
         {
-            dialog.XamlRoot = w.XamlRoot;
+            dialog.XamlRoot = root ?? w.XamlRoot;
             dialog.RequestedTheme = w.ActualTheme;
             if (Application.Current.Resources.TryGetValue("DefaultContentDialogStyle", out var style) && style is Style s) dialog.Style = s;
+            MakeCompact(dialog);
             return await dialog.ShowAsync();
         }
         catch (Exception e)
@@ -46,17 +49,28 @@ public static class Dialogs
         }
         finally
         {
-            w.EndOverlay();
+            if (inMain) w.EndOverlay();
             Gate.Release();
         }
     }
 
+    /// <summary>A smaller title and margins than Windows 11's dialogs.</summary>
+    private static void MakeCompact(ContentDialog dialog)
+    {
+        dialog.Resources["ContentDialogPadding"] = new Thickness(20, 16, 20, 16);
+        dialog.Resources["ContentDialogMinWidth"] = 300.0;
+        dialog.Resources["ContentDialogMaxWidth"] = 640.0;
+        dialog.Resources["ContentDialogTitleMargin"] = new Thickness(0, 0, 0, 10);
+        if (dialog.Title is string title)
+            dialog.Title = new TextBlock { Text = title, FontSize = 15, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+    }
+
     public static TextBlock Text(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
 
-    public static Task MessageAsync(string title, string text) =>
-        ShowAsync(new ContentDialog { Title = title, Content = Text(text), CloseButtonText = L.T("Common_Ok"), DefaultButton = ContentDialogButton.Close });
+    public static Task MessageAsync(string title, string text, XamlRoot? root = null) =>
+        ShowAsync(new ContentDialog { Title = title, Content = Text(text), CloseButtonText = L.T("Common_Ok"), DefaultButton = ContentDialogButton.Close }, root);
 
-    public static async Task<bool> ConfirmAsync(string title, string text, string yes)
+    public static async Task<bool> ConfirmAsync(string title, string text, string yes, XamlRoot? root = null)
     {
         var d = new ContentDialog
         {
@@ -66,14 +80,14 @@ public static class Dialogs
             CloseButtonText = L.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
-        return await ShowAsync(d) == ContentDialogResult.Primary;
+        return await ShowAsync(d, root) == ContentDialogResult.Primary;
     }
 
     /// <summary>
     /// Ask for a password; <paramref name="check"/> returns an error to show (the dialog stays
     /// open), or null when the password is right.
     /// </summary>
-    public static async Task<bool> PasswordAsync(string title, string note, string ok, Func<string, Task<string?>> check)
+    public static async Task<bool> PasswordAsync(string title, string note, string ok, Func<string, Task<string?>> check, XamlRoot? root = null)
     {
         var box = new PasswordBox { PlaceholderText = L.T("Common_Password") };
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = ErrorBrush() };
@@ -114,11 +128,11 @@ public static class Dialogs
             }
         };
         d.Opened += (_, _) => box.Focus(FocusState.Programmatic);
-        return await ShowAsync(d) == ContentDialogResult.Primary;
+        return await ShowAsync(d, root) == ContentDialogResult.Primary;
     }
 
     /// <summary>A new password twice (at least <paramref name="minLength"/> characters); null when cancelled.</summary>
-    public static async Task<string?> NewPasswordAsync(string title, string note, string ok, int minLength, string tooShortKey)
+    public static async Task<string?> NewPasswordAsync(string title, string note, string ok, int minLength, string tooShortKey, XamlRoot? root = null)
     {
         var first = new PasswordBox { Header = L.T("Common_Password") };
         var second = new PasswordBox { Header = L.T("Common_PasswordAgain") };
@@ -147,7 +161,7 @@ public static class Dialogs
             error.Visibility = Visibility.Visible;
         };
         d.Opened += (_, _) => first.Focus(FocusState.Programmatic);
-        return await ShowAsync(d) == ContentDialogResult.Primary ? first.Password : null;
+        return await ShowAsync(d, root) == ContentDialogResult.Primary ? first.Password : null;
     }
 
     public static Task<string?> NewSharePasswordAsync() =>

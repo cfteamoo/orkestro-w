@@ -6,7 +6,7 @@ using Orkestro.Views;
 
 namespace Orkestro;
 
-/// <summary>Tabs: sessions (RDP, SSH) and the settings.</summary>
+/// <summary>Tabs: sessions (RDP, SSH).</summary>
 public sealed partial class MainWindow
 {
     private TabViewItem? FindTab(string nodeId) =>
@@ -56,25 +56,11 @@ public sealed partial class MainWindow
         UpdateEmptyState();
     }
 
-    public void OpenSettingsTab()
-    {
-        var existing = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is SettingsView);
-        if (existing is not null)
-        {
-            Tabs.SelectedItem = existing;
-            return;
-        }
-        AddTab(L.T("Settings_Title"), "", new SettingsView(this));
-    }
+    /// <summary>The settings: a separate small window (one at a time).</summary>
+    public void OpenSettings() => SettingsWindow.ShowFor(this);
 
-    /// <summary>The settings tab shows the file as it is now (after the file was read again).</summary>
-    private void RefreshSettingsTab()
-    {
-        foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
-        {
-            if (t.Tag is SettingsView s) s.Refresh();
-        }
-    }
+    /// <summary>The settings window shows the file as it is now (after it was read again).</summary>
+    private static void RefreshSettingsTab() => SettingsWindow.RefreshOpen();
 
     /// <summary>Tab titles follow renamed connections.</summary>
     private void UpdateTabTitles()

@@ -53,12 +53,17 @@
   <data name="Common_PasswordsDiffer" xml:space="preserve"><value>Пароли не совпадают</value></data>
   <data name="Common_Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Common_Unnamed" xml:space="preserve"><value>Без имени</value></data>
-  <data name="Editor_Console" xml:space="preserve"><value>Консольная сессия (как mstsc /admin)</value></data>
+  <data name="Editor_CertCheck" xml:space="preserve"><value>Проверять сертификат</value></data>
+  <data name="Editor_Clipboard" xml:space="preserve"><value>Буфер обмена</value></data>
+  <data name="Editor_Colors" xml:space="preserve"><value>Цвета</value></data>
+  <data name="Editor_Console" xml:space="preserve"><value>Консольная сессия (/admin)</value></data>
   <data name="Editor_Domain" xml:space="preserve"><value>Домен</value></data>
   <data name="Editor_Folder" xml:space="preserve"><value>Папка</value></data>
   <data name="Editor_ForgetPassword" xml:space="preserve"><value>Забыть сохранённый пароль</value></data>
   <data name="Editor_Ftp" xml:space="preserve"><value>FTP/SFTP-подключение</value></data>
+  <data name="Editor_HighDpi" xml:space="preserve"><value>High DPI</value></data>
   <data name="Editor_Host" xml:space="preserve"><value>Адрес</value></data>
+  <data name="Editor_HostKey" xml:space="preserve"><value>Проверять ключ сервера</value></data>
   <data name="Editor_HostRequired" xml:space="preserve"><value>Укажите адрес</value></data>
   <data name="Editor_Name" xml:space="preserve"><value>Название</value></data>
   <data name="Editor_NamePlaceholder" xml:space="preserve"><value>Пусто — как адрес</value></data>
@@ -66,14 +71,19 @@
   <data name="Editor_NewFolder" xml:space="preserve"><value>Новая папка</value></data>
   <data name="Editor_NewRdp" xml:space="preserve"><value>Новое RDP-подключение</value></data>
   <data name="Editor_NewSsh" xml:space="preserve"><value>Новое SSH-подключение</value></data>
+  <data name="Editor_Nla" xml:space="preserve"><value>NLA</value></data>
   <data name="Editor_Password" xml:space="preserve"><value>Пароль</value></data>
-  <data name="Editor_PasswordKeep" xml:space="preserve"><value>Сохранён; оставьте пустым, чтобы не менять</value></data>
-  <data name="Editor_Port" xml:space="preserve"><value>Порт</value></data>
+  <data name="Editor_PasswordKeep" xml:space="preserve"><value>сохранён</value></data>
   <data name="Editor_Rdp" xml:space="preserve"><value>RDP-подключение</value></data>
-  <data name="Editor_RdpSection" xml:space="preserve"><value>Удалённый рабочий стол</value></data>
+  <data name="Editor_Resolution" xml:space="preserve"><value>Размер</value></data>
+  <data name="Editor_Sound" xml:space="preserve"><value>Звук</value></data>
   <data name="Editor_Ssh" xml:space="preserve"><value>SSH-подключение</value></data>
-  <data name="Editor_SshSection" xml:space="preserve"><value>Терминал</value></data>
+  <data name="Editor_TabAdvanced" xml:space="preserve"><value>Дополнительно</value></data>
+  <data name="Editor_TabConnection" xml:space="preserve"><value>Подключение</value></data>
+  <data name="Editor_TabDisplay" xml:space="preserve"><value>Экран</value></data>
+  <data name="Editor_TabTerminal" xml:space="preserve"><value>Терминал</value></data>
   <data name="Editor_Username" xml:space="preserve"><value>Пользователь</value></data>
+  <data name="Editor_Zoom" xml:space="preserve"><value>Масштаб</value></data>
   <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP-подключения здесь пока не поддерживаются</value></data>
   <data name="Lock_Password" xml:space="preserve"><value>Мастер-пароль</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Мастер-пароль</value></data>
@@ -84,7 +94,7 @@
   <data name="Menu_Import" xml:space="preserve"><value>Импорт из файла Orkestro…</value></data>
   <data name="Menu_Lock" xml:space="preserve"><value>Заблокировать</value></data>
   <data name="Menu_OpenLog" xml:space="preserve"><value>Открыть папку с логом</value></data>
-  <data name="Menu_Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Настройки…</value></data>
   <data name="Menu_Title" xml:space="preserve"><value>Меню</value></data>
   <data name="Prompt_Connect" xml:space="preserve"><value>Подключиться</value></data>
   <data name="Prompt_Domain" xml:space="preserve"><value>Домен</value></data>
@@ -106,8 +116,7 @@
   <data name="Settings_CurrentPassword" xml:space="preserve"><value>Введите текущий мастер-пароль.</value></data>
   <data name="Settings_FontSize" xml:space="preserve"><value>Размер текста</value></data>
   <data name="Settings_General" xml:space="preserve"><value>Общие</value></data>
-  <data name="Settings_HostKeyCheck" xml:space="preserve"><value>Проверять ключ сервера</value></data>
-  <data name="Settings_HostKeyCheckHint" xml:space="preserve"><value>Запомнить ключ при первом подключении и предупреждать, если он сменится. Выключено — принимается любой.</value></data>
+  <data name="Settings_HostKeyShort" xml:space="preserve"><value>запомнить, предупредить при смене</value></data>
   <data name="Settings_Language" xml:space="preserve"><value>Язык</value></data>
   <data name="Settings_LanguageRestart" xml:space="preserve"><value>Язык сменится при следующем запуске Orkestro. Перезапустить сейчас? Открытые сессии закроются.</value></data>
   <data name="Settings_Log" xml:space="preserve"><value>Лог</value></data>
@@ -125,21 +134,15 @@
   <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Включить…</value></data>
   <data name="Settings_NavAbout" xml:space="preserve"><value>О программе</value></data>
   <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Settings_NavSecurity" xml:space="preserve"><value>Защита</value></data>
   <data name="Settings_NewPassword" xml:space="preserve"><value>Введите новый мастер-пароль.</value></data>
   <data name="Settings_OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
   <data name="Settings_Rdp" xml:space="preserve"><value>Удалённый рабочий стол (RDP)</value></data>
-  <data name="Settings_RdpCertCheck" xml:space="preserve"><value>Проверять сертификат сервера</value></data>
-  <data name="Settings_RdpCertCheckHint" xml:space="preserve"><value>Включено — Windows предупредит о сертификате, которому не доверяет. Выключено — принимается любой.</value></data>
-  <data name="Settings_RdpClipboard" xml:space="preserve"><value>Общий буфер обмена</value></data>
+  <data name="Settings_RdpCertCheckShort" xml:space="preserve"><value>выкл. — принимается любой</value></data>
   <data name="Settings_RdpColorDepth" xml:space="preserve"><value>Цвета</value></data>
-  <data name="Settings_RdpHighDpi" xml:space="preserve"><value>Высокое разрешение (High DPI)</value></data>
-  <data name="Settings_RdpHighDpiHint" xml:space="preserve"><value>Сервер получает полное разрешение экрана и его масштаб — текст чёткий.</value></data>
+  <data name="Settings_RdpHighDpiShort" xml:space="preserve"><value>текст чёткий на больших экранах</value></data>
   <data name="Settings_RdpHint" xml:space="preserve"><value>Подключения идут через клиент удалённого рабочего стола самой Windows. В свойствах подключения эти настройки можно переопределить.</value></data>
-  <data name="Settings_RdpNla" xml:space="preserve"><value>Проверка подлинности на уровне сети (NLA)</value></data>
   <data name="Settings_RdpNlaHint" xml:space="preserve"><value>Её требует большинство серверов.</value></data>
-  <data name="Settings_RdpResolution" xml:space="preserve"><value>Размер рабочего стола</value></data>
-  <data name="Settings_RdpSound" xml:space="preserve"><value>Звук</value></data>
-  <data name="Settings_RdpZoom" xml:space="preserve"><value>Масштаб изображения</value></data>
   <data name="Settings_RestartNow" xml:space="preserve"><value>Перезапустить</value></data>
   <data name="Settings_Scrollback" xml:space="preserve"><value>Строк над экраном</value></data>
   <data name="Settings_Security" xml:space="preserve"><value>Безопасность</value></data>
@@ -147,11 +150,11 @@
   <data name="Settings_Ssh" xml:space="preserve"><value>SSH</value></data>
   <data name="Settings_SshNewSessions" xml:space="preserve"><value>Изменения действуют для новых сессий.</value></data>
   <data name="Settings_TabWidth" xml:space="preserve"><value>Ширина вкладок</value></data>
-  <data name="Settings_TerminalTheme" xml:space="preserve"><value>Цвета терминала</value></data>
   <data name="Settings_Theme" xml:space="preserve"><value>Тема</value></data>
   <data name="Settings_Title" xml:space="preserve"><value>Настройки</value></data>
   <data name="Settings_TooShort" xml:space="preserve"><value>Слишком короткий пароль (не меньше 4 символов)</value></data>
   <data name="Settings_VaultFile" xml:space="preserve"><value>Файл подключений</value></data>
+  <data name="Settings_Version" xml:space="preserve"><value>Версия</value></data>
   <data name="Share_Counts" xml:space="preserve"><value>Папок: {0}, RDP: {1}, SSH: {2}, FTP: {3}.</value></data>
   <data name="Share_ExportButton" xml:space="preserve"><value>Экспортировать…</value></data>
   <data name="Share_ExportDone" xml:space="preserve"><value>Экспорт завершён</value></data>
@@ -206,6 +209,7 @@
   <data name="Toolbar_Resize" xml:space="preserve"><value>Потяните, чтобы изменить ширину</value></data>
   <data name="Toolbar_Search" xml:space="preserve"><value>Поиск (Ctrl+Shift+F)</value></data>
   <data name="Tree_AddFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Tree_AddMenu" xml:space="preserve"><value>Добавить</value></data>
   <data name="Tree_AddRdp" xml:space="preserve"><value>RDP-подключение</value></data>
   <data name="Tree_AddSsh" xml:space="preserve"><value>SSH-подключение</value></data>
   <data name="Tree_ConfirmDeleteConnection" xml:space="preserve"><value>Удалить подключение «{0}»?</value></data>
@@ -214,17 +218,19 @@
   <data name="Tree_CopySuffix" xml:space="preserve"><value>копия</value></data>
   <data name="Tree_CopyUsername" xml:space="preserve"><value>Скопировать логин</value></data>
   <data name="Tree_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Tree_DeleteFolder" xml:space="preserve"><value>Удалить папку</value></data>
   <data name="Tree_DeleteInside_few" xml:space="preserve"><value>Внутри ещё {0} элемента — они тоже удалятся.</value></data>
   <data name="Tree_DeleteInside_many" xml:space="preserve"><value>Внутри ещё {0} элементов — они тоже удалятся.</value></data>
   <data name="Tree_DeleteInside_one" xml:space="preserve"><value>Внутри ещё {0} элемент — он тоже удалится.</value></data>
   <data name="Tree_Duplicate" xml:space="preserve"><value>Дублировать</value></data>
   <data name="Tree_Edit" xml:space="preserve"><value>Редактировать…</value></data>
   <data name="Tree_Empty" xml:space="preserve"><value>Подключений пока нет. Добавьте первое кнопкой + выше.</value></data>
-  <data name="Tree_ExportFolder" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
+  <data name="Tree_ExportFolder" xml:space="preserve"><value>Экспорт папки…</value></data>
   <data name="Tree_ImportHere" xml:space="preserve"><value>Импорт в эту папку…</value></data>
   <data name="Tree_NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
   <data name="Tree_Open" xml:space="preserve"><value>Подключиться</value></data>
-  <data name="Tree_OpenAnother" xml:space="preserve"><value>Подключиться ещё раз (новая сессия)</value></data>
+  <data name="Tree_OpenAnother" xml:space="preserve"><value>Ещё одна сессия</value></data>
+  <data name="Tree_Rename" xml:space="preserve"><value>Переименовать…</value></data>
   <data name="Tree_SortAz" xml:space="preserve"><value>Сортировка: А–Я</value></data>
   <data name="Tree_SortManual" xml:space="preserve"><value>Сортировка: вручную</value></data>
   <data name="Trust_Accept" xml:space="preserve"><value>Доверять и подключиться</value></data>

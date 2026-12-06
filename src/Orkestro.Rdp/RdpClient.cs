@@ -28,7 +28,9 @@ public sealed record RdpConnectOptions(
 
 /// <summary>
 /// One Remote Desktop session with the client of Windows itself (mstscax.dll — the same as the
-/// Remote Desktop Connection app): its child window lives in the app's window, over the tab.
+/// Remote Desktop Connection app). Its window is a borderless window owned by the app's window and
+/// kept exactly over the tab: a child window inside a WinUI window isn't drawn at all (WinUI draws
+/// its windows through composition, without the surface a child window paints on), it stayed black.
 /// Everything runs on the window's thread.
 /// </summary>
 public sealed class RdpClient : IDisposable
@@ -44,6 +46,8 @@ public sealed class RdpClient : IDisposable
 
     private readonly HostPanel _host;
     private readonly RdpAxControl _ax;
+    private readonly IntPtr _owner;
+    private (int X, int Y, int W, int H) _screenBounds;
     private bool _disposed;
 
     static RdpClient()
@@ -58,6 +62,7 @@ public sealed class RdpClient : IDisposable
     {
         var clsid = ClassIds.FirstOrDefault(IsRegistered) ?? throw new NotSupportedException("the Remote Desktop client of Windows is not installed");
         Trace?.Invoke($"create {clsid}");
+        _owner = parentWindow;
         var context = SynchronizationContext.Current;
         try
         {
@@ -164,11 +169,19 @@ public sealed class RdpClient : IDisposable
         }
     }
 
-    /// <summary>Position in the parent window's client area, in physical pixels.</summary>
+    /// <summary>
+    /// Position in the app window's client area, in physical pixels; call again when that window
+    /// moves (the client's window is a separate window, placed in screen coordinates).
+    /// </summary>
     public void SetBounds(int x, int y, int width, int height)
     {
         if (_disposed) return;
-        SetWindowPos(_host.Handle, IntPtr.Zero, x, y, Math.Max(1, width), Math.Max(1, height), SwpNoActivate);
+        var p = new Point { X = x, Y = y };
+        ClientToScreen(_owner, ref p);
+        var b = (p.X, p.Y, Math.Max(1, width), Math.Max(1, height));
+        if (b == _screenBounds) return;
+        _screenBounds = b;
+        SetWindowPos(_host.Handle, IntPtr.Zero, b.Item1, b.Item2, b.Item3, b.Item4, SwpNoActivate | SwpNoZOrder);
     }
 
     public bool Visible
@@ -267,26 +280,41 @@ public sealed class RdpClient : IDisposable
     }
 
     private const uint SwpNoActivate = 0x0010;
+    private const uint SwpNoZOrder = 0x0004;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Point
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hWnd, ref Point point);
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int cx, int cy, uint flags);
 
-    /// <summary>A WinForms container whose window is a child of the app's window (not of a WinForms form).</summary>
-    private sealed class HostPanel(IntPtr parent) : UserControl
+    /// <summary>
+    /// A WinForms container whose window is a borderless popup owned by the app's window: it stays
+    /// above it, moves to the taskbar with it, hides when it is minimized, and has no taskbar button.
+    /// </summary>
+    private sealed class HostPanel(IntPtr owner) : UserControl
     {
         private const int WsChild = 0x40000000;
         private const int WsClipChildren = 0x02000000;
         private const int WsClipSiblings = 0x04000000;
         private const int WsPopup = unchecked((int)0x80000000);
+        private const int WsExToolWindow = 0x00000080;
 
         protected override CreateParams CreateParams
         {
             get
             {
                 var cp = base.CreateParams;
-                cp.Parent = parent;
-                cp.Style = (cp.Style & ~WsPopup) | WsChild | WsClipChildren | WsClipSiblings;
-                cp.ExStyle = 0;
+                cp.Parent = owner; // for a popup: its owner
+                cp.Style = (cp.Style & ~WsChild) | WsPopup | WsClipChildren | WsClipSiblings;
+                cp.ExStyle = WsExToolWindow;
                 return cp;
             }
         }

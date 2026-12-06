@@ -52,7 +52,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
             SizeWeb(ActualWidth, ActualHeight);
             if (_started)
             {
-                Post(new JsonObject { ["t"] = "focus" });
+                FocusTerminal();
                 return;
             }
             TryStart();
@@ -149,6 +149,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 _rows = Json.Int(m, "rows", 24);
                 _pageReady = true;
                 Log.Info($"ssh terminal {_cols}x{_rows}");
+                FocusTerminal();
                 Flush();
                 _ = ConnectAsync();
                 break;
@@ -236,7 +237,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
             var checkKeys = HostKeyCheckOn(node);
             await conn.ConnectAsync(node.Host, node.Port, user, password, _cols, _rows, info => checkKeys ? AskHostKey(info) : true);
             Log.Info("ssh connected");
-            Post(new JsonObject { ["t"] = "focus" });
+            FocusTerminal();
         }
         catch (Exception e)
         {
@@ -377,7 +378,18 @@ public sealed partial class SshSessionView : Grid, ITabContent
 
     public void SetSelected(bool selected)
     {
-        if (selected && _pageReady) Post(new JsonObject { ["t"] = "focus" });
+        if (selected && _pageReady) DispatcherQueue.TryEnqueue(FocusTerminal);
+    }
+
+    /// <summary>
+    /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
+    /// click was needed), then the page focuses the terminal.
+    /// </summary>
+    private void FocusTerminal()
+    {
+        if (_closing) return;
+        _web.Focus(FocusState.Programmatic);
+        Post(new JsonObject { ["t"] = "focus" });
     }
 
     public void UpdateNative()

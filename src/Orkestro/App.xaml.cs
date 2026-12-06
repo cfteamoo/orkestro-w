@@ -14,6 +14,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UseCompactLook();
         UnhandledException += (_, e) =>
         {
             Log.Error("unhandled", e.Exception);
@@ -28,6 +29,24 @@ public partial class App : Application
     }
 
     public static MainWindow? Window => (Current as App)?._window;
+
+    /// <summary>
+    /// Smaller controls and text than Windows 11's defaults (the owner's choice: compact windows,
+    /// easy to read): WinUI's own compact density, 13 px text.
+    /// </summary>
+    private void UseCompactLook()
+    {
+        try
+        {
+            Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("ms-appx:///Microsoft.UI.Xaml/DensityStyles/Compact.xaml") });
+        }
+        catch (Exception e)
+        {
+            Log.Error("compact styles", e);
+        }
+        Resources["ControlContentThemeFontSize"] = 13.0;
+        Resources["ContentControlFontSize"] = 13.0;
+    }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {

@@ -302,11 +302,30 @@ public sealed partial class MainWindow
         else menu.ShowAt(target);
     }
 
-    private static MenuFlyoutItem Item(string text, string glyph, Action click, bool enabled = true)
+    /// <summary>A menu row: icon, text, its keys at the right; the main one bold, deleting red.</summary>
+    private static MenuFlyoutItem Item(string text, string glyph, Action click, bool enabled = true, string? keys = null, bool danger = false, bool main = false)
     {
         var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
+        if (keys is not null) item.KeyboardAcceleratorTextOverride = keys;
+        if (danger)
+        {
+            var red = Dialogs.ErrorBrush();
+            item.Foreground = red;
+            item.Icon = new FontIcon { Glyph = glyph, Foreground = red };
+        }
+        if (main) item.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
         item.Click += (_, _) => click();
         return item;
+    }
+
+    /// <summary>"Add ›" with RDP, SSH and a folder, into <paramref name="parentId"/>.</summary>
+    private MenuFlyoutSubItem AddSubMenu(string? parentId)
+    {
+        var add = new MenuFlyoutSubItem { Text = L.T("Tree_AddMenu"), Icon = new FontIcon { Glyph = "\uE710" } };
+        add.Items.Add(Item(L.T("Tree_AddRdp"), "\uE7F4", () => _ = NewConnectionAsync(NodeKind.Rdp, parentId)));
+        add.Items.Add(Item(L.T("Tree_AddSsh"), "\uE756", () => _ = NewConnectionAsync(NodeKind.Ssh, parentId)));
+        add.Items.Add(Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(parentId)));
+        return add;
     }
 
     private MenuFlyout NodeMenu(string id)
@@ -314,55 +333,41 @@ public sealed partial class MainWindow
         var menu = new MenuFlyout();
         var node = FindNode(id);
         if (node is null) return menu;
-        var writable = !_store.ReadOnly;
         if (node.IsFolder)
         {
-            menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, node.Id)));
-            menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, node.Id)));
-            menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(node.Id)));
+            menu.Items.Add(AddSubMenu(node.Id));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Edit"), "", () => _ = EditAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_ExportFolder"), "", () => _ = ExportShareAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_ImportHere"), "", () => _ = ImportShareAsync(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_Rename"), "\uE70F", () => _ = EditAsync(node.Id), keys: "F2"));
+            menu.Items.Add(Item(L.T("Tree_ExportFolder"), "\uEDE1", () => _ = ExportShareAsync(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_ImportHere"), "\uE8B5", () => _ = ImportShareAsync(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Delete"), "", () => _ = DeleteAsync(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_DeleteFolder"), "\uE74D", () => _ = DeleteAsync(node.Id), keys: "Del", danger: true));
         }
         else
         {
-            menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id), keys: "Enter", main: true));
             if (FindTab(node.Id) is not null)
-                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
+                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Edit"), "", () => _ = EditAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_Duplicate"), "", () => _ = DuplicateAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
+            menu.Items.Add(Item(L.T("Tree_Edit"), "\uE70F", () => _ = EditAsync(node.Id), keys: "F2"));
+            menu.Items.Add(Item(L.T("Tree_Duplicate"), "\uE8C8", () => _ = DuplicateAsync(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Delete"), "", () => _ = DeleteAsync(node.Id)));
-        }
-        if (!writable)
-        {
-            foreach (var i in menu.Items.OfType<MenuFlyoutItem>())
-            {
-                if (i.Text is var t && t != L.T("Tree_Open") && t != L.T("Tree_OpenAnother") && t != L.T("Tree_CopyUsername")
-                    && t != L.T("Tree_CopyPassword") && t != L.T("Tree_ExportFolder"))
-                    i.IsEnabled = false;
-            }
+            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(L.T("Tree_Delete"), "\uE74D", () => _ = DeleteAsync(node.Id), keys: "Del", danger: true));
         }
         return menu;
     }
 
     private MenuFlyout RootMenu()
     {
-        var writable = !_store.ReadOnly;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
-        menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
-        menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(null), writable));
+        menu.Items.Add(AddSubMenu(null));
         menu.Items.Add(new MenuFlyoutSeparator());
-        var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
+        var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual" };
         az.Click += async (_, _) => await SetSortAsync("az");
-        var manual = new RadioMenuFlyoutItem { Text = L.T("Tree_SortManual"), GroupName = "sort", IsChecked = Settings.Sort == "manual", IsEnabled = writable };
+        var manual = new RadioMenuFlyoutItem { Text = L.T("Tree_SortManual"), GroupName = "sort", IsChecked = Settings.Sort == "manual" };
         manual.Click += async (_, _) => await SetSortAsync("manual");
         menu.Items.Add(az);
         menu.Items.Add(manual);
@@ -381,29 +386,28 @@ public sealed partial class MainWindow
     {
         var unlocked = _store.IsOpen && _store.Status == VaultStatus.Unlocked;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Menu_Settings"), "", OpenSettingsTab, _store.IsOpen));
+        menu.Items.Add(Item(L.T("Menu_Settings"), "\uE713", OpenSettings, _store.IsOpen, keys: "Ctrl+Shift+,"));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Menu_Import"), "", () => _ = ImportShareAsync(null), unlocked && !_store.ReadOnly));
-        menu.Items.Add(Item(L.T("Menu_Export"), "", () => _ = ExportShareAsync(null), unlocked));
+        menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), unlocked));
+        menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
         if (_store.IsOpen && _store.HasMasterPassword && unlocked)
         {
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Menu_Lock"), "", LockNow));
+            menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow, keys: "Ctrl+Shift+L"));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData)));
-        menu.Items.Add(Item(L.T("Menu_About"), "", () => _ = Dialogs.AboutAsync()));
+        menu.Items.Add(Item(L.T("Menu_About"), "\uE946", () => _ = Dialogs.AboutAsync()));
         ShowMenu(menu, MenuButton);
     }
 
     private void AddButton_Click(object sender, RoutedEventArgs e)
     {
         if (_store.Status != VaultStatus.Unlocked) return;
-        var writable = !_store.ReadOnly;
         var target = TargetFolderId();
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
-        menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
+        menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target)));
+        menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, target)));
         ShowMenu(menu, AddButton);
     }
 

@@ -76,7 +76,7 @@
                                       DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="{x:Bind Glyph}" FontSize="16" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" FontSize="13" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                             </StackPanel>
                         </TreeViewItem>
                     </DataTemplate>

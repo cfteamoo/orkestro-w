@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.4
+
+- Remote Desktop shows the picture (it was black): the client now has a borderless window of its
+  own, owned by the main window and kept over the tab — a child window inside a WinUI window isn't
+  drawn at all. It follows the window when it moves and hides when it is minimized.
+- The SSH terminal takes the keyboard at once, no click needed.
+- A compact look: smaller controls and 13 px text everywhere.
+- Settings in a small window of their own, with section icons along the top and one short row per
+  setting (Ctrl+Shift+,).
+- The connection editor is a small dialog with tabs (Connection / Display / Advanced, or Terminal
+  for SSH): nothing scrolls. A folder has a small dialog with its name only.
+- Menus: shortcuts shown at the right, "Connect" in bold, "Delete" in red and apart; a folder's
+  menu adds connections and folders through "Add ›". Ctrl+Shift+L locks.
+
 ## 0.3
 
 - Sessions fill the whole area under the tabs: the Remote Desktop picture was placed in a strip a
