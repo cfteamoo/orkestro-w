@@ -51,25 +51,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         Loaded += (_, _) =>
         {
             QueueUpdateNative();
-            if (_started) return;
-            _started = true;
-            // Not inside Loaded: the client's window is made once WinUI has finished this pass.
-            DispatcherQueue.TryEnqueue(async () =>
-            {
-                try
-                {
-                    await StartAsync();
-                }
-                catch (Exception e)
-                {
-                    Log.Error("rdp start", e);
-                    ShowStatus(L.T("Session_Failed"), busy: false, details: e.Message, canReconnect: true);
-                }
-            });
+            TryStart();
         };
         Unloaded += (_, _) => UpdateNative();
         _viewport.SizeChanged += (_, _) =>
         {
+            TryStart();
             QueueUpdateNative();
             if (_connected && !_fixedSize)
             {
@@ -80,6 +67,26 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         // After the layout pass, once for many: placing the Remote Desktop window inside WinUI's own
         // layout event would run into WinUI while it is busy.
         LayoutUpdated += (_, _) => QueueUpdateNative();
+    }
+
+    /// <summary>Connect once the tab is shown with its real size (it may be added hidden).</summary>
+    private void TryStart()
+    {
+        if (_started || !IsLoaded || _viewport.ActualWidth < 1 || _viewport.ActualHeight < 1) return;
+        _started = true;
+        // Not inside a layout event: the client's window is made once WinUI has finished this pass.
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            try
+            {
+                await StartAsync();
+            }
+            catch (Exception e)
+            {
+                Log.Error("rdp start", e);
+                ShowStatus(L.T("Session_Failed"), busy: false, details: e.Message, canReconnect: true);
+            }
+        });
     }
 
     private bool _updateQueued;

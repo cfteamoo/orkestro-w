@@ -28,7 +28,7 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     private readonly MainWindow _window;
     private readonly ListView _nav = new() { SelectionMode = ListViewSelectionMode.Single, Margin = new Thickness(4, 0, 4, 0) };
-    private readonly StackPanel _panel = new() { Spacing = 4, MaxWidth = 860, Padding = new Thickness(28, 20, 28, 40) };
+    private readonly StackPanel _panel = new() { Spacing = 4, MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(28, 20, 28, 40) };
     private readonly StackPanel _backups = new() { Spacing = 4 };
     private Section _section = Section.General;
     private bool _building;

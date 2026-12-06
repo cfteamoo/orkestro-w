@@ -10,7 +10,7 @@ namespace Orkestro;
 public sealed partial class MainWindow
 {
     private TabViewItem? FindTab(string nodeId) =>
-        Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Content is ITabContent c && c.NodeId == nodeId);
+        Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent c && c.NodeId == nodeId);
 
     /// <summary>Open a connection: its tab if one is open already, or a new session.</summary>
     public void OpenConnection(string id, bool newSession = false)
@@ -37,13 +37,20 @@ public sealed partial class MainWindow
 
     private void AddTab(string title, string glyph, ITabContent content)
     {
+        // The tab strip shows only the titles; sessions live in SessionHost, the whole area under it
+        // (TabView's own content area sized them to their content: one line high).
         var tab = new TabViewItem
         {
             Header = title,
             IconSource = new FontIconSource { Glyph = glyph },
-            Content = content as UIElement,
+            Tag = content,
         };
         ToolTipService.SetToolTip(tab, title);
+        if (content is UIElement view)
+        {
+            view.Visibility = Visibility.Collapsed;
+            SessionHost.Children.Add(view);
+        }
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
         UpdateEmptyState();
@@ -51,7 +58,7 @@ public sealed partial class MainWindow
 
     public void OpenSettingsTab()
     {
-        var existing = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Content is SettingsView);
+        var existing = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is SettingsView);
         if (existing is not null)
         {
             Tabs.SelectedItem = existing;
@@ -65,7 +72,7 @@ public sealed partial class MainWindow
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
         {
-            if (t.Content is SettingsView s) s.Refresh();
+            if (t.Tag is SettingsView s) s.Refresh();
         }
     }
 
@@ -74,7 +81,7 @@ public sealed partial class MainWindow
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
         {
-            if (t.Content is ITabContent { NodeId: { } id } && FindNode(id) is { } node && node.Name.Length > 0 && (t.Header as string) != node.Name)
+            if (t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { } node && node.Name.Length > 0 && (t.Header as string) != node.Name)
             {
                 t.Header = node.Name;
                 ToolTipService.SetToolTip(t, node.Name);
@@ -84,10 +91,11 @@ public sealed partial class MainWindow
 
     public void CloseTab(ITabContent content)
     {
-        var tab = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => ReferenceEquals(t.Content, content));
+        var tab = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => ReferenceEquals(t.Tag, content));
         if (tab is null) return;
         content.Close();
         Tabs.TabItems.Remove(tab);
+        if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
     }
@@ -96,15 +104,16 @@ public sealed partial class MainWindow
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>().ToList())
         {
-            if (t.Content is ITabContent c) c.Close();
+            if (t.Tag is ITabContent c) c.Close();
         }
         Tabs.TabItems.Clear();
+        SessionHost.Children.Clear();
         UpdateEmptyState();
     }
 
     private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
     {
-        if (args.Tab.Content is ITabContent c) CloseTab(c);
+        if (args.Tab.Tag is ITabContent c) CloseTab(c);
         else Tabs.TabItems.Remove(args.Tab);
     }
 
@@ -112,7 +121,11 @@ public sealed partial class MainWindow
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
         {
-            if (t.Content is ITabContent c) c.SetSelected(ReferenceEquals(t, Tabs.SelectedItem));
+            if (t.Tag is not ITabContent c) continue;
+            var selected = ReferenceEquals(t, Tabs.SelectedItem);
+            // Only the selected session shows; the others stay as they are, hidden.
+            if (c is UIElement view) view.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            c.SetSelected(selected);
         }
         UpdateNativeViews();
     }
@@ -122,7 +135,7 @@ public sealed partial class MainWindow
     {
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
         {
-            if (t.Content is ITabContent c) c.UpdateNative();
+            if (t.Tag is ITabContent c) c.UpdateNative();
         }
     }
 

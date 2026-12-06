@@ -112,7 +112,7 @@
                         PointerReleased="Splitter_PointerReleased" PointerCaptureLost="Splitter_PointerCaptureLost" />
 
         <!-- Tabs in the same top row; the empty part of the row moves the window. -->
-        <TabView x:Name="Tabs" Grid.Row="0" Grid.RowSpan="2" Grid.Column="1"
+        <TabView x:Name="Tabs" Grid.Row="0" Grid.Column="1"
                  TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="False" AllowDropTabs="False"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
@@ -120,6 +120,10 @@
                 <Grid x:Name="DragRegion" Background="Transparent" />
             </TabView.TabStripFooter>
         </TabView>
+
+        <!-- The sessions and the settings: all of the area under the tabs, only the selected one visible. -->
+        <Grid x:Name="SessionHost" Grid.Row="1" Grid.Column="1" CornerRadius="8,0,0,0"
+              Background="{ThemeResource SolidBackgroundFillColorTertiaryBrush}" />
 
         <StackPanel x:Name="EmptyTabsPanel" Grid.Row="1" Grid.Column="1" Spacing="12"
                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">

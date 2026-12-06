@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.3
+
+- Sessions fill the whole area under the tabs: the Remote Desktop picture was placed in a strip a
+  few pixels high, and the SSH terminal was one line high (0.2 didn't start it at all). The tab
+  strip now shows only the titles; sessions live in their own area and stay as they are, hidden,
+  while another tab is open.
+- Settings fill the window: the section list goes down to the bottom, the rows start next to it.
+
 ## 0.2
 
 - Remote Desktop no longer closes the app when connecting: the client's window is made after

@@ -155,7 +155,7 @@ public sealed partial class MainWindow : Window
         close.Invoked += (_, a) =>
         {
             a.Handled = true;
-            if (Tabs.SelectedItem is TabViewItem { Content: ITabContent c }) CloseTab(c);
+            if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) CloseTab(c);
         };
         Root.KeyboardAccelerators.Add(find);
         Root.KeyboardAccelerators.Add(close);
@@ -321,7 +321,7 @@ public sealed partial class MainWindow : Window
         _watcher?.Dispose();
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
         {
-            if (tab.Content is ITabContent content) content.Close();
+            if (tab.Tag is ITabContent content) content.Close();
         }
         WindowPlacement.Save(AppWindow);
         Log.Info("closed");

@@ -70,7 +70,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
     /// <summary>The terminal is made once the tab has its real size, after WinUI's layout pass.</summary>
     private void TryStart()
     {
-        if (_started || !IsLoaded || ActualHeight < 40 || ActualWidth < 40) return;
+        if (_started || !IsLoaded || ActualHeight < 1 || ActualWidth < 1) return;
         _started = true;
         Log.Info($"ssh view {(int)ActualWidth}x{(int)ActualHeight}");
         DispatcherQueue.TryEnqueue(async () =>
