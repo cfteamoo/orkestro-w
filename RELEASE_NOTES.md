@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.5
+
+- 0.4 didn't start: the compact look was set up while the app was being created, when its
+  resources can't be reached yet. It is set up at launch now, and if any part of it fails the app
+  starts with the standard look and writes why to the log.
+
 ## 0.4
 
 - Remote Desktop shows the picture (it was black): the client now has a borderless window of its

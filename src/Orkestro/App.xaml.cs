@@ -14,7 +14,6 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UseCompactLook();
         UnhandledException += (_, e) =>
         {
             Log.Error("unhandled", e.Exception);
@@ -32,7 +31,9 @@ public partial class App : Application
 
     /// <summary>
     /// Smaller controls and text than Windows 11's defaults (the owner's choice: compact windows,
-    /// easy to read): WinUI's own compact density, 13 px text.
+    /// easy to read): WinUI's own compact density, 13 px text. Called at launch, before the first
+    /// window: in the constructor the app's resources can't be reached yet (E_UNEXPECTED). If any
+    /// of it fails, the app starts with the standard look and logs why.
     /// </summary>
     private void UseCompactLook()
     {
@@ -42,10 +43,17 @@ public partial class App : Application
         }
         catch (Exception e)
         {
-            Log.Error("compact styles", e);
+            Log.Error("compact density", e);
         }
-        Resources["ControlContentThemeFontSize"] = 13.0;
-        Resources["ContentControlFontSize"] = 13.0;
+        try
+        {
+            Resources["ControlContentThemeFontSize"] = 13.0;
+            Resources["ContentControlFontSize"] = 13.0;
+        }
+        catch (Exception e)
+        {
+            Log.Error("compact text", e);
+        }
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -71,6 +79,7 @@ public partial class App : Application
         // The language is in the connections file's settings, which can be read before it is unlocked.
         Strings.Language = VaultFile.TryReadLanguage(AppPaths.VaultFile) ?? "en";
 
+        UseCompactLook();
         _window = new MainWindow();
         _window.Activate();
     }
