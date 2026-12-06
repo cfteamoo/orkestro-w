@@ -16,6 +16,12 @@ type HostMessage =
 
 const webview = (window as unknown as { chrome?: { webview?: Webview } }).chrome?.webview
 
+/** Inside the Windows app (not Orkestro Classic's Electron window, not a plain browser). */
+export const IS_NATIVE = !!webview
+
+/** This page is the settings window (index.html#settings), not the main window. */
+export const IS_SETTINGS_WINDOW = location.hash.startsWith('#settings')
+
 let seq = 0
 const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>()
 const listeners = new Map<string, Set<(payload: unknown) => void>>()

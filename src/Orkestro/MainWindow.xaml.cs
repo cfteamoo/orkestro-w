@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Microsoft.UI;
+using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -17,21 +18,24 @@ namespace Orkestro;
 /// <summary>
 /// The window: the interface is a page (web\, shared with Orkestro Classic) in WebView2 filling the
 /// whole window; the tab bar is also the title bar, with Windows' minimize / maximize / close over
-/// its right end. The connections file, SSH and Remote Desktop are native (Host\*).
+/// its right end. On Windows 11 the window has Windows' Mica background, which shows through the
+/// sidebar and the tab bar. The connections file, SSH and Remote Desktop are native (Host\*).
 /// </summary>
-public sealed partial class MainWindow : Window
+public sealed partial class MainWindow : Window, IHostWindow
 {
-    /// <summary>The page's own address (the Web folder next to the program, served by WebView2).</summary>
-    private const string PageHost = "orkestro.example";
-
     private readonly Bridge _bridge;
     private readonly VaultApi _vault;
     private readonly SshApi _ssh;
     private readonly RdpApi _rdp;
-    private bool _dialogOpen;
+    private readonly DispatcherQueueTimer _showTimer;
+    private readonly DispatcherQueueTimer _hideTimer;
+    private SettingsWindow? _settings;
+    private bool _pageDialog;
+    private int _systemDialogs;
     private string? _tabBarColor;
     private bool _closeConfirmed;
     private bool _started;
+    private bool _shown;
 
     public MainWindow()
     {
@@ -46,6 +50,18 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("icon", e);
         }
+
+        // Unseen until the page has drawn itself: no empty window at start.
+        Win32.Cloak(Hwnd, true);
+        _showTimer = DispatcherQueue.CreateTimer();
+        _showTimer.Interval = TimeSpan.FromSeconds(4);
+        _showTimer.IsRepeating = false;
+        _showTimer.Tick += (_, _) => PageReady();
+        _showTimer.Start();
+
+        // Windows 11's Mica background (Windows 10: the page's own colours).
+        Mica = MicaController.IsSupported();
+        if (Mica) SystemBackdrop = new MicaBackdrop();
 
         // No title bar of Windows: the page's tab bar is it (like Chrome).
         AppWindow.TitleBar.ExtendsContentIntoTitleBar = true;
@@ -62,121 +78,74 @@ public sealed partial class MainWindow : Window
         _ssh = new SshApi(_vault, _bridge, DispatcherQueue);
         _rdp = new RdpApi(this, _vault, _bridge);
         _ = new AppApi(this, _bridge);
+
+        // A dialog of the page: the Remote Desktop pictures hide a moment after their snapshot is in the page.
+        _hideTimer = DispatcherQueue.CreateTimer();
+        _hideTimer.Interval = TimeSpan.FromMilliseconds(60);
+        _hideTimer.IsRepeating = false;
+        _hideTimer.Tick += (_, _) => _rdp.UpdateAll();
         ApplyColors();
 
-        Root.Loaded += async (_, _) => await StartAsync();
+        Root.Loaded += async (_, _) =>
+        {
+            if (_started) return;
+            _started = true;
+            if (!await PageSetup.StartAsync(Web, this, _bridge, DispatcherQueue)) Close();
+            else ApplyColors();
+        };
         // The Remote Desktop windows are separate windows: they follow this one.
         AppWindow.Changed += (_, e) =>
         {
-            if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) _rdp.UpdateAll();
-            if (e.DidSizeChange || e.DidPresenterChange) _bridge.Emit("app.caption", new { width = CaptionWidth });
-            if (e.DidPresenterChange) _bridge.Emit("app.fullScreenChanged", AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen);
+            if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) _rdp.UpdateAll(moved: true);
+            if (e.DidSizeChange || e.DidPresenterChange) _bridge.EmitTo(this, "app.caption", new { width = CaptionWidth });
+            if (e.DidPresenterChange) _bridge.EmitTo(this, "app.fullScreenChanged", AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen);
         };
         AppWindow.Closing += OnClosing;
         Closed += OnClosed;
         AppApi.Settings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
         {
-            ApplyColors();
+            ApplySettings();
             _bridge.Emit("app.accent", AppApi.AccentColor());
         });
     }
 
     public IntPtr Hwnd { get; }
 
-    /// <summary>May the Remote Desktop pictures show now (no dialog of the page over them, not minimized)?</summary>
-    public bool NativeAllowed => !_dialogOpen && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+    public bool IsMain => true;
 
-    // ---- the page ----
+    public bool Mica { get; }
 
-    private async Task StartAsync()
+    /// <summary>May the Remote Desktop pictures show now (no dialog over them, not minimized)?</summary>
+    public bool NativeAllowed =>
+        !_pageDialog && _systemDialogs == 0 && AppWindow.Presenter is not OverlappedPresenter { State: OverlappedPresenterState.Minimized };
+
+    /// <summary>The page has drawn itself: the window appears.</summary>
+    public void PageReady()
     {
-        if (_started) return;
-        _started = true;
-        try
+        _showTimer.Stop();
+        if (_shown) return;
+        _shown = true;
+        Win32.Cloak(Hwnd, false);
+    }
+
+    public void SetTitleText(string title)
+    {
+        // The main window keeps its name.
+    }
+
+    // ---- the settings window ----
+
+    public void OpenSettings(string? section)
+    {
+        if (_settings is { } open)
         {
-            await Web.EnsureCoreWebView2Async();
-        }
-        catch (Exception e)
-        {
-            Log.Error("webview2", e);
-            Win32.Error(Hwnd, L.T("Web_MissingTitle"), L.F("Web_MissingText", e.Message));
-            Close();
+            open.Show(section);
             return;
         }
-        var core = Web.CoreWebView2;
-        var s = core.Settings;
-        s.AreDefaultContextMenusEnabled = false;
-        s.AreBrowserAcceleratorKeysEnabled = false;
-        s.IsZoomControlEnabled = false;
-        s.IsPinchZoomEnabled = false;
-        s.IsSwipeNavigationEnabled = false;
-        s.IsStatusBarEnabled = false;
-        s.IsGeneralAutofillEnabled = false;
-        s.IsPasswordAutosaveEnabled = false;
-        s.AreDefaultScriptDialogsEnabled = false;
-        s.AreDevToolsEnabled = Environment.GetEnvironmentVariable("ORKESTRO_DEVTOOLS") == "1";
-        core.SetVirtualHostNameToFolderMapping(PageHost, Path.Combine(AppContext.BaseDirectory, "Web"), CoreWebView2HostResourceAccessKind.Allow);
-        _bridge.Attach(core);
-
-        // Links never open inside the window: web links go to the browser.
-        core.NewWindowRequested += (_, e) =>
-        {
-            e.Handled = true;
-            OpenLink(e.Uri);
-        };
-        core.NavigationStarting += (_, e) =>
-        {
-            if (e.Uri.StartsWith($"https://{PageHost}/", StringComparison.OrdinalIgnoreCase)) return;
-            e.Cancel = true;
-            OpenLink(e.Uri);
-        };
-        core.ScriptDialogOpening += OnScriptDialog;
-        // The terminal's paste (Ctrl+Shift+V) reads the clipboard: allowed for the app's own page.
-        core.PermissionRequested += (_, e) =>
-        {
-            if (e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead && e.Uri.StartsWith($"https://{PageHost}/", StringComparison.OrdinalIgnoreCase))
-                e.State = CoreWebView2PermissionState.Allow;
-        };
-        core.ProcessFailed += (_, e) => Log.Error($"page process failed: {e.ProcessFailedKind} {e.Reason}");
-        ApplyColors();
-        core.Navigate($"https://{PageHost}/index.html");
+        _settings = new SettingsWindow(this, _bridge, section);
+        _settings.Closed += (_, _) => _settings = null;
+        _settings.Activate();
     }
-
-    private static void OpenLink(string uri)
-    {
-        if (uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase) || uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
-            AppApi.OpenShell(uri);
-    }
-
-    /// <summary>The page's confirm() and alert(): Windows' own boxes, the pictures hidden meanwhile.</summary>
-    private void OnScriptDialog(CoreWebView2 sender, CoreWebView2ScriptDialogOpeningEventArgs e)
-    {
-        var deferral = e.GetDeferral();
-        DispatcherQueue.TryEnqueue(() =>
-        {
-            var was = _dialogOpen;
-            SetDialogOpen(true);
-            try
-            {
-                if (e.Kind == CoreWebView2ScriptDialogKind.Confirm)
-                {
-                    if (MessageBoxW(Hwnd, e.Message, "Orkestro", 0x21 /* MB_OKCANCEL | MB_ICONQUESTION */) == 1) e.Accept();
-                }
-                else if (e.Kind == CoreWebView2ScriptDialogKind.Alert)
-                {
-                    MessageBoxW(Hwnd, e.Message, "Orkestro", 0x40 /* MB_ICONINFORMATION */);
-                }
-            }
-            finally
-            {
-                SetDialogOpen(was);
-                deferral.Complete();
-            }
-        });
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
-    private static extern int MessageBoxW(IntPtr hwnd, string text, string caption, uint type);
 
     // ---- title bar: Windows' buttons over the tab bar ----
 
@@ -223,66 +192,97 @@ public sealed partial class MainWindow : Window
         ApplyColors();
     }
 
-    /// <summary>A dialog of the page is open: the pictures hide and Windows' buttons darken with the rest.</summary>
+    /// <summary>A dialog of the page is open: the pictures give way to their snapshots, Windows' buttons darken.</summary>
     public void SetDialogOpen(bool open)
     {
-        _dialogOpen = open;
+        if (open == _pageDialog) return;
+        _pageDialog = open;
         ApplyColors();
-        _rdp.UpdateAll();
+        HideOrShowSessions(open);
     }
 
-    /// <summary>Settings were read or changed: light or dark, the colours of the title bar.</summary>
-    public void ApplySettings() => ApplyColors();
+    public void SystemDialog(bool open)
+    {
+        _systemDialogs = Math.Max(0, _systemDialogs + (open ? 1 : -1));
+        HideOrShowSessions(open);
+    }
 
-    private bool Dark => _vault.Settings.Theme switch
+    private void HideOrShowSessions(bool hide)
+    {
+        if (hide)
+        {
+            _rdp.SnapshotShown();
+            _hideTimer.Stop();
+            _hideTimer.Start();
+        }
+        else
+        {
+            _hideTimer.Stop();
+            _rdp.UpdateAll();
+        }
+    }
+
+    /// <summary>Settings were read or changed: light or dark, the colours of the title bars.</summary>
+    public void ApplySettings()
+    {
+        ApplyColors();
+        _settings?.ApplyColors();
+    }
+
+    /// <summary>Light or dark, as in Settings → Appearance (System: as Windows).</summary>
+    public bool Dark => _vault.Settings.Theme switch
     {
         "dark" => true,
         "light" => false,
         _ => AppApi.SystemDark(),
     };
 
+    public string ThemeSetting => _vault.Settings.Theme;
+
     private void ApplyColors()
     {
         try
         {
             var dark = Dark;
-            var bar = Parse(_tabBarColor ?? (dark ? "#1e1e1e" : "#e1e2e6"));
-            var light = Luminance(bar) < 0.179;
+            var t = AppWindow.TitleBar;
+            // Mica: the buttons show the window's background, as in Windows' own programs.
+            var bar = _tabBarColor is null && Mica ? Colors.Transparent : Parse(_tabBarColor ?? (dark ? "#1e1e1e" : "#e1e2e6"));
+            var light = bar.A == 0 ? dark : Luminance(bar) < 0.179;
             var symbol = light ? Colors.White : Colors.Black;
-            if (_dialogOpen)
+            if (_pageDialog)
             {
-                bar = Dim(bar);
+                // The page's dialog darkens everything under it, these buttons too.
+                bar = Dim(bar.A == 0 ? Parse(dark ? "#202020" : "#f0f0f0") : bar);
                 symbol = Dim(symbol);
             }
-            var t = AppWindow.TitleBar;
             t.ButtonBackgroundColor = bar;
             t.ButtonInactiveBackgroundColor = bar;
             t.ButtonForegroundColor = symbol;
-            t.ButtonInactiveForegroundColor = Color.FromArgb(255, (byte)((symbol.R + bar.R) / 2), (byte)((symbol.G + bar.G) / 2), (byte)((symbol.B + bar.B) / 2));
+            t.ButtonInactiveForegroundColor = Color.FromArgb(255, 0x80, 0x80, 0x80);
             t.ButtonHoverBackgroundColor = light ? Color.FromArgb(40, 255, 255, 255) : Color.FromArgb(24, 0, 0, 0);
             t.ButtonHoverForegroundColor = symbol;
             t.ButtonPressedBackgroundColor = light ? Color.FromArgb(70, 255, 255, 255) : Color.FromArgb(48, 0, 0, 0);
             t.ButtonPressedForegroundColor = symbol;
             t.PreferredTheme = dark ? TitleBarTheme.Dark : TitleBarTheme.Light;
+            Root.RequestedTheme = dark ? ElementTheme.Dark : ElementTheme.Light;
 
             var background = dark ? Color.FromArgb(255, 0x1e, 0x1e, 0x1e) : Colors.White;
-            Root.Background = new SolidColorBrush(background);
-            Web.DefaultBackgroundColor = background;
-            if (Web.CoreWebView2 is { } core)
-            {
-                core.Profile.PreferredColorScheme = _vault.Settings.Theme switch
-                {
-                    "dark" => CoreWebView2PreferredColorScheme.Dark,
-                    "light" => CoreWebView2PreferredColorScheme.Light,
-                    _ => CoreWebView2PreferredColorScheme.Auto,
-                };
-            }
+            Root.Background = Mica ? null : new SolidColorBrush(background);
+            Web.DefaultBackgroundColor = Mica ? Colors.Transparent : background;
+            if (Web.CoreWebView2 is { } core) core.Profile.PreferredColorScheme = ColorScheme(_vault.Settings.Theme);
         }
         catch (Exception e)
         {
             Log.Error("colours", e);
         }
     }
+
+    public static CoreWebView2PreferredColorScheme ColorScheme(string theme) => theme switch
+    {
+        "dark" => CoreWebView2PreferredColorScheme.Dark,
+        "light" => CoreWebView2PreferredColorScheme.Light,
+        _ => CoreWebView2PreferredColorScheme.Auto,
+    };
 
     private static Color Parse(string hex)
     {
@@ -291,7 +291,7 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>Black at 25 % over the colour: the page's dialog backdrop.</summary>
-    private static Color Dim(Color c) => Color.FromArgb(c.A, (byte)Math.Round(c.R * 0.75), (byte)Math.Round(c.G * 0.75), (byte)Math.Round(c.B * 0.75));
+    private static Color Dim(Color c) => Color.FromArgb(255, (byte)Math.Round(c.R * 0.75), (byte)Math.Round(c.G * 0.75), (byte)Math.Round(c.B * 0.75));
 
     private static double Luminance(Color c)
     {
@@ -335,16 +335,15 @@ public sealed partial class MainWindow : Window
     {
         var open = _ssh.Count + _rdp.Count;
         if (_closeConfirmed || open == 0) return false;
-        _bridge.Emit("app.closeRequest", new { count = open });
+        _bridge.EmitTo(this, "app.closeRequest", new { count = open });
         return true;
     }
 
     public void ConfirmClose(JsonObject texts)
     {
-        var was = _dialogOpen;
-        SetDialogOpen(true);
+        SystemDialog(true);
         var ok = Win32.Confirm(Hwnd, "Orkestro", (string?)texts["message"] ?? "", (string?)texts["detail"] ?? "", (string?)texts["ok"] ?? "OK", (string?)texts["cancel"] ?? "Cancel");
-        SetDialogOpen(was);
+        SystemDialog(false);
         if (!ok) return;
         _closeConfirmed = true;
         Close();
@@ -355,6 +354,7 @@ public sealed partial class MainWindow : Window
         WindowPlacement.Save(AppWindow);
         try
         {
+            _settings?.Close();
             _rdp.CloseAll();
             _ssh.CloseAll();
         }

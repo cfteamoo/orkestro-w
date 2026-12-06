@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { IS_NATIVE } from '../native/host'
+import { showNativeMenu } from '../native/menu'
 
 export interface MenuItem {
   label: string
@@ -28,7 +30,30 @@ interface Props {
 }
 
 /** macOS-style context menu: the highlighted item is solid accent with white text. */
-export function ContextMenu({ x, y, items, onClose, nested, alignRight, width }: Props & { nested?: boolean }) {
+export function ContextMenu(props: Props & { nested?: boolean }) {
+  // Orkestro for Windows: a real Windows menu, shown by Windows (nothing drawn by the page).
+  return IS_NATIVE && !props.nested ? <NativeContextMenu {...props} /> : <PageContextMenu {...props} />
+}
+
+function NativeContextMenu({ x, y, items, onClose, alignRight }: Props) {
+  useEffect(() => {
+    let done = false
+    void showNativeMenu(x, y, items, !!alignRight).then((chosen) => {
+      if (done) return
+      done = true
+      onClose()
+      chosen?.onClick?.()
+    })
+    return () => {
+      done = true
+    }
+    // The menu is shown once, where it was asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return null
+}
+
+function PageContextMenu({ x, y, items, onClose, nested, alignRight, width }: Props & { nested?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ x, y })
   const [hover, setHover] = useState<number | null>(null)

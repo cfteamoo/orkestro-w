@@ -185,7 +185,7 @@ export function Sidebar() {
       <div
         onMouseDown={startResize}
         onDoubleClick={() => useStore.getState().updateSettings({ sidebarWidth: 280 })}
-        className="no-drag absolute right-0 top-0 z-20 h-full w-[5px] translate-x-[2px]"
+        className="no-drag absolute right-0 top-0 z-20 h-full w-[6px]"
         style={{ cursor: 'col-resize' }}
         title={L.toolbar.resize}
       />

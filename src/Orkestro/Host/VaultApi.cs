@@ -106,11 +106,15 @@ public sealed class VaultApi
         {
             if (!Unlocked) return SaveError(new HostError("@vault.locked"));
             if (a.Count == 0 || a[0] is not JsonArray nodes) return SaveError(new HostError("no nodes"));
-            return await SaveAsync(() => Store.File.Root["nodes"] = nodes.DeepClone());
+            var from = _bridge.Current;
+            var result = await SaveAsync(() => Store.File.Root["nodes"] = nodes.DeepClone());
+            _bridge.EmitExcept(from, "vault.reloaded", null);
+            return result;
         });
         b.CallAsync("vault.saveSettings", async a =>
         {
             if (!Store.IsOpen) return SaveError(new HostError("@vault.notOpen"));
+            var from = _bridge.Current;
             var incoming = Bridge.Obj(a, 0);
             var result = await SaveAsync(() =>
             {
@@ -120,6 +124,8 @@ public sealed class VaultApi
                 Store.File.Root["settings"] = settings;
             });
             _window.ApplySettings();
+            // The other window (main / settings) takes the new settings too.
+            _bridge.EmitExcept(from, "vault.reloaded", null);
             return result;
         });
         b.Call("vault.encrypt", a => Store.Encrypt(Bridge.Str(a, 0)).ToJson());
@@ -134,7 +140,7 @@ public sealed class VaultApi
                 return null;
             }
         });
-        b.CallAsync("vault.copyPassword", async a =>
+        b.Call("vault.copyPassword", a =>
         {
             var node = FindNode(Bridge.Str(a, 0));
             if (node is null || node.IsFolder) return new { ok = false, error = "not a connection" };
@@ -148,7 +154,7 @@ public sealed class VaultApi
             {
                 return new { ok = false, error = "decrypt failed" };
             }
-            await AppApi.CopySecretAsync(pw, _window.DispatcherQueue);
+            AppApi.CopySecret(pw, _window.DispatcherQueue);
             return new { ok = true };
         });
         b.CallAsync("vault.enableMaster", async a =>

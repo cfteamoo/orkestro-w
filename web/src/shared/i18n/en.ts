@@ -787,6 +787,8 @@ export const en = {
 
   /** The Windows app (WinUI + this page): texts of its own. */
   native: {
+    toggleOn: 'On',
+    toggleOff: 'Off',
     filesNotYet: 'File connections (FTP/SFTP) are not in this version of Orkestro for Windows yet.',
     changedOnDisk: 'The connections file was changed by another program. Orkestro has read it again: make the change once more.',
     rdpNoClient: (m: string) => `Windows’ Remote Desktop client could not be started: ${m}`,

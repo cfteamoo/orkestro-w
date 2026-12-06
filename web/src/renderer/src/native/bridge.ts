@@ -4,11 +4,13 @@
 
 import type { OrkestroApi, VaultInfo, VaultState, FilesResult } from '@shared/ipc'
 import type { Settings, TreeNode } from '@shared/model'
-import { call, send, on, setLang, tr } from './host'
+import { call, send, on, setLang, tr, IS_SETTINGS_WINDOW } from './host'
 import { migrateNodes, migrateSettings } from './migrate'
 import { popupMenu, installShortcuts } from './menu'
 import { installWindow } from './window'
 import * as rdm from './rdm'
+import { installTooltips } from './tooltips'
+import './native.css'
 
 const none = () => () => {}
 
@@ -45,9 +47,14 @@ const api: OrkestroApi = {
   },
   vault: {
     open: async () => {
-      const info = await call<VaultInfo & { language?: string }>('vault.open')
-      setLang(info.language)
-      return info
+      try {
+        const info = await call<VaultInfo & { language?: string }>('vault.open')
+        setLang(info.language)
+        return info
+      } finally {
+        // The window is shown once the page has drawn itself (no empty window at start).
+        requestAnimationFrame(() => requestAnimationFrame(() => send('app.ready')))
+      }
     },
     unlock: (pw) => call('vault.unlock', pw),
     state: vaultState,
@@ -146,5 +153,12 @@ const api: OrkestroApi = {
 }
 
 window.orkestro = api
+document.documentElement.classList.add('native')
 installWindow()
-installShortcuts()
+// The settings window has no tabs or tree: the app's shortcuts belong to the main window.
+if (!IS_SETTINGS_WINDOW) installShortcuts()
+installTooltips()
+// Windows 11: the window's Mica background shows through the sidebar and the tab bar.
+void call<{ mica: boolean }>('app.window')
+  .then((w) => document.documentElement.classList.toggle('mica', !!w.mica))
+  .catch(() => undefined)

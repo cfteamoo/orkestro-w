@@ -16,6 +16,7 @@ import type { FilesProto } from '@shared/files'
 import type { VpnService, VpnStep } from '@shared/vpn'
 import { removeNode, moveNode, nextOrder, newId, descendantIds, expandTo } from '@shared/tree'
 import { strings } from '@shared/i18n'
+import { IS_NATIVE, IS_SETTINGS_WINDOW, send } from './native/host'
 
 export type SessionStatus = 'connecting' | 'ready' | 'closed' | 'error'
 
@@ -69,6 +70,8 @@ interface State {
   /** Newly created connection: removed if the dialog is cancelled. */
   draftId: string | null
   settingsOpen: boolean
+  /** Counts requests to show settings (the settings window shows the asked section again). */
+  settingsAsked: number
   aboutOpen: boolean
   sidebarVisible: boolean
   /** Window in full screen: no traffic lights to leave room for. */
@@ -277,6 +280,7 @@ export const useStore = create<State>((set, get) => ({
   editingId: null,
   draftId: null,
   settingsOpen: false,
+  settingsAsked: 0,
   aboutOpen: false,
   sidebarVisible: true,
   fullScreen: false,
@@ -676,7 +680,11 @@ export const useStore = create<State>((set, get) => ({
   setQuery: (query) => set({ query }),
   setRenaming: (renamingId) => set({ renamingId }),
   openEditor: (editingId) => set({ editingId }),
-  setSettingsOpen: (settingsOpen, section) => set({ settingsOpen, settingsSection: section ?? null }),
+  setSettingsOpen: (settingsOpen, section) => {
+    // Orkestro for Windows: settings are a window of their own (index.html#settings).
+    if (IS_NATIVE && !IS_SETTINGS_WINDOW && settingsOpen) return send('app.openSettings', section ?? null)
+    set((s) => ({ settingsOpen, settingsSection: section ?? null, settingsAsked: s.settingsAsked + 1 }))
+  },
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
   toggleSidebar: () => set((s) => ({ sidebarVisible: !s.sidebarVisible })),
   toggleHome: () => get().updateSettings({ showHome: !get().settings.showHome }),

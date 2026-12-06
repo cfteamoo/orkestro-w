@@ -9,11 +9,13 @@ internal static partial class Win32
     // ---- the ☰ menu: a real Windows menu, items from the page ----
 
     private const uint MF_STRING = 0x0000;
+    private const uint MF_GRAYED = 0x0001;
     private const uint MF_POPUP = 0x0010;
     private const uint MF_SEPARATOR = 0x0800;
     private const uint TPM_RETURNCMD = 0x0100;
     private const uint TPM_NONOTIFY = 0x0080;
     private const uint TPM_LEFTALIGN = 0x0000;
+    private const uint TPM_RIGHTALIGN = 0x0008;
     private const uint TPM_TOPALIGN = 0x0000;
 
     [LibraryImport("user32.dll")]
@@ -34,8 +36,11 @@ internal static partial class Win32
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetForegroundWindow(IntPtr hwnd);
 
-    /// <summary>Show a menu at a point of the window (client pixels); the chosen item's id, or null.</summary>
-    public static string? PopupMenu(IntPtr hwnd, int x, int y, JsonArray items)
+    /// <summary>
+    /// Show a menu at a point of the window (client pixels); the chosen item's id, or null.
+    /// alignRight: the point is the menu's right edge.
+    /// </summary>
+    public static string? PopupMenu(IntPtr hwnd, int x, int y, JsonArray items, bool alignRight = false)
     {
         var ids = new List<string>();
         var menu = Build(items, ids);
@@ -44,7 +49,8 @@ internal static partial class Win32
             var p = new POINT { X = x, Y = y };
             ClientToScreen(hwnd, ref p);
             SetForegroundWindow(hwnd);
-            var chosen = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | TPM_LEFTALIGN | TPM_TOPALIGN, p.X, p.Y, hwnd, IntPtr.Zero);
+            var align = alignRight ? TPM_RIGHTALIGN : TPM_LEFTALIGN;
+            var chosen = TrackPopupMenuEx(menu, TPM_RETURNCMD | TPM_NONOTIFY | align | TPM_TOPALIGN, p.X, p.Y, hwnd, IntPtr.Zero);
             return chosen > 0 && chosen <= ids.Count ? ids[chosen - 1] : null;
         }
         finally
@@ -64,17 +70,18 @@ internal static partial class Win32
                 AppendMenu(menu, MF_SEPARATOR, 0, null);
                 continue;
             }
-            var label = (string?)item["label"] ?? "";
+            var label = ((string?)item["label"] ?? "").Replace("&", "&&");
             var accel = (string?)item["accel"];
             var text = accel is null ? label : label + "\t" + accel;
+            var grayed = item["disabled"]?.GetValue<bool>() == true ? MF_GRAYED : 0;
             if (item["items"] is JsonArray sub)
             {
-                AppendMenu(menu, MF_POPUP | MF_STRING, (nuint)Build(sub, ids), label);
+                AppendMenu(menu, MF_POPUP | MF_STRING | grayed, (nuint)Build(sub, ids), label);
             }
             else if ((string?)item["id"] is { } id)
             {
                 ids.Add(id);
-                AppendMenu(menu, MF_STRING, (nuint)ids.Count, text);
+                AppendMenu(menu, MF_STRING | grayed, (nuint)ids.Count, text);
             }
         }
         return menu;
@@ -136,6 +143,69 @@ internal static partial class Win32
         }
         // The window owns the region from now on.
         if (SetWindowRgn(hwnd, region, true) == 0) DeleteObject(region);
+    }
+
+    // ---- hiding a window until its page has drawn itself ----
+
+    private const int DWMWA_CLOAK = 13;
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+    /// <summary>
+    /// A cloaked window exists and works (WinUI loads its content, WebView2 draws) but isn't seen;
+    /// uncloaked, it appears drawn.
+    /// </summary>
+    public static void Cloak(IntPtr hwnd, bool cloak)
+    {
+        var v = cloak ? 1 : 0;
+        DwmSetWindowAttribute(hwnd, DWMWA_CLOAK, ref v, sizeof(int));
+    }
+
+    // ---- owned windows ----
+
+    private const int GWLP_HWNDPARENT = -8;
+
+    [LibraryImport("user32.dll", EntryPoint = "SetWindowLongPtrW")]
+    private static partial IntPtr SetWindowLongPtr(IntPtr hwnd, int index, IntPtr value);
+
+    /// <summary>The window stays above its owner and goes away with it.</summary>
+    public static void SetOwner(IntPtr hwnd, IntPtr owner) => SetWindowLongPtr(hwnd, GWLP_HWNDPARENT, owner);
+
+    // ---- a picture of what a window shows ----
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RECT
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static partial bool GetWindowRect(IntPtr hwnd, out RECT rect);
+
+    /// <summary>What is on the screen where the window is, as a JPEG data URL; null if it can't be taken.</summary>
+    public static string? Snapshot(IntPtr hwnd)
+    {
+        try
+        {
+            if (!GetWindowRect(hwnd, out var r)) return null;
+            int w = r.Right - r.Left, h = r.Bottom - r.Top;
+            if (w < 2 || h < 2) return null;
+            using var bmp = new System.Drawing.Bitmap(w, h);
+            using (var g = System.Drawing.Graphics.FromImage(bmp))
+                g.CopyFromScreen(r.Left, r.Top, 0, 0, new System.Drawing.Size(w, h));
+            var jpeg = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().First(c => c.MimeType == "image/jpeg");
+            using var quality = new System.Drawing.Imaging.EncoderParameters(1);
+            quality.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
+            using var ms = new MemoryStream();
+            bmp.Save(ms, jpeg, quality);
+            return "data:image/jpeg;base64," + Convert.ToBase64String(ms.GetBuffer(), 0, (int)ms.Length);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     // ---- coordinates ----

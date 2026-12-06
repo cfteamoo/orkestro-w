@@ -3,7 +3,7 @@
 // where that place is, so the client's window sits exactly over it. Connecting, errors and
 // "session ended" are shown here, under the hidden client window.
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SessionOverlay } from './SessionOverlay'
 import type { Tab } from '../store'
 import { takeCreds, useStore } from '../store'
@@ -31,6 +31,19 @@ export function sendCtrlAltDel(sessionId: string): void {
 export function RdpView({ tab, active }: { tab: Tab; active: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const shown = active && tab.status === 'ready'
+  // The last picture of the session (taken by the app when its window hides for a dialog or another
+  // tab): shown in its place, so there is never an empty area while the window comes and goes.
+  const [snapshot, setSnapshot] = useState<string | null>(null)
+  useEffect(
+    () =>
+      on<{ sessionId: string; url: string }>('rdp.snapshot', (e) => {
+        if (e.sessionId === tab.id) setSnapshot(e.url)
+      }),
+    [tab.id]
+  )
+  useEffect(() => {
+    if (tab.status !== 'ready') setSnapshot(null)
+  }, [tab.status])
 
   // Open the session (again after Reconnect: tab.seq changes).
   useEffect(() => {
@@ -103,6 +116,9 @@ export function RdpView({ tab, active }: { tab: Tab; active: boolean }) {
 
   return (
     <div ref={wrapRef} className="relative h-full w-full overflow-hidden" style={{ background: 'var(--content)' }}>
+      {snapshot && tab.status === 'ready' && (
+        <img src={snapshot} alt="" draggable={false} className="pointer-events-none absolute inset-0 h-full w-full" />
+      )}
       <SessionOverlay tab={tab} />
     </div>
   )

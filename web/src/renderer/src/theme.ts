@@ -1,3 +1,4 @@
+import { DEFAULT_SETTINGS } from '@shared/model'
 import { useEffect, useState } from 'react'
 import { useStore } from './store'
 import { paletteColor } from './colors'
@@ -105,11 +106,14 @@ export function tabBarVars(look: TabBarLook): React.CSSProperties {
 /** Puts the sidebar's colour on <html> and tells Windows the tab bar's, for its own buttons. */
 export function useChromeEffect(): void {
   const c = useChromeColors()
+  const sidebarDefault = useStore((s) => s.settings.sidebarColor === DEFAULT_SETTINGS.sidebarColor)
   useEffect(() => {
     const root = document.documentElement
     if (c.sidebar) root.style.setProperty('--sidebar', c.sidebar)
     else root.style.removeProperty('--sidebar')
-  }, [c.sidebar])
+    // Orkestro for Windows with Mica: the standard sidebar shows the window's background.
+    root.classList.toggle('sidebar-default', sidebarDefault)
+  }, [c.sidebar, sidebarDefault])
   useEffect(() => {
     if (IS_WIN) window.orkestro.app.tabBarColor(c.tabBar.bg)
   }, [c.tabBar.bg])

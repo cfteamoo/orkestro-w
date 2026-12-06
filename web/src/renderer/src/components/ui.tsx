@@ -8,6 +8,10 @@ import { ResetIcon } from '../icons'
 import { useT } from '../i18n'
 import { mod, IS_WIN } from '../platform'
 import { MODAL_DIM, WIN_BUTTONS_HEIGHT } from '@shared/winTitleBar'
+import { IS_NATIVE } from '../native/host'
+
+/** Orkestro for Windows: a card's rows are cards of their own, as in Windows 11's Settings. */
+const InCard = createContext(false)
 
 // Windows draws its own minimize / maximize / close over the window, out of reach of the dialog
 // backdrop: the main process darkens them while at least one dialog is open.
@@ -86,12 +90,18 @@ export function Card({ title, hint, children }: { title?: string; hint?: string;
           {hint}
         </p>
       )}
-      <div
-        className="overflow-hidden rounded-[9px]"
-        style={{ background: 'var(--card)', border: '0.5px solid var(--card-border)' }}
-      >
-        {children}
-      </div>
+      {IS_NATIVE ? (
+        <InCard.Provider value>
+          <div className="flex flex-col gap-[3px]">{children}</div>
+        </InCard.Provider>
+      ) : (
+        <div
+          className="overflow-hidden rounded-[9px]"
+          style={{ background: 'var(--card)', border: '0.5px solid var(--card-border)' }}
+        >
+          {children}
+        </div>
+      )}
     </section>
   )
 }
@@ -127,10 +137,14 @@ export function Row({
   children: React.ReactNode
 }) {
   const layout = useContext(RowLayoutContext)
+  const card = useContext(InCard)
   return (
     // The hint is a line of its own under the label and the control, across the whole card, so
     // it is never cut.
-    <div className="px-3 py-[6px] [&+&]:border-t" style={{ borderColor: 'var(--separator)' }}>
+    <div
+      className={card ? 'rounded-[4px] px-3 py-[8px]' : 'px-3 py-[6px] [&+&]:border-t'}
+      style={card ? { background: 'var(--card)', border: '1px solid var(--card-border)' } : { borderColor: 'var(--separator)' }}
+    >
       <div className="flex min-h-[26px] items-center gap-4">
         <div className="min-w-0 flex-1">{label}</div>
         <div
@@ -221,6 +235,7 @@ export function SliderRow({
 }
 
 export function Toggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  if (IS_NATIVE) return <WinToggle value={value} onChange={onChange} disabled={disabled} />
   return (
     <button
       role="switch"
@@ -234,6 +249,34 @@ export function Toggle({ value, onChange, disabled }: { value: boolean; onChange
         className="absolute top-[2px] h-[18px] w-[18px] rounded-full bg-white shadow transition-[left]"
         style={{ left: value ? 18 : 2 }}
       />
+    </button>
+  )
+}
+
+/** Windows 11's toggle switch: On / Off at its left, a small round knob, an outline when off. */
+function WinToggle({ value, onChange, disabled }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+  const L = useT()
+  return (
+    <button
+      role="switch"
+      aria-checked={value}
+      disabled={disabled}
+      onClick={() => onChange(!value)}
+      className="group flex shrink-0 items-center gap-[10px]"
+      style={{ opacity: disabled ? 0.4 : 1 }}
+    >
+      <span className="text-[12px]" style={{ color: 'var(--text-2)' }}>
+        {value ? L.native.toggleOn : L.native.toggleOff}
+      </span>
+      <span
+        className="relative h-[20px] w-[40px] rounded-full transition-colors"
+        style={{ background: value ? 'var(--accent)' : 'transparent', boxShadow: value ? undefined : 'inset 0 0 0 1px var(--text-2)' }}
+      >
+        <span
+          className="absolute top-1/2 h-[12px] w-[12px] -translate-y-1/2 rounded-full transition-all group-enabled:group-hover:h-[14px] group-enabled:group-hover:w-[14px]"
+          style={{ left: value ? 'calc(100% - 16px)' : 4, background: value ? '#ffffff' : 'var(--text-2)' }}
+        />
+      </span>
     </button>
   )
 }

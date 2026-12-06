@@ -796,6 +796,8 @@ export const ru: Strings = {
 
   /** Приложение для Windows (WinUI + эта страница): его собственные тексты. */
   native: {
+    toggleOn: 'Вкл.',
+    toggleOff: 'Откл.',
     filesNotYet: 'Файловых подключений (FTP/SFTP) в этой версии Orkestro для Windows пока нет.',
     changedOnDisk: 'Файл подключений изменила другая программа. Orkestro прочитал его заново: повторите изменение.',
     rdpNoClient: (m: string) => `Не удалось запустить клиент удалённого рабочего стола Windows: ${m}`,

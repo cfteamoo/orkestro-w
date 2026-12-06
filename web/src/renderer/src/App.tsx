@@ -18,6 +18,7 @@ import type { ConnectionNode, FolderNode } from '@shared/model'
 import { tr, useT } from './i18n'
 import { useAltOpensMenu } from './components/WinMenuButton'
 import { IS_WIN } from './platform'
+import { IS_SETTINGS_WINDOW, on, send } from './native/host'
 
 export function App() {
   useThemeEffect()
@@ -28,10 +29,14 @@ export function App() {
   const sidebarVisible = useStore((s) => s.sidebarVisible)
   const editing = useStore((s) => s.nodes.find((n) => n.id === s.editingId))
   const settingsOpen = useStore((s) => s.settingsOpen)
+  const settingsAsked = useStore((s) => s.settingsAsked)
   const aboutOpen = useStore((s) => s.aboutOpen)
   const importFlow = useStore((s) => s.importFlow)
   const exportFlow = useStore((s) => s.exportFlow)
   const L = useT()
+  useEffect(() => {
+    if (IS_SETTINGS_WINDOW) send('app.setTitle', L.menu.settings.replace(/[….]+$/, ''))
+  }, [L])
 
   useEffect(() => {
     const st = useStore.getState()
@@ -57,6 +62,11 @@ export function App() {
     const offFilesStatus = window.orkestro.files.onStatus((e) => useStore.getState().setTabStatus(e))
     const offFilesJob = window.orkestro.files.onTransfer((e) => useStore.getState().setFileJob(e))
     // Windows app: another program changed the connections file and it was read again.
+    // Orkestro for Windows, the settings window: the section asked for, the window's title.
+    const offSection = IS_SETTINGS_WINDOW
+      ? on<string | null>('settings.section', (section) => useStore.getState().setSettingsOpen(true, section ?? undefined))
+      : () => {}
+    if (IS_SETTINGS_WINDOW) useStore.getState().setSettingsOpen(true, location.hash.split(':')[1] || undefined)
     const offReloaded = window.orkestro.vault.onReloaded(() => {
       if (useStore.getState().phase !== 'ready') return
       void window.orkestro.vault.state().then((st) => useStore.setState({ nodes: st.nodes, settings: st.settings }))
@@ -117,6 +127,7 @@ export function App() {
       offFilesStatus()
       offFilesJob()
       offReloaded()
+      offSection()
     }
   }, [])
 
@@ -124,7 +135,7 @@ export function App() {
   const checkUpdates = useStore((s) => s.settings.checkUpdates)
   const [updateNote, setUpdateNote] = useState<{ latest: string; url: string } | null>(null)
   useEffect(() => {
-    if (phase !== 'ready' || !checkUpdates) return
+    if (phase !== 'ready' || !checkUpdates || IS_SETTINGS_WINDOW) return
     void window.orkestro.updates.check().then((info) => {
       useStore.setState({ updateInfo: info })
       if (info.newer && info.latest && info.url) setUpdateNote({ latest: info.latest, url: info.download ?? info.url })
@@ -157,16 +168,25 @@ export function App() {
 
   return (
     <div className="flex h-full">
-      {sidebarVisible && <Sidebar />}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Windows: the top row is the tab bar, with Windows' own buttons over its right end; the
-            update note goes under it (Main), so its buttons are never under Windows' buttons. */}
-        {!IS_WIN && updateBanner}
-        <Main below={IS_WIN ? updateBanner : null} />
-      </div>
+      {IS_SETTINGS_WINDOW ? (
+        // Orkestro for Windows: the settings window shows only the settings.
+        <div className="min-w-0 flex-1">
+          <SettingsDialog key={settingsAsked} windowed />
+        </div>
+      ) : (
+        <>
+          {sidebarVisible && <Sidebar />}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {/* Windows: the top row is the tab bar, with Windows' own buttons over its right end; the
+                update note goes under it (Main), so its buttons are never under Windows' buttons. */}
+            {!IS_WIN && updateBanner}
+            <Main below={IS_WIN ? updateBanner : null} />
+          </div>
+        </>
+      )}
       {editing && editing.kind !== 'folder' && <ConnectionDialog key={editing.id} node={editing as ConnectionNode} />}
       {editing && editing.kind === 'folder' && <FolderDialog key={editing.id} node={editing as FolderNode} />}
-      {settingsOpen && <SettingsDialog />}
+      {settingsOpen && !IS_SETTINGS_WINDOW && <SettingsDialog />}
       {aboutOpen && <AboutDialog />}
       <NoticeDialog />
       <ConnectPrompt />

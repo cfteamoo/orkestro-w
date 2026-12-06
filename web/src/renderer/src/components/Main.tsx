@@ -168,7 +168,7 @@ export function Main({ below = null }: { below?: React.ReactNode } = {}) {
   }
 
   return (
-    <main className="flex h-full min-w-0 flex-1 flex-col" style={{ background: 'var(--content)' }}>
+    <main className="flex h-full min-w-0 flex-1 flex-col" style={{ background: 'var(--main-bg, var(--content))' }}>
       <div
         ref={bar}
         className="drag flex h-[38px] shrink-0 items-stretch"
@@ -363,7 +363,7 @@ export function Main({ below = null }: { below?: React.ReactNode } = {}) {
           onClose={() => setVpnMenu(null)}
         />
       )}
-      <div className="relative min-h-0 flex-1">
+      <div className="native-content relative min-h-0 flex-1 overflow-hidden">
         {showHome ? (
           <div className="absolute inset-0" style={{ display: activeTab === 'home' ? 'block' : 'none', background: 'var(--pane)' }}>
             <HomeView />

@@ -3,6 +3,7 @@
 // and texts come from here, so every string stays in the interface's dictionary.
 
 import type { MenuCommand } from '@shared/ipc'
+import type { MenuEntry, MenuItem } from '../components/ContextMenu'
 import { call, currentStrings, emit, send } from './host'
 
 /** One item of a Windows menu: a command, a submenu or a separator. */
@@ -13,6 +14,7 @@ export interface NativeMenuItem {
   accel?: string
   items?: NativeMenuItem[]
   separator?: true
+  disabled?: boolean
 }
 
 const SEP: NativeMenuItem = { separator: true }
@@ -116,6 +118,31 @@ export async function popupMenu(x: number, y: number): Promise<void> {
     () => null
   )
   if (chosen) await runMenuItem(chosen)
+}
+
+/**
+ * A context menu of the page (tree, tabs, toolbar…) as a real Windows menu at this point (CSS
+ * pixels); the chosen item, or null. alignRight: the point is the menu's right edge.
+ */
+export async function showNativeMenu(x: number, y: number, entries: MenuEntry[], alignRight: boolean): Promise<MenuItem | null> {
+  const byId = new Map<string, MenuItem>()
+  const convert = (list: MenuEntry[]): NativeMenuItem[] =>
+    list.map((e) => {
+      if (e === 'separator') return SEP
+      if (e.submenu) return { label: e.label, items: convert(e.submenu), disabled: e.disabled }
+      const id = `item:${byId.size}`
+      byId.set(id, e)
+      return { id, label: e.label, accel: e.shortcut, disabled: e.disabled }
+    })
+  const items = convert(entries)
+  const d = window.devicePixelRatio || 1
+  const chosen = await call<string | null>('app.popupMenu', {
+    x: Math.round(x * d),
+    y: Math.round(y * d),
+    alignRight,
+    items
+  }).catch(() => null)
+  return chosen ? (byId.get(chosen) ?? null) : null
 }
 
 /** The app's shortcuts (Ctrl+Shift+… like Windows Terminal, so Ctrl+W, Ctrl+F… stay with a terminal). */

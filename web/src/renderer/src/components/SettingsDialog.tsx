@@ -40,6 +40,7 @@ import { Modal, Card, Row, Toggle, Select, SliderRow } from './ui'
 import { ICON_PALETTE, PlusIcon, ChevronUpIcon, ChevronDownIcon, GearIcon, PaletteIcon, RdpIcon, SshIcon, FtpIcon, GlobeIcon, BellIcon, LockIcon } from '../icons'
 import { CUSTOM_COLOR } from '../colors'
 import { IS_WIN } from '../platform'
+import { IS_NATIVE, send } from '../native/host'
 import { TOOLBAR_ICON } from './Sidebar'
 import { ContextMenu } from './ContextMenu'
 import { SIDEBAR_COLORS, TAB_BAR_COLORS, STANDARD_TAB_BAR } from '@shared/theme'
@@ -62,23 +63,33 @@ const SECTION_ICON: Record<Section, (p: { size?: number; color?: string }) => Re
   security: LockIcon
 }
 
-export function SettingsDialog() {
+export function SettingsDialog({ windowed }: { windowed?: boolean } = {}) {
   const L = useT()
   const [section, setSection] = useState<Section>(() => {
     const want = useStore.getState().settingsSection
     const id = want ? (MOVED[want] ?? want) : null
     return id && SECTIONS.includes(id as Section) ? (id as Section) : 'general'
   })
-  const close = () => useStore.getState().setSettingsOpen(false)
+  const close = () => (windowed ? send('app.closeWindow') : useStore.getState().setSettingsOpen(false))
+  // Orkestro for Windows: no Notifications section (they were about Classic's own RDP file copying).
+  const sections = IS_NATIVE ? SECTIONS.filter((id) => id !== 'notifications') : SECTIONS
+  useEffect(() => {
+    if (!windowed) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !document.querySelector('[data-modal]') && close()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [windowed])
 
   // The size of Orkestro X's settings window, which the owner finds easier to read.
+  const Frame = windowed ? WindowFrame : Modal
   return (
-    <Modal width={620} height={650} onClose={close} onEnter={close}>
+    <Frame width={620} height={650} onClose={close} onEnter={close}>
       <nav
         className="flex shrink-0 justify-center gap-[1px] px-2 pb-[7px] pt-[9px]"
         style={{ background: 'var(--sidebar)', borderBottom: '1px solid var(--separator)' }}
       >
-        {SECTIONS.map((id) => {
+        {sections.map((id) => {
           const on = section === id
           const Icon = SECTION_ICON[id]
           return (
@@ -120,12 +131,23 @@ export function SettingsDialog() {
         {section === 'notifications' && <NotificationSettings />}
         {section === 'security' && <Security />}
       </div>
-      <div className="flex justify-end px-5 py-3" style={{ borderTop: '1px solid var(--separator)' }}>
-        <button className="mac-button primary" onClick={close}>
-          {L.common.done}
-        </button>
-      </div>
-    </Modal>
+      {!windowed && (
+        <div className="flex justify-end px-5 py-3" style={{ borderTop: '1px solid var(--separator)' }}>
+          <button className="mac-button primary" onClick={close}>
+            {L.common.done}
+          </button>
+        </div>
+      )}
+    </Frame>
+  )
+}
+
+/** The settings window of Orkestro for Windows: the whole page, no dialog around it. */
+function WindowFrame({ children }: { width: number; height?: number; onClose: () => void; onEnter?: () => void; children: React.ReactNode }) {
+  return (
+    <div className="flex h-full flex-col" style={{ background: 'var(--content)' }}>
+      {children}
+    </div>
   )
 }
 

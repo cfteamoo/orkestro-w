@@ -11,10 +11,15 @@ namespace Orkestro.Host;
 public sealed class AppApi
 {
     private readonly MainWindow _window;
+    private readonly Bridge _bridge;
+
+    /// <summary>The window of the page whose message is being handled.</summary>
+    private IHostWindow Win => _bridge.Current?.Window ?? _window;
 
     public AppApi(MainWindow window, Bridge bridge)
     {
         _window = window;
+        _bridge = bridge;
         var b = bridge;
         b.Call("app.info", _ => new { version = AppPaths.Version, name = "Orkestro", repoUrl = AppPaths.RepositoryUrl });
         b.Call("app.accent", _ => AccentColor());
@@ -48,25 +53,31 @@ public sealed class AppApi
                 return "";
             }
         });
-        b.Call("app.pickApp", _ => OpenFileDialog(_window.Hwnd, "", "Programs", new[] { "exe" }));
+        b.Call("app.pickApp", _ => OpenFileDialog(Win.Hwnd, "", "Programs", new[] { "exe" }));
         b.Call("app.pickFolder", _ =>
         {
             using var d = new System.Windows.Forms.FolderBrowserDialog { UseDescriptionForTitle = true };
-            return d.ShowDialog(new Owner(_window.Hwnd)) == System.Windows.Forms.DialogResult.OK ? d.SelectedPath : null;
+            return d.ShowDialog(new Owner(Win.Hwnd)) == System.Windows.Forms.DialogResult.OK ? d.SelectedPath : null;
         });
         b.Call("app.popupMenu", a =>
         {
             var o = Bridge.Obj(a, 0);
             var items = o["items"] as JsonArray ?? new JsonArray();
-            return Win32.PopupMenu(_window.Hwnd, (int)((double?)o["x"] ?? 0), (int)((double?)o["y"] ?? 0), items);
+            // A Windows menu is a window of its own: it shows over the Remote Desktop pictures too.
+            return Win32.PopupMenu(Win.Hwnd, (int)((double?)o["x"] ?? 0), (int)((double?)o["y"] ?? 0), items, o["alignRight"]?.GetValue<bool>() == true);
         });
-        b.Call("app.caption", _ => new { width = _window.CaptionWidth });
-        b.Send("app.dialog", a => _window.SetDialogOpen(Bridge.Bool(a, 0)));
-        b.Send("app.tabBarColor", a => _window.SetTabBarColor(Bridge.StrOrNull(a, 0)));
-        b.Send("app.regions", a => _window.SetRegions(Bridge.Obj(a, 0)));
-        b.Send("app.dragWindow", _ => Win32.BeginDrag(_window.Hwnd));
-        b.Send("app.toggleMaximize", _ => _window.ToggleMaximize());
-        b.Send("app.fullScreen", _ => _window.ToggleFullScreen());
+        b.Call("app.caption", _ => new { width = Win.CaptionWidth });
+        b.Call("app.window", _ => new { mica = Win.Mica, main = Win.IsMain });
+        b.Send("app.ready", _ => Win.PageReady());
+        b.Send("app.setTitle", a => Win.SetTitleText(Bridge.Str(a, 0)));
+        b.Send("app.openSettings", a => _window.OpenSettings(Bridge.StrOrNull(a, 0)));
+        b.Send("app.closeWindow", _ => Win.RequestClose());
+        b.Send("app.dialog", a => Win.SetDialogOpen(Bridge.Bool(a, 0)));
+        b.Send("app.tabBarColor", a => Win.SetTabBarColor(Bridge.StrOrNull(a, 0)));
+        b.Send("app.regions", a => Win.SetRegions(Bridge.Obj(a, 0)));
+        b.Send("app.dragWindow", _ => Win32.BeginDrag(Win.Hwnd));
+        b.Send("app.toggleMaximize", _ => Win.ToggleMaximize());
+        b.Send("app.fullScreen", _ => Win.ToggleFullScreen());
         b.Send("app.github", _ => OpenShell(AppPaths.RepositoryUrl));
         b.Send("app.showLog", _ => OpenFolder(Path.GetDirectoryName(Log.FilePath) ?? AppPaths.OwnLocalData));
         b.Send("app.quit", _ => _window.RequestClose());
@@ -77,7 +88,7 @@ public sealed class AppApi
         {
             var o = Bridge.Obj(a, 0);
             var exts = (o["extensions"] as JsonArray)?.Select(x => (string?)x ?? "").Where(x => x.Length > 0).ToArray() ?? [];
-            var path = OpenFileDialog(_window.Hwnd, (string?)o["title"] ?? "", (string?)o["filterName"] ?? "", exts);
+            var path = OpenFileDialog(Win.Hwnd, (string?)o["title"] ?? "", (string?)o["filterName"] ?? "", exts);
             if (path is null) return new { canceled = true };
             try
             {
@@ -91,7 +102,7 @@ public sealed class AppApi
         b.CallAsync("file.save", async a =>
         {
             var o = Bridge.Obj(a, 0);
-            var path = SaveFileDialog(_window.Hwnd, (string?)o["title"] ?? "", (string?)o["defaultName"] ?? "", (string?)o["filterName"] ?? "", (string?)o["extension"] ?? "");
+            var path = SaveFileDialog(Win.Hwnd, (string?)o["title"] ?? "", (string?)o["defaultName"] ?? "", (string?)o["filterName"] ?? "", (string?)o["extension"] ?? "");
             if (path is null) return new { canceled = true };
             try
             {
@@ -145,18 +156,30 @@ public sealed class AppApi
         var data = new DataPackage();
         data.SetText(text);
         Clipboard.SetContent(data);
-        Clipboard.Flush();
+        try
+        {
+            Clipboard.Flush(); // stays after the app quits
+        }
+        catch (Exception)
+        {
+            // another program holds the clipboard for a moment: the text is there anyway
+        }
     }
 
     /// <summary>
     /// A password on the clipboard: kept out of Windows' clipboard history and other devices, and
-    /// cleared after a minute if it is still there.
+    /// cleared after a minute if it is still there (the page is answered at once).
     /// </summary>
-    public static async Task CopySecretAsync(string secret, DispatcherQueue queue)
+    public static void CopySecret(string secret, DispatcherQueue queue)
     {
         var data = new DataPackage();
         data.SetText(secret);
         Clipboard.SetContentWithOptions(data, new ClipboardContentOptions { IsAllowedInHistory = false, IsRoamable = false });
+        _ = ClearLaterAsync(secret, queue);
+    }
+
+    private static async Task ClearLaterAsync(string secret, DispatcherQueue queue)
+    {
         await Task.Delay(TimeSpan.FromMinutes(1));
         queue.TryEnqueue(async () =>
         {

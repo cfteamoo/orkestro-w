@@ -10,11 +10,48 @@ namespace Orkestro.Host;
 /// <summary>An error for the page: a text, or "@section.key" from the page's dictionary.</summary>
 public sealed class HostError(string message) : Exception(message);
 
+/// <summary>A window showing a page (the main window, the settings window).</summary>
+public interface IHostWindow
+{
+    IntPtr Hwnd { get; }
+
+    bool IsMain { get; }
+
+    /// <summary>Windows' Mica background is behind the page.</summary>
+    bool Mica { get; }
+
+    /// <summary>Room for Windows' buttons at the right of the page's top row, in its pixels.</summary>
+    double CaptionWidth { get; }
+
+    void PageReady();
+
+    void SetRegions(JsonObject regions);
+
+    /// <summary>A dialog of the page is open (or closed).</summary>
+    void SetDialogOpen(bool open);
+
+    /// <summary>A box of Windows over the window opens (or closes); they can be nested.</summary>
+    void SystemDialog(bool open);
+
+    void SetTabBarColor(string? color);
+
+    void SetTitleText(string title);
+
+    void ToggleMaximize();
+
+    void ToggleFullScreen();
+
+    void RequestClose();
+}
+
+/// <summary>A page in a window.</summary>
+public sealed record Page(CoreWebView2 Web, IHostWindow Window);
+
 /// <summary>
-/// The channel to the page (web\src\renderer\src\native\host.ts). The page calls the app
+/// The channel to the pages (web\src\renderer\src\native\host.ts). A page calls the app
 /// ({ t: 'call', id, ch, args } → { t: 'reply', id, ok, value | error }), tells it things
-/// ({ t: 'send', ch, args }) and listens to its events ({ t: 'event', ev, payload }).
-/// Everything here runs on the window's thread.
+/// ({ t: 'send', ch, args }) and listens to its events ({ t: 'event', ev, payload }). Events go to
+/// every page (main window, settings window). Everything here runs on the windows' thread.
 /// </summary>
 public sealed class Bridge
 {
@@ -27,13 +64,20 @@ public sealed class Bridge
     private readonly Dictionary<string, Func<JsonArray, Task<object?>>> _calls = new();
     private readonly Dictionary<string, Action<JsonArray>> _sends = new();
     private readonly DispatcherQueue _queue;
-    private CoreWebView2? _web;
+    private readonly List<Page> _pages = [];
 
     public Bridge(DispatcherQueue queue) => _queue = queue;
 
-    public void Attach(CoreWebView2 web)
+    /// <summary>
+    /// The page whose message is being handled. Read it at the start of a handler: after an await
+    /// another page may be handled.
+    /// </summary>
+    public Page? Current { get; private set; }
+
+    public void Attach(CoreWebView2 web, IHostWindow window)
     {
-        _web = web;
+        var page = new Page(web, window);
+        _pages.Add(page);
         web.WebMessageReceived += (sender, e) =>
         {
             string json;
@@ -45,9 +89,11 @@ public sealed class Bridge
             {
                 return;
             }
-            _ = HandleAsync(json);
+            _ = HandleAsync(page, json);
         };
     }
+
+    public void Detach(IHostWindow window) => _pages.RemoveAll(p => p.Window == window);
 
     /// <summary>A call that answers (the page awaits it).</summary>
     public void CallAsync(string channel, Func<JsonArray, Task<object?>> handler) => _calls[channel] = handler;
@@ -58,15 +104,24 @@ public sealed class Bridge
     /// <summary>A message without an answer.</summary>
     public void Send(string channel, Action<JsonArray> handler) => _sends[channel] = handler;
 
-    /// <summary>An event for the page; from any thread.</summary>
-    public void Emit(string ev, object? payload)
+    /// <summary>An event for every page; from any thread.</summary>
+    public void Emit(string ev, object? payload) => EmitWhere(ev, payload, _ => true);
+
+    /// <summary>An event for the pages of one window.</summary>
+    public void EmitTo(IHostWindow window, string ev, object? payload) => EmitWhere(ev, payload, p => p.Window == window);
+
+    /// <summary>An event for every page but one (the one that made the change).</summary>
+    public void EmitExcept(Page? except, string ev, object? payload) => EmitWhere(ev, payload, p => p != except);
+
+    private void EmitWhere(string ev, object? payload, Func<Page, bool> which)
     {
         if (!_queue.HasThreadAccess)
         {
-            _queue.TryEnqueue(() => Emit(ev, payload));
+            _queue.TryEnqueue(() => EmitWhere(ev, payload, which));
             return;
         }
-        Post(new JsonObject { ["t"] = "event", ["ev"] = ev, ["payload"] = ToNode(payload) });
+        var message = new JsonObject { ["t"] = "event", ["ev"] = ev, ["payload"] = ToNode(payload) }.ToJsonString();
+        foreach (var page in _pages.Where(which).ToList()) Post(page, message);
     }
 
     public static JsonNode? ToNode(object? value) => value switch
@@ -76,11 +131,11 @@ public sealed class Bridge
         _ => JsonSerializer.SerializeToNode(value, value.GetType(), JsonOptions),
     };
 
-    private void Post(JsonObject message)
+    private static void Post(Page page, string message)
     {
         try
         {
-            _web?.PostWebMessageAsJson(message.ToJsonString());
+            page.Web.PostWebMessageAsJson(message);
         }
         catch (Exception e)
         {
@@ -88,7 +143,7 @@ public sealed class Bridge
         }
     }
 
-    private async Task HandleAsync(string json)
+    private async Task HandleAsync(Page page, string json)
     {
         JsonObject? m;
         try
@@ -113,6 +168,7 @@ public sealed class Bridge
             }
             try
             {
+                Current = page;
                 send(args);
             }
             catch (Exception e)
@@ -129,11 +185,12 @@ public sealed class Bridge
         {
             reply["ok"] = false;
             reply["error"] = $"unknown call {ch}";
-            Post(reply);
+            Post(page, reply.ToJsonString());
             return;
         }
         try
         {
+            Current = page;
             var value = await call(args);
             reply["ok"] = true;
             reply["value"] = ToNode(value);
@@ -149,7 +206,7 @@ public sealed class Bridge
             reply["ok"] = false;
             reply["error"] = e.Message;
         }
-        Post(reply);
+        Post(page, reply.ToJsonString());
     }
 
     // ---- reading arguments ----
