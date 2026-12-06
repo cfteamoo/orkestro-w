@@ -153,6 +153,13 @@ public sealed class AppSettings(JsonObject json)
 
     // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
 
+    /// <summary>Compact menus, settings and connection window (this app's own field).</summary>
+    public bool CompactView
+    {
+        get => B("compactView", true);
+        set => Json["compactView"] = value;
+    }
+
     /// <summary>white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
     public string SidebarColor
     {
@@ -215,10 +222,10 @@ public sealed class AppSettings(JsonObject json)
         set => Json["contrast"] = value;
     }
 
-    /// <summary>Row height of the connection list, px.</summary>
+    /// <summary>Row height of the connection list, px (24 at least: Orkestro Classic's 22 cuts the text here).</summary>
     public int ListRowHeight
     {
-        get => Math.Clamp(I("listRowHeight", 28), 20, 40);
+        get => Math.Clamp(I("listRowHeight", 24), 24, 40);
         set => Json["listRowHeight"] = value;
     }
 

@@ -272,7 +272,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     }
 
     /// <summary>Tab menu → Send Ctrl+Alt+Del.</summary>
-    public void SendCtrlAltDel() => _client?.SendCtrlAltDel();
+    /// <summary>A moment later: the menu it was chosen in has to close and give the keyboard back first.</summary>
+    public async void SendCtrlAltDel()
+    {
+        await Task.Delay(250);
+        if (!_closing) _client?.SendCtrlAltDel();
+    }
 
     public bool IsConnected => _connected;
 
@@ -402,24 +407,37 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private void PlaceNative()
     {
         if (_client is null) return;
-        var show = _connected && _selected && !_closing && _window.NativeAllowed && IsLoaded && XamlRoot is not null
-                   && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1;
-        if (show)
+        // The selected session is on top; the other sessions' windows stay up behind it while a
+        // Remote Desktop tab is selected, so switching between them only changes which one is on
+        // top: a window shown again is drawn empty for a moment (that blinked).
+        (int X, int Y, int W, int H)? bounds = null;
+        if (_connected && !_closing && _window.NativeAllowed)
         {
-            var scale = XamlRoot!.RasterizationScale;
-            var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
-            var b = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
-                (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
+            if (_selected && IsLoaded && XamlRoot is not null && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1)
+            {
+                var scale = XamlRoot.RasterizationScale;
+                var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+                bounds = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
+                    (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
+            }
+            else if (!_selected && _window.RdpTabSelected)
+            {
+                bounds = _window.SessionBounds();
+            }
+        }
+        if (bounds is { } b)
+        {
             // Every time: the window may have moved (the client converts to screen and skips no-ops).
-            _client.SetBounds(b.Item1, b.Item2, b.Item3, b.Item4);
+            _client.SetBounds(b.X, b.Y, b.W, b.H);
             _hideTimer.Stop();
             if (_hiding % 2 == 1) _hiding++; // a hide under way is called off
             _client.Visible = true;
+            if (_selected) _client.BringToTop();
             _shown = true;
             return;
         }
         if (!_shown) return;
-        if (_connected && !_closing)
+        if (_selected && _connected && !_closing)
         {
             // Another tab or a dialog: the picture goes into the tab first, then the window hides.
             if (!_hideTimer.IsRunning && _hiding % 2 == 0)

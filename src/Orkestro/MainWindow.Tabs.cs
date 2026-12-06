@@ -175,7 +175,7 @@ public sealed partial class MainWindow
         {
             foreach (var c in others) CloseTab(c);
         }, others.Count > 0);
-        return menu;
+        return Menus.Prepare(menu);
     }
 
     public void CloseTab(ITabContent content)
@@ -220,13 +220,27 @@ public sealed partial class MainWindow
         UpdateTabTitles();
     }
 
-    /// <summary>Show, hide and place the Remote Desktop windows.</summary>
+    /// <summary>Show, hide and place the Remote Desktop windows (the selected one last: it goes on top).</summary>
     public void UpdateNativeViews()
     {
-        foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
+        var tabs = Tabs.TabItems.OfType<TabViewItem>().ToList();
+        foreach (var t in tabs.Where(t => !ReferenceEquals(t, Tabs.SelectedItem)).Append(Tabs.SelectedItem as TabViewItem))
         {
-            if (t.Tag is ITabContent c) c.UpdateNative();
+            if (t?.Tag is ITabContent c) c.UpdateNative();
         }
+    }
+
+    /// <summary>Is a Remote Desktop tab the selected one (the other sessions' windows wait behind it)?</summary>
+    public bool RdpTabSelected => Tabs.SelectedItem is TabViewItem { Tag: RdpSessionView };
+
+    /// <summary>The sessions' area in the window's client area, in physical pixels.</summary>
+    public (int X, int Y, int W, int H)? SessionBounds()
+    {
+        if (SessionHost.XamlRoot is not { } root || SessionHost.ActualWidth < 2 || SessionHost.ActualHeight < 2) return null;
+        var scale = root.RasterizationScale;
+        var p = SessionHost.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+        return ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
+            (int)Math.Round(SessionHost.ActualWidth * scale), (int)Math.Round(SessionHost.ActualHeight * scale));
     }
 
     public bool IsLocked => _locked || _store.Status == VaultStatus.Locked;

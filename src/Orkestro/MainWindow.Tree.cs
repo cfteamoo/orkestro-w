@@ -298,6 +298,7 @@ public sealed partial class MainWindow
     private static void ShowMenu(MenuFlyout menu, FrameworkElement target, Windows.Foundation.Point? at = null)
     {
         menu.ShouldConstrainToRootBounds = false;
+        Menus.Prepare(menu);
         if (at is { } p) menu.ShowAt(target, new FlyoutShowOptions { Position = p });
         else menu.ShowAt(target);
     }

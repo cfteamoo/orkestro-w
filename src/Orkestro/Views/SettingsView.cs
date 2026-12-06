@@ -86,6 +86,8 @@ public sealed partial class SettingsView : Grid, ITabContent
     {
         _building = true;
         _panel.Children.Clear();
+        _compact = _window.Store.IsOpen && S.CompactView;
+        _panel.Spacing = _compact ? 3 : 4;
         if (!_window.Store.IsOpen)
         {
             _building = false;
@@ -143,6 +145,12 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.Theme = v;
             await SaveAndApply();
         });
+        Toggle(L.T("Appearance_Compact"), L.T("Appearance_CompactHint"), S.CompactView, async v =>
+        {
+            S.CompactView = v;
+            await SaveAndApply();
+            Build();
+        });
         ColorCombo(L.T("Appearance_SidebarColor"), L.T("Appearance_SidebarColorHint"), Look.SidebarColors, Look.SidebarSample,
             S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
             {
@@ -192,7 +200,7 @@ public sealed partial class SettingsView : Grid, ITabContent
             S.Contrast = v;
             await SaveAndApply();
         });
-        Combo(L.T("Appearance_RowHeight"), "", new[] { 22, 24, 28, 32 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
+        Combo(L.T("Appearance_RowHeight"), "", new[] { 24, 28, 32, 36 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
         {
             S.ListRowHeight = int.Parse(v, CultureInfo.InvariantCulture);
             await SaveAndApply();
@@ -698,7 +706,7 @@ public sealed partial class SettingsView : Grid, ITabContent
                 await _window.RestoreBackupAsync(b.Name);
                 Build();
             });
-            _backups.Children.Add(Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore));
+            _backups.Children.Add(Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
         }
     }
 
@@ -713,31 +721,103 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     private static Brush Secondary() => Res("TextFillColorSecondaryBrush");
 
+    /// <summary>Settings → Appearance → Compact view: lower cards, hints in a tooltip, smaller controls.</summary>
+    private bool _compact;
+
     private void Title(string text) =>
-        _panel.Children.Add(new TextBlock { Text = text, Style = St("TitleTextBlockStyle"), Margin = new Thickness(0, 0, 0, 8) });
+        _panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            Style = St(_compact ? "SubtitleTextBlockStyle" : "TitleTextBlockStyle"),
+            Margin = new Thickness(0, 0, 0, _compact ? 4 : 8),
+        });
 
     /// <summary>A heading inside a section.</summary>
     private void Group(string text) =>
-        _panel.Children.Add(new TextBlock { Text = text, Style = St("BodyStrongTextBlockStyle"), Margin = new Thickness(0, 18, 0, 4) });
+        _panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            Style = St("BodyStrongTextBlockStyle"),
+            Margin = _compact ? new Thickness(0, 12, 0, 3) : new Thickness(0, 18, 0, 4),
+        });
 
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        _panel.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Secondary(), Margin = new Thickness(0, 0, 0, 8) });
+        var hint = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Secondary(), Margin = new Thickness(0, 0, 0, _compact ? 6 : 8) };
+        if (_compact) hint.FontSize = 12;
+        _panel.Children.Add(hint);
     }
 
-    /// <summary>One setting: name and hint at the left, its control at the right.</summary>
-    private static Border Card(string title, string hint, FrameworkElement control)
+    /// <summary>Smaller lists, boxes and buttons for the compact view.</summary>
+    private static void Shrink(FrameworkElement control)
     {
-        var grid = new Grid { ColumnSpacing = 16 };
+        switch (control)
+        {
+            case ComboBox c:
+                c.FontSize = 13;
+                c.MinHeight = 28;
+                c.Padding = new Thickness(10, 3, 0, 4);
+                break;
+            case NumberBox n:
+                n.FontSize = 13;
+                n.MinHeight = 28;
+                break;
+            case TextBox t:
+                t.FontSize = 13;
+                t.MinHeight = 28;
+                t.Padding = new Thickness(8, 4, 8, 4);
+                break;
+            case PasswordBox p:
+                p.FontSize = 13;
+                p.MinHeight = 28;
+                p.Padding = new Thickness(8, 4, 8, 4);
+                break;
+            case Button b:
+                b.FontSize = 13;
+                b.Padding = new Thickness(10, 3, 10, 4);
+                break;
+            case Panel panel:
+                foreach (var child in panel.Children.OfType<FrameworkElement>()) Shrink(child);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// One setting: name and hint at the left, its control at the right. Compact: one low line, the
+    /// hint in the tooltip of an ⓘ after the name (unless it says what the row is, as for backups).
+    /// </summary>
+    private Border Card(string title, string hint, FrameworkElement control, bool hintIsDetail = false)
+    {
+        var grid = new Grid { ColumnSpacing = _compact ? 12 : 16 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (hint.Length > 0)
-            text.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() });
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = _compact ? 0 : 2 };
+        var name = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        if (_compact) name.FontSize = 13;
+        if (_compact && hint.Length > 0 && !hintIsDetail)
+        {
+            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            line.Children.Add(name);
+            var info = new FontIcon { Glyph = "\uE946", FontSize = 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
+            ToolTipService.SetToolTip(info, hint);
+            ToolTipService.SetToolTip(name, hint);
+            line.Children.Add(info);
+            text.Children.Add(line);
+        }
+        else
+        {
+            text.Children.Add(name);
+            if (hint.Length > 0)
+            {
+                var small = new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() };
+                if (_compact) small.FontSize = 11;
+                text.Children.Add(small);
+            }
+        }
         grid.Children.Add(text);
         control.VerticalAlignment = VerticalAlignment.Center;
+        if (_compact) Shrink(control);
         SetColumn(control, 1);
         grid.Children.Add(control);
         return new Border
@@ -746,9 +826,9 @@ public sealed partial class SettingsView : Grid, ITabContent
             Background = Res("CardBackgroundFillColorDefaultBrush"),
             BorderBrush = Res("CardStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
-            Padding = new Thickness(16, 12, 16, 12),
-            MinHeight = 60,
+            CornerRadius = new CornerRadius(_compact ? 4 : 6),
+            Padding = _compact ? new Thickness(12, 3, 12, 3) : new Thickness(16, 12, 16, 12),
+            MinHeight = _compact ? 36 : 60,
         };
     }
 

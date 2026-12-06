@@ -221,6 +221,7 @@ public sealed partial class MainWindow : Window
         };
         SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
         Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        Menus.Compact = Settings.CompactView;
         BuildToolbar();
         ApplyColors();
         ApplyListLook();

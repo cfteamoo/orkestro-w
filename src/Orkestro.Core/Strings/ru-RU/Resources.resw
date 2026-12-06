@@ -361,4 +361,8 @@
   <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Свернуть</value></data>
   <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Порядок</value></data>
   <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Appearance_Compact" xml:space="preserve"><value>Компактный вид</value></data>
+  <data name="Appearance_CompactHint" xml:space="preserve"><value>Меньше меню, настройки и окно подключения.</value></data>
+  <data name="Editor_Advanced" xml:space="preserve"><value>Дополнительные настройки</value></data>
+  <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Дополнительные настройки (изменено: {0})</value></data>
 </root>

@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.10
+
+- Connection list: the row height of Settings → Appearance now works (24, 28, 32 or 36 px);
+  out of the box the list is compact, 24 px.
+- Remote Desktop: switching between session tabs no longer blinks — the other sessions' windows
+  stay behind the selected one instead of being hidden and drawn again.
+- Remote Desktop: "Send Ctrl+Alt+Del" works — the keys go straight into the session.
+- Connection window: everything below the password is under "Advanced settings" (closed when the
+  window opens; the link says how many of them are changed).
+- Settings → Appearance → Compact view (on out of the box): smaller menus, lower settings cards
+  with hints in a tooltip, and a connection window with the names at the left of the boxes.
+
 ## 0.9
 
 - Dialogs (Edit, settings…) open in front of a Remote Desktop session again, and switching between

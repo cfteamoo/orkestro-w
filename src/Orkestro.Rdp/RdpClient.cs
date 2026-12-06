@@ -215,15 +215,36 @@ public sealed class RdpClient : IDisposable
         }
     }
 
+    /// <summary>Put this window over the other sessions' windows (without taking the keyboard).</summary>
+    public void BringToTop()
+    {
+        if (_disposed || !_host.Visible) return;
+        SetWindowPos(_host.Handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize);
+    }
+
     /// <summary>
-    /// Ctrl+Alt+Del on the server: Ctrl+Alt+End is the Remote Desktop client's own key for it (the
-    /// real Ctrl+Alt+Del always stays with this computer).
+    /// Ctrl+Alt+Del on the server. The keys go straight into the session through the client
+    /// (IMsRdpClientNonScriptable.SendKeys: Ctrl, Alt, Del down, then up); if the client refuses,
+    /// Ctrl+Alt+End is pressed, the client's own key for it (the real Ctrl+Alt+Del always stays
+    /// with this computer).
     /// </summary>
     public void SendCtrlAltDel()
     {
         if (_disposed || State != 1) return;
         SetForegroundWindow(_host.Handle);
         Focus();
+        try
+        {
+            var keys = (IMsRdpClientNonScriptable)_ax.Ocx!;
+            short[] up = [0, 0, 0, -1, -1, -1]; // VARIANT_BOOL: 0 = down, -1 = up
+            int[] scan = [0x1d, 0x38, 0x53, 0x53, 0x38, 0x1d]; // Ctrl, Alt, Del
+            keys.SendKeys(scan.Length, up, scan);
+            return;
+        }
+        catch (Exception)
+        {
+            // an older client: press the keys instead
+        }
         const byte ctrl = 0x11, alt = 0x12, end = 0x23;
         const uint extended = 0x0001, up = 0x0002;
         keybd_event(ctrl, 0x1d, 0, 0);
@@ -308,6 +329,34 @@ public sealed class RdpClient : IDisposable
 
     private const uint SwpNoActivate = 0x0010;
     private const uint SwpNoZOrder = 0x0004;
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoSize = 0x0001;
+
+    /// <summary>
+    /// The client's IMsRdpClientNonScriptable (mstscax.idl), declared here because the imported
+    /// type library passes SendKeys' arrays as single values. Methods in the interface's order.
+    /// </summary>
+    [ComImport]
+    [Guid("2F079C4C-87B2-4AFD-97AB-20CDB43038AE")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IMsRdpClientNonScriptable
+    {
+        // IMsTscNonScriptable
+        void SetClearTextPassword([MarshalAs(UnmanagedType.BStr)] string value);
+        void SetPortablePassword([MarshalAs(UnmanagedType.BStr)] string value);
+        [return: MarshalAs(UnmanagedType.BStr)] string GetPortablePassword();
+        void SetPortableSalt([MarshalAs(UnmanagedType.BStr)] string value);
+        [return: MarshalAs(UnmanagedType.BStr)] string GetPortableSalt();
+        void SetBinaryPassword([MarshalAs(UnmanagedType.BStr)] string value);
+        [return: MarshalAs(UnmanagedType.BStr)] string GetBinaryPassword();
+        void SetBinarySalt([MarshalAs(UnmanagedType.BStr)] string value);
+        [return: MarshalAs(UnmanagedType.BStr)] string GetBinarySalt();
+        void ResetPassword();
+
+        // IMsRdpClientNonScriptable
+        void NotifyRedirectDeviceChange(nuint wParam, nint lParam);
+        void SendKeys(int numKeys, [MarshalAs(UnmanagedType.LPArray)] short[] keyUp, [MarshalAs(UnmanagedType.LPArray)] int[] keyData);
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Point
