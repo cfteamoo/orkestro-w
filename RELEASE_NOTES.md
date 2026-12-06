@@ -1,5 +1,25 @@
 # Release notes
 
+## 0.7
+
+More like a Windows program, fewer signs of a web page.
+
+- Right-click menus are Windows' own menus (as the ☰ menu).
+- Windows 11's Mica background shows through the sidebar and the tab bar (unless a colour is
+  chosen for them in Settings → Appearance).
+- Settings open in a window of their own.
+- Windows 11 controls: the toggle switch with On / Off, corners of 4 px (8 px for dialogs), a line
+  under text fields, thin scroll bars that widen under the pointer, Windows-style tooltips.
+- The window appears once it has drawn itself: no empty window at start.
+- Remote Desktop: the scale is sent to the server every time (it often stayed at 100 %); dialogs
+  over a session show its last picture instead of an empty area; switching between sessions no
+  longer blinks.
+- "Password copied" shows at once (it showed a minute later). The Notifications section is gone:
+  its settings were about Orkestro Classic's own RDP file copying; Windows' client copies files
+  itself, with Explorer's progress window.
+- The sidebar's resize handle lies inside the sidebar (half of it was under the Remote Desktop
+  picture).
+
 ## 0.6
 
 A new look: the interface of Orkestro Classic.
