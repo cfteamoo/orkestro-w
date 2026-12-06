@@ -236,9 +236,9 @@ public sealed class RdpClient : IDisposable
         try
         {
             var keys = (IMsRdpClientNonScriptable)_ax.Ocx!;
-            short[] up = [0, 0, 0, -1, -1, -1]; // VARIANT_BOOL: 0 = down, -1 = up
+            short[] keyUp = [0, 0, 0, -1, -1, -1]; // VARIANT_BOOL: 0 = down, -1 = up
             int[] scan = [0x1d, 0x38, 0x53, 0x53, 0x38, 0x1d]; // Ctrl, Alt, Del
-            keys.SendKeys(scan.Length, up, scan);
+            keys.SendKeys(scan.Length, keyUp, scan);
             return;
         }
         catch (Exception)
