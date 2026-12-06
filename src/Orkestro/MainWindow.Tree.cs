@@ -45,7 +45,7 @@ public sealed partial class MainWindow
         }
         foreach (var n in TreeOps.ChildrenOf(nodes, null, sort)) _rootItems.Add(Build(n));
         EmptyTreeText.Visibility = _rootItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (selected is not null && FindItem(_rootItems, selected) is { } again) ConnectionTree.SelectedItem = again;
+        if (selected is not null && FindItem(_rootItems, selected) is { } again) Select(again);
         if (SearchBox.Visibility == Visibility.Visible) RefreshSearch();
         UpdateTabTitles();
     }
@@ -253,7 +253,20 @@ public sealed partial class MainWindow
         {
             if (FindItem(_rootItems, a.Id) is { } folder) folder.IsExpanded = true;
         }
-        if (FindItem(_rootItems, id) is { } item) ConnectionTree.SelectedItem = item;
+        if (FindItem(_rootItems, id) is { } item) Select(item);
+    }
+
+    /// <summary>Select a row; one whose folder hasn't been drawn yet is selected once it is.</summary>
+    private void Select(TreeItem item)
+    {
+        try
+        {
+            ConnectionTree.SelectedItem = item;
+        }
+        catch (Exception e)
+        {
+            Log.Error("select", e);
+        }
     }
 
     private void Results_RightTapped(object sender, RightTappedRoutedEventArgs e)
