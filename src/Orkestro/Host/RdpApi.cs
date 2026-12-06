@@ -145,7 +145,8 @@ public sealed class RdpApi
                 node.GetBool("console") == true,
                 desktopScale,
                 deviceScale,
-                s.FixedSize));
+                s.FixedSize,
+                PerformanceFlags(node)));
         }
         catch (Exception e)
         {
@@ -154,6 +155,30 @@ public sealed class RdpApi
             return new { ok = false, error = e.Message };
         }
         return new { ok = true };
+    }
+
+    /// <summary>
+    /// Settings → RDP → Performance (and the connection's own choices): what the server draws.
+    /// The defaults, as in Orkestro Classic: font smoothing on, the rest off.
+    /// </summary>
+    private int PerformanceFlags(Node node)
+    {
+        var global = _vault.Store.IsOpen ? _vault.Store.File.Root["settings"]?["rdpPerf"] as JsonObject : null;
+        var own = node.Json["perf"] as JsonObject;
+        bool On(string key, bool fallback) => (string?)own?[key] switch
+        {
+            "on" => true,
+            "off" => false,
+            _ => global?[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : fallback,
+        };
+        var flags = 0;
+        if (!On("wallpaper", false)) flags |= 0x01; // TS_PERF_DISABLE_WALLPAPER
+        if (!On("fulldrag", false)) flags |= 0x02; // TS_PERF_DISABLE_FULLWINDOWDRAG
+        if (!On("menuanim", false)) flags |= 0x04; // TS_PERF_DISABLE_MENUANIMATIONS
+        if (!On("themes", false)) flags |= 0x08; // TS_PERF_DISABLE_THEMING
+        if (On("font", true)) flags |= 0x80; // TS_PERF_ENABLE_FONT_SMOOTHING
+        if (On("comp", false)) flags |= 0x100; // TS_PERF_ENABLE_DESKTOP_COMPOSITION
+        return flags;
     }
 
     private static bool TryParseSize(string text, out int w, out int h)

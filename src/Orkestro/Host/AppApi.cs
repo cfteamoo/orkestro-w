@@ -69,7 +69,7 @@ public sealed class AppApi
         b.Send("app.fullScreen", _ => _window.ToggleFullScreen());
         b.Send("app.github", _ => OpenShell(AppPaths.RepositoryUrl));
         b.Send("app.showLog", _ => OpenFolder(Path.GetDirectoryName(Log.FilePath) ?? AppPaths.OwnLocalData));
-        b.Send("app.quit", _ => _window.Close());
+        b.Send("app.quit", _ => _window.RequestClose());
         b.Send("app.confirmClose", a => _window.ConfirmClose(Bridge.Obj(a, 0)));
 
         // Files for import and export (texts of the dialogs come from the page).

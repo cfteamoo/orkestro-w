@@ -321,10 +321,22 @@ public sealed partial class MainWindow : Window
     /// <summary>Closing with connections open: the page asks (its texts), then <see cref="ConfirmClose"/>.</summary>
     private void OnClosing(AppWindow sender, AppWindowClosingEventArgs e)
     {
-        var open = _ssh.Count + _rdp.Count;
-        if (_closeConfirmed || open == 0) return;
+        if (!AskBeforeClosing()) return;
         e.Cancel = true;
+    }
+
+    /// <summary>☰ → Exit: the same question as the window's close button.</summary>
+    public void RequestClose()
+    {
+        if (!AskBeforeClosing()) Close();
+    }
+
+    private bool AskBeforeClosing()
+    {
+        var open = _ssh.Count + _rdp.Count;
+        if (_closeConfirmed || open == 0) return false;
         _bridge.Emit("app.closeRequest", new { count = open });
+        return true;
     }
 
     public void ConfirmClose(JsonObject texts)

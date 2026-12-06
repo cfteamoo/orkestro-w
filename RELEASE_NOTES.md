@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.6
+
+A new look: the interface of Orkestro Classic.
+
+- The whole window is Orkestro Classic's interface now: the connection tree, tabs, the ☰ menu,
+  settings, connection dialogs, colours and themes, in WebView2. Remote Desktop is still Windows'
+  own client; SSH, the connections file, the master password and backups are still native.
+- Remote Desktop: the picture is the client's window, kept over its tab. It hides while a dialog
+  is open; menus opened over it show through.
+- SSH: Orkestro Classic's terminal (copy Ctrl+Shift+C, paste Ctrl+Shift+V, text size Ctrl+= and
+  Ctrl+−).
+- Import and export: .rdm files (Remote Desktop Manager) and .orkestro-share files, for the whole
+  tree or one folder.
+- The RDP performance settings (desktop background, visual styles, font smoothing…) are applied;
+  Tools → Send Ctrl+Alt+Del.
+- Updates are checked in this repository's releases.
+- Not here yet: FTP/SFTP connections and VPNs (their settings are shown but do nothing yet). The
+  RDP graphics mode setting doesn't apply to Windows' client.
+
 ## 0.5
 
 - 0.4 didn't start: the compact look was set up while the app was being created, when its

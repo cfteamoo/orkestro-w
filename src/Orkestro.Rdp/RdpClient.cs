@@ -24,7 +24,8 @@ public sealed record RdpConnectOptions(
     bool Console,
     int DesktopScale,
     int DeviceScale,
-    bool Fit);
+    bool Fit,
+    int PerformanceFlags = -1);
 
 /// <summary>
 /// One Remote Desktop session with the client of Windows itself (mstscax.dll — the same as the
@@ -141,6 +142,13 @@ public sealed class RdpClient : IDisposable
         adv.GrabFocusOnConnect = true;
         adv.EnableWindowsKey = 1;
         adv.ContainerHandledFullScreen = 1;
+        // Wallpaper, themes, animations, font smoothing… (TS_PERF_* flags); -1 = the client's own.
+        // Windows takes them only with a fixed connection type: LAN (6), as Orkestro Classic does.
+        if (o.PerformanceFlags >= 0)
+        {
+            adv.NetworkConnectionType = 6;
+            adv.PerformanceFlags = o.PerformanceFlags;
+        }
 
         dynamic secured = rdp.SecuredSettings2;
         secured.AudioRedirectionMode = o.Sound;
