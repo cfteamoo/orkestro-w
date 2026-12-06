@@ -34,7 +34,7 @@ public sealed class Bridge
     public void Attach(CoreWebView2 web)
     {
         _web = web;
-        web.WebMessageReceived += (_, e) =>
+        web.WebMessageReceived += (sender, e) =>
         {
             string json;
             try
