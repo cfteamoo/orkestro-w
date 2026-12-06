@@ -60,3 +60,74 @@ public class RdmAndReleaseTests
         Assert.Equal("https://example.com/setup.exe", r.Download);
     }
 }
+
+public class RdmFileTests
+{
+    // Made up, in the shape of a Remote Desktop Manager 2026 export.
+    private const string Sample = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <RDMExport>
+      <Connections>
+        <Connection>
+          <ConnectionType>Group</ConnectionType>
+          <Group>Клиенты\Ромашка</Group>
+          <Name>Ромашка</Name>
+        </Connection>
+        <Connection>
+          <ConnectionType>RDPConfigured</ConnectionType>
+          <Group>Клиенты\Ромашка</Group>
+          <Name>Бухгалтерия 1С</Name>
+          <Url>10.0.0.11:3390</Url>
+          <MetaInformation><PasswordHistory><PasswordHistory><SafePassword>AAAA</SafePassword></PasswordHistory></PasswordHistory></MetaInformation>
+          <RDP><Domain>EXAMPLE</Domain><SafePassword>v7WH/SIX/6S8qiqbulx/JQ==</SafePassword><UserName>buh</UserName></RDP>
+        </Connection>
+        <Connection>
+          <ConnectionType>SSHShell</ConnectionType>
+          <Group>Клиенты\Ромашка</Group>
+          <Name>Шлюз</Name>
+          <Terminal><Host>gateway.example.com</Host><SafePassword>HoX6S6i1SgRpriAjgjr7bQ==</SafePassword><Username>root</Username></Terminal>
+        </Connection>
+        <Connection>
+          <ConnectionType>WebBrowser</ConnectionType>
+          <Name>Портал</Name>
+        </Connection>
+      </Connections>
+    </RDMExport>
+    """;
+
+    [Fact]
+    public void Reads_folders_connections_and_passwords()
+    {
+        var r = RdmFile.Parse(Sample.Trim());
+        Assert.Equal(3, r.Entries.Count);
+        var folder = r.Entries[0];
+        Assert.Equal("folder", folder.Kind);
+        Assert.Equal(new[] { "Клиенты" }, folder.Path);
+        var rdp = r.Entries[1];
+        Assert.Equal(("10.0.0.11", 3390), (rdp.Host, rdp.Port));
+        Assert.Equal(("buh", "EXAMPLE", "Test-RDP-123"), (rdp.Username, rdp.Domain, rdp.Password));
+        Assert.Equal(new[] { "Клиенты", "Ромашка" }, rdp.Path);
+        var ssh = r.Entries[2];
+        Assert.Equal(("gateway.example.com", 22, "Test-SSH-456"), (ssh.Host, ssh.Port, ssh.Password));
+        Assert.Equal(new[] { ("Портал", "WebBrowser") }, r.Skipped);
+        Assert.Equal(0, r.PasswordsFailed);
+    }
+
+    [Fact]
+    public void Writes_a_file_it_reads_back()
+    {
+        var back = RdmFile.Parse(RdmFile.Export(RdmFile.Parse(Sample.Trim()).Entries));
+        Assert.Equal(3, back.Entries.Count);
+        Assert.Equal("Test-RDP-123", back.Entries[1].Password);
+        Assert.Equal(3390, back.Entries[1].Port);
+        Assert.Equal("Test-SSH-456", back.Entries[2].Password);
+        Assert.Equal(new[] { "Клиенты", "Ромашка" }, back.Entries[2].Path);
+    }
+
+    [Fact]
+    public void Knows_a_file_with_its_own_password()
+    {
+        Assert.True(RdmFile.IsProtected(Convert.ToBase64String(new byte[] { 0x0d, 0x0c, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 })));
+        Assert.False(RdmFile.IsProtected("<?xml version=\"1.0\"?><RDMExport/>"));
+    }
+}

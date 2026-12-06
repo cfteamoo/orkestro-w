@@ -1,14 +1,258 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Windows app's own strings (English): only what it shows before its page is there. The
-     interface's strings are in web/src/shared/i18n (en.ts, ru.ts). Every string has the same key in
-     en-US and ru-RU; plurals: _one / _other (English), _one / _few / _many (Russian). -->
+<!-- Orkestro interface strings (English). Every string has the same key in en-US and ru-RU;
+     plurals: _one / _other (English), _one / _few / _many (Russian). -->
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Web_MissingText" xml:space="preserve"><value>Orkestro needs Microsoft Edge WebView2 Runtime (Windows 11 has it). Install it from Microsoft's website and start Orkestro again.
+  <data name="About_Releases" xml:space="preserve"><value>Releases on GitHub</value></data>
+  <data name="About_Text" xml:space="preserve"><value>Connection manager for Remote Desktop and SSH.</value></data>
+  <data name="About_Version" xml:space="preserve"><value>Version {0}</value></data>
+  <data name="App_SaveFailedText" xml:space="preserve"><value>The connections file couldn't be written: {0}</value></data>
+  <data name="App_SaveFailedTitle" xml:space="preserve"><value>Changes not saved</value></data>
+  <data name="Backup_Daily" xml:space="preserve"><value>Once a day</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>damaged</value></data>
+  <data name="Backup_Empty" xml:space="preserve"><value>No backups yet</value></data>
+  <data name="Backup_Enabled" xml:space="preserve"><value>Make backups</value></data>
+  <data name="Backup_Folder" xml:space="preserve"><value>Backup folder</value></data>
+  <data name="Backup_Frequency" xml:space="preserve"><value>How often</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself.</value></data>
+  <data name="Backup_Keep" xml:space="preserve"><value>Keep</value></data>
+  <data name="Backup_KeepN_one" xml:space="preserve"><value>The last {0}</value></data>
+  <data name="Backup_KeepN_other" xml:space="preserve"><value>The last {0}</value></data>
+  <data name="Backup_KindAuto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Backup_KindManual" xml:space="preserve"><value>Manual</value></data>
+  <data name="Backup_KindRestore" xml:space="preserve"><value>Before a restore</value></data>
+  <data name="Backup_KindUpdate" xml:space="preserve"><value>Before version {0}</value></data>
+  <data name="Backup_Launch" xml:space="preserve"><value>Every start</value></data>
+  <data name="Backup_List" xml:space="preserve"><value>Backups</value></data>
+  <data name="Backup_Made" xml:space="preserve"><value>Backup made</value></data>
+  <data name="Backup_Now" xml:space="preserve"><value>Back up now</value></data>
+  <data name="Backup_OtherKey" xml:space="preserve"><value>The backup was made with another encryption key and can't be opened on this computer.</value></data>
+  <data name="Backup_OtherKeyShort" xml:space="preserve"><value>another encryption key: can't be opened here</value></data>
+  <data name="Backup_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="Backup_RestoreConfirm" xml:space="preserve"><value>Restore the backup of {0}?
 
-{0}</value></data>
-  <data name="Web_MissingTitle" xml:space="preserve"><value>Orkestro can't start</value></data>
+The current connections file is saved as a separate copy first.</value></data>
+  <data name="Backup_RestoreFailed" xml:space="preserve"><value>The backup couldn't be restored</value></data>
+  <data name="Backup_Restored" xml:space="preserve"><value>Backup restored</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Backups</value></data>
+  <data name="Backup_Weekly" xml:space="preserve"><value>Once a week</value></data>
+  <data name="Backup_WithMaster" xml:space="preserve"><value>with the master password</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Common_Default" xml:space="preserve"><value>Default ({0})</value></data>
+  <data name="Common_Next" xml:space="preserve"><value>Next</value></data>
+  <data name="Common_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_On" xml:space="preserve"><value>On</value></data>
+  <data name="Common_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Common_PasswordAgain" xml:space="preserve"><value>Password again</value></data>
+  <data name="Common_PasswordsDiffer" xml:space="preserve"><value>The passwords don't match</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Common_Unnamed" xml:space="preserve"><value>Unnamed</value></data>
+  <data name="Editor_Console" xml:space="preserve"><value>Console session (like mstsc /admin)</value></data>
+  <data name="Editor_Domain" xml:space="preserve"><value>Domain</value></data>
+  <data name="Editor_Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Editor_ForgetPassword" xml:space="preserve"><value>Forget the saved password</value></data>
+  <data name="Editor_Ftp" xml:space="preserve"><value>FTP/SFTP connection</value></data>
+  <data name="Editor_Host" xml:space="preserve"><value>Address</value></data>
+  <data name="Editor_HostRequired" xml:space="preserve"><value>Enter the address</value></data>
+  <data name="Editor_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Editor_NamePlaceholder" xml:space="preserve"><value>As the address if empty</value></data>
+  <data name="Editor_NameRequired" xml:space="preserve"><value>Enter a name</value></data>
+  <data name="Editor_NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="Editor_NewRdp" xml:space="preserve"><value>New RDP connection</value></data>
+  <data name="Editor_NewSsh" xml:space="preserve"><value>New SSH connection</value></data>
+  <data name="Editor_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Editor_PasswordKeep" xml:space="preserve"><value>Saved; leave empty to keep it</value></data>
+  <data name="Editor_Port" xml:space="preserve"><value>Port</value></data>
+  <data name="Editor_Rdp" xml:space="preserve"><value>RDP connection</value></data>
+  <data name="Editor_RdpSection" xml:space="preserve"><value>Remote Desktop</value></data>
+  <data name="Editor_Ssh" xml:space="preserve"><value>SSH connection</value></data>
+  <data name="Editor_SshSection" xml:space="preserve"><value>Terminal</value></data>
+  <data name="Editor_Username" xml:space="preserve"><value>User</value></data>
+  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP connections aren't supported here yet</value></data>
+  <data name="Lock_Password" xml:space="preserve"><value>Master password</value></data>
+  <data name="Lock_Title" xml:space="preserve"><value>Master password</value></data>
+  <data name="Lock_Unlock" xml:space="preserve"><value>Unlock</value></data>
+  <data name="Lock_Wrong" xml:space="preserve"><value>Wrong master password</value></data>
+  <data name="Menu_About" xml:space="preserve"><value>About Orkestro</value></data>
+  <data name="Menu_Export" xml:space="preserve"><value>Export to an Orkestro file…</value></data>
+  <data name="Menu_Import" xml:space="preserve"><value>Import from an Orkestro file…</value></data>
+  <data name="Menu_Lock" xml:space="preserve"><value>Lock</value></data>
+  <data name="Menu_OpenLog" xml:space="preserve"><value>Open the log folder</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="Menu_Title" xml:space="preserve"><value>Menu</value></data>
+  <data name="Prompt_Connect" xml:space="preserve"><value>Connect</value></data>
+  <data name="Prompt_Domain" xml:space="preserve"><value>Domain</value></data>
+  <data name="Prompt_Note" xml:space="preserve"><value>Used to sign in, not saved.</value></data>
+  <data name="Prompt_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Prompt_Username" xml:space="preserve"><value>User</value></data>
+  <data name="Rdp_Code" xml:space="preserve"><value>Windows reported code {0}.</value></data>
+  <data name="Rdp_NoClient" xml:space="preserve"><value>Windows' Remote Desktop client couldn't be started</value></data>
+  <data name="ReadOnly_CantEdit" xml:space="preserve"><value>Close Orkestro Classic to change connections</value></data>
+  <data name="ReadOnly_CantSave" xml:space="preserve"><value>Not saved: Orkestro Classic is open</value></data>
+  <data name="Resolution_Window" xml:space="preserve"><value>As the tab</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Name, address or user</value></data>
+  <data name="Session_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Session_ConnectingTo" xml:space="preserve"><value>Connecting to {0}…</value></data>
+  <data name="Session_Ended" xml:space="preserve"><value>Session ended</value></data>
+  <data name="Session_Failed" xml:space="preserve"><value>Couldn't connect</value></data>
+  <data name="Session_Reconnect" xml:space="preserve"><value>Reconnect</value></data>
+  <data name="Settings_Bits" xml:space="preserve"><value>{0} bit</value></data>
+  <data name="Settings_CurrentPassword" xml:space="preserve"><value>Enter the current master password.</value></data>
+  <data name="Settings_FontSize" xml:space="preserve"><value>Text size</value></data>
+  <data name="Settings_General" xml:space="preserve"><value>General</value></data>
+  <data name="Settings_HostKeyCheck" xml:space="preserve"><value>Check the server's key</value></data>
+  <data name="Settings_HostKeyCheckHint" xml:space="preserve"><value>Remember the key on the first connection and warn if it changes. Off: any key is accepted.</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Language</value></data>
+  <data name="Settings_LanguageRestart" xml:space="preserve"><value>The language changes when Orkestro starts again. Restart now? Open sessions will close.</value></data>
+  <data name="Settings_Log" xml:space="preserve"><value>Log</value></data>
+  <data name="Settings_LogHint" xml:space="preserve"><value>For bug reports: the steps of connections and errors, without passwords.</value></data>
+  <data name="Settings_MasterChange" xml:space="preserve"><value>Change password…</value></data>
+  <data name="Settings_MasterChanged" xml:space="preserve"><value>The master password has been changed. Backups are re-encrypted with it.</value></data>
+  <data name="Settings_MasterDisabled" xml:space="preserve"><value>The master password is off. Backups have been re-encrypted too.</value></data>
+  <data name="Settings_MasterEnabled" xml:space="preserve"><value>The master password is on. Backups are encrypted with it too. It will be asked for at the next start.</value></data>
+  <data name="Settings_MasterFailed" xml:space="preserve"><value>Nothing has changed: {0}</value></data>
+  <data name="Settings_MasterHint" xml:space="preserve"><value>Passwords in the file are always encrypted. Without a master password the key is kept on this computer; with one, the file opens on another computer if you know the password.</value></data>
+  <data name="Settings_MasterOff" xml:space="preserve"><value>Master password: off</value></data>
+  <data name="Settings_MasterOffConfirm" xml:space="preserve"><value>Turn the master password off? The file will open without a password on this computer.</value></data>
+  <data name="Settings_MasterOn" xml:space="preserve"><value>Master password: on</value></data>
+  <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Turn off</value></data>
+  <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Turn on…</value></data>
+  <data name="Settings_NavAbout" xml:space="preserve"><value>About</value></data>
+  <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
+  <data name="Settings_NewPassword" xml:space="preserve"><value>Enter the new master password.</value></data>
+  <data name="Settings_OpenFolder" xml:space="preserve"><value>Open folder</value></data>
+  <data name="Settings_Rdp" xml:space="preserve"><value>Remote Desktop (RDP)</value></data>
+  <data name="Settings_RdpCertCheck" xml:space="preserve"><value>Check the server's certificate</value></data>
+  <data name="Settings_RdpCertCheckHint" xml:space="preserve"><value>On: Windows warns about a certificate it doesn't trust. Off: any is accepted.</value></data>
+  <data name="Settings_RdpClipboard" xml:space="preserve"><value>Shared clipboard</value></data>
+  <data name="Settings_RdpColorDepth" xml:space="preserve"><value>Colors</value></data>
+  <data name="Settings_RdpHighDpi" xml:space="preserve"><value>High DPI</value></data>
+  <data name="Settings_RdpHighDpiHint" xml:space="preserve"><value>The server gets the full resolution of the screen and its scale, so text is sharp.</value></data>
+  <data name="Settings_RdpHint" xml:space="preserve"><value>Connections use the Remote Desktop client of Windows itself. A connection can override these in its properties.</value></data>
+  <data name="Settings_RdpNla" xml:space="preserve"><value>Network Level Authentication (NLA)</value></data>
+  <data name="Settings_RdpNlaHint" xml:space="preserve"><value>Most servers require it.</value></data>
+  <data name="Settings_RdpResolution" xml:space="preserve"><value>Desktop size</value></data>
+  <data name="Settings_RdpSound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Settings_RdpZoom" xml:space="preserve"><value>Picture scale</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Restart</value></data>
+  <data name="Settings_Scrollback" xml:space="preserve"><value>Lines kept above the screen</value></data>
+  <data name="Settings_Security" xml:space="preserve"><value>Security</value></data>
+  <data name="Settings_Sort" xml:space="preserve"><value>Connection order</value></data>
+  <data name="Settings_Ssh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Settings_SshNewSessions" xml:space="preserve"><value>Changes apply to new sessions.</value></data>
+  <data name="Settings_TabWidth" xml:space="preserve"><value>Tab width</value></data>
+  <data name="Settings_TerminalTheme" xml:space="preserve"><value>Terminal colors</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Theme</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_TooShort" xml:space="preserve"><value>The password is too short (at least 4 characters)</value></data>
+  <data name="Settings_VaultFile" xml:space="preserve"><value>Connections file</value></data>
+  <data name="Share_Counts" xml:space="preserve"><value>Folders: {0}, RDP: {1}, SSH: {2}, FTP: {3}.</value></data>
+  <data name="Share_ExportButton" xml:space="preserve"><value>Export…</value></data>
+  <data name="Share_ExportDone" xml:space="preserve"><value>Export finished</value></data>
+  <data name="Share_ExportFailed" xml:space="preserve"><value>Export failed</value></data>
+  <data name="Share_ExportTitle" xml:space="preserve"><value>Export for another Orkestro</value></data>
+  <data name="Share_FileType" xml:space="preserve"><value>Orkestro connections</value></data>
+  <data name="Share_ImportDone" xml:space="preserve"><value>Import finished</value></data>
+  <data name="Share_ImportFailed" xml:space="preserve"><value>Import failed</value></data>
+  <data name="Share_NotShareFile" xml:space="preserve"><value>This is not an Orkestro connections file (.orkestro-share).</value></data>
+  <data name="Share_PasswordHint" xml:space="preserve"><value>This password is needed to import the file. Inside are the passwords and all settings of the connections, encrypted.</value></data>
+  <data name="Share_PasswordsImported_one" xml:space="preserve"><value>{0} password imported.</value></data>
+  <data name="Share_PasswordsImported_other" xml:space="preserve"><value>{0} passwords imported.</value></data>
+  <data name="Share_Saved_one" xml:space="preserve"><value>File saved with {0} password inside. Send the file password separately.</value></data>
+  <data name="Share_Saved_other" xml:space="preserve"><value>File saved with {0} passwords inside. Send the file password separately.</value></data>
+  <data name="Share_TooShort" xml:space="preserve"><value>At least 6 characters</value></data>
+  <data name="Share_Unlock" xml:space="preserve"><value>Open</value></data>
+  <data name="Share_UnlockNote" xml:space="preserve"><value>{0} is protected with a password. Enter the password you were given.</value></data>
+  <data name="Share_UnlockTitle" xml:space="preserve"><value>Orkestro file</value></data>
+  <data name="Share_Updated_one" xml:space="preserve"><value>{0} connection updated.</value></data>
+  <data name="Share_Updated_other" xml:space="preserve"><value>{0} connections updated.</value></data>
+  <data name="Share_WrongPassword" xml:space="preserve"><value>Wrong password</value></data>
+  <data name="Size_Bytes" xml:space="preserve"><value>{0} B</value></data>
+  <data name="Size_Kilobytes" xml:space="preserve"><value>{0} KB</value></data>
+  <data name="Sound_Local" xml:space="preserve"><value>On this computer</value></data>
+  <data name="Sound_Off" xml:space="preserve"><value>Off</value></data>
+  <data name="Sound_Remote" xml:space="preserve"><value>On the remote computer</value></data>
+  <data name="Ssh_AuthFailed" xml:space="preserve"><value>Wrong user name or password</value></data>
+  <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>The server's key wasn't accepted</value></data>
+  <data name="Ssh_NoWebView" xml:space="preserve"><value>The terminal needs Microsoft Edge WebView2 Runtime, which was not found</value></data>
+  <data name="TabWidth_Dynamic" xml:space="preserve"><value>As wide as the title</value></data>
+  <data name="TabWidth_Fixed" xml:space="preserve"><value>All the same</value></data>
+  <data name="Tabs_Empty" xml:space="preserve"><value>Double-click a connection to open it.</value></data>
+  <data name="Tabs_Refused" xml:space="preserve"><value>The server refused the connection: nothing is listening on this port</value></data>
+  <data name="Tabs_Reset" xml:space="preserve"><value>The connection was dropped</value></data>
+  <data name="Tabs_Timeout" xml:space="preserve"><value>The server doesn't answer: check the address, the port and the VPN</value></data>
+  <data name="Tabs_Unreachable" xml:space="preserve"><value>The server can't be reached: check the network and the VPN</value></data>
+  <data name="Terminal_App" xml:space="preserve"><value>As the app</value></data>
+  <data name="Terminal_Dark" xml:space="preserve"><value>Dark (like Windows Terminal)</value></data>
+  <data name="Terminal_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Dark</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Light</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>As in Windows</value></data>
+  <data name="Toast_NoPassword" xml:space="preserve"><value>No password is saved</value></data>
+  <data name="Toast_NoUsername" xml:space="preserve"><value>No user name is set</value></data>
+  <data name="Toast_PasswordCopied" xml:space="preserve"><value>Password copied for 60 seconds</value></data>
+  <data name="Toast_UsernameCopied" xml:space="preserve"><value>User name copied</value></data>
+  <data name="Toolbar_NewConnection" xml:space="preserve"><value>New connection</value></data>
+  <data name="Toolbar_NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="Toolbar_Resize" xml:space="preserve"><value>Drag to change the width</value></data>
+  <data name="Toolbar_Search" xml:space="preserve"><value>Search (Ctrl+Shift+F)</value></data>
+  <data name="Tree_AddFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Tree_AddRdp" xml:space="preserve"><value>RDP connection</value></data>
+  <data name="Tree_AddSsh" xml:space="preserve"><value>SSH connection</value></data>
+  <data name="Tree_ConfirmDeleteConnection" xml:space="preserve"><value>Delete the connection “{0}”?</value></data>
+  <data name="Tree_ConfirmDeleteFolder" xml:space="preserve"><value>Delete the folder “{0}”?</value></data>
+  <data name="Tree_CopyPassword" xml:space="preserve"><value>Copy password</value></data>
+  <data name="Tree_CopySuffix" xml:space="preserve"><value>copy</value></data>
+  <data name="Tree_CopyUsername" xml:space="preserve"><value>Copy user name</value></data>
+  <data name="Tree_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Tree_DeleteInside_one" xml:space="preserve"><value>There is {0} more item inside: it will be deleted too.</value></data>
+  <data name="Tree_DeleteInside_other" xml:space="preserve"><value>There are {0} more items inside: they will be deleted too.</value></data>
+  <data name="Tree_Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="Tree_Edit" xml:space="preserve"><value>Edit…</value></data>
+  <data name="Tree_Empty" xml:space="preserve"><value>No connections yet. Use + above to add one.</value></data>
+  <data name="Tree_ExportFolder" xml:space="preserve"><value>Export to an Orkestro file…</value></data>
+  <data name="Tree_ImportHere" xml:space="preserve"><value>Import into this folder…</value></data>
+  <data name="Tree_NewFolderName" xml:space="preserve"><value>New folder</value></data>
+  <data name="Tree_Open" xml:space="preserve"><value>Connect</value></data>
+  <data name="Tree_OpenAnother" xml:space="preserve"><value>Connect again (new session)</value></data>
+  <data name="Tree_SortAz" xml:space="preserve"><value>Sort: A–Z</value></data>
+  <data name="Tree_SortManual" xml:space="preserve"><value>Sort: manual</value></data>
+  <data name="Trust_Accept" xml:space="preserve"><value>Trust and connect</value></data>
+  <data name="Trust_ChangedText" xml:space="preserve"><value>The key of {0} is not the one remembered. If the server wasn't reinstalled, someone may be in the middle of the connection.</value></data>
+  <data name="Trust_ChangedTitle" xml:space="preserve"><value>The server key has changed</value></data>
+  <data name="Trust_NewText" xml:space="preserve"><value>{0} is connected to for the first time. Check that its key is this one; it will be remembered.</value></data>
+  <data name="Trust_NewTitle" xml:space="preserve"><value>Unknown server key</value></data>
+  <data name="Vault_ChangedText" xml:space="preserve"><value>The connections file was changed meanwhile (in Orkestro Classic). It has been read again: please repeat your change.</value></data>
+  <data name="Vault_ChangedTitle" xml:space="preserve"><value>Connections changed in another program</value></data>
+  <data name="Vault_Damaged" xml:space="preserve"><value>The file is damaged.</value></data>
+  <data name="Vault_DamagedJson" xml:space="preserve"><value>The file is damaged (it is not valid JSON).</value></data>
+  <data name="Vault_Locked" xml:space="preserve"><value>The connections file is locked.</value></data>
+  <data name="Vault_MasterNotOn" xml:space="preserve"><value>The master password is not on.</value></data>
+  <data name="Vault_NewerSchema" xml:space="preserve"><value>The file was saved by a newer version of Orkestro (format {0}). Update Orkestro.</value></data>
+  <data name="Vault_NoKey" xml:space="preserve"><value>No encryption key on this computer opens the file. If it was made on another computer, turn the master password on there first.</value></data>
+  <data name="Vault_NotOpen" xml:space="preserve"><value>The connections file is not open.</value></data>
+  <data name="Vault_NotOrkestro" xml:space="preserve"><value>This is not an Orkestro connections file.</value></data>
+  <data name="Vault_OpenFailed" xml:space="preserve"><value>The connections file couldn't be opened</value></data>
+  <data name="Menu_ImportRdm" xml:space="preserve"><value>Import from Remote Desktop Manager…</value></data>
+  <data name="Menu_ExportRdm" xml:space="preserve"><value>Export for Remote Desktop Manager…</value></data>
+  <data name="Menu_CheckUpdates" xml:space="preserve"><value>Check for updates…</value></data>
+  <data name="Tab_SendCad" xml:space="preserve"><value>Send Ctrl+Alt+Del</value></data>
+  <data name="Rdm_FileType" xml:space="preserve"><value>Remote Desktop Manager</value></data>
+  <data name="Rdm_Protected" xml:space="preserve"><value>This file was exported from Remote Desktop Manager with a file password. Export it again without one; passwords of the connections stay protected.</value></data>
+  <data name="Rdm_PasswordsFailed_one" xml:space="preserve"><value>{0} password could not be read.</value></data>
+  <data name="Rdm_PasswordsFailed_other" xml:space="preserve"><value>{0} passwords could not be read.</value></data>
+  <data name="Rdm_Skipped_one" xml:space="preserve"><value>{0} entry of another type was left out.</value></data>
+  <data name="Rdm_Skipped_other" xml:space="preserve"><value>{0} entries of other types were left out.</value></data>
+  <data name="Rdm_Saved_one" xml:space="preserve"><value>File saved with {0} password; Remote Desktop Manager opens it without asking.</value></data>
+  <data name="Rdm_Saved_other" xml:space="preserve"><value>File saved with {0} passwords; Remote Desktop Manager opens it without asking.</value></data>
+  <data name="Updates_Title" xml:space="preserve"><value>Updates</value></data>
+  <data name="Updates_Newer" xml:space="preserve"><value>Orkestro {0} is available (you have {1}).</value></data>
+  <data name="Updates_Latest" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
+  <data name="Updates_Failed" xml:space="preserve"><value>Could not check for updates: {0}</value></data>
+  <data name="Updates_Download" xml:space="preserve"><value>Download</value></data>
 </root>

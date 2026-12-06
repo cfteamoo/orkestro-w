@@ -38,20 +38,6 @@ jobs:
       - name: Tests
         run: dotnet test tests/Orkestro.Core.Tests/Orkestro.Core.Tests.csproj -c Release --logger "console;verbosity=normal"
 
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      # The interface (shared with Orkestro Classic): its types and tests.
-      - name: Interface tests
-        working-directory: web
-        run: |
-          npm ci --no-audit --no-fund
-          npm run typecheck
-          npm test
-
   app:
     name: Windows app
     needs: tests
@@ -83,19 +69,6 @@ jobs:
           New-Item -ItemType Directory -Force lib | Out-Null
           & $tlbimp.FullName "$env:WINDIR\System32\mstscax.dll" /out:lib\MSTSCLib.dll /namespace:MSTSCLib /silent
           if ($LASTEXITCODE -ne 0) { throw "TlbImp failed: $LASTEXITCODE" }
-
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-
-      # The page goes into src\Orkestro\Web, which the app takes along.
-      - name: Interface
-        working-directory: web
-        run: |
-          npm ci --no-audit --no-fund
-          npm run build
 
       - name: Build
         run: dotnet publish src/Orkestro/Orkestro.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -o out/app

@@ -152,9 +152,9 @@ public class StringsTests
     public void Formats_work()
     {
         Strings.Language = "ru";
-        Assert.EndsWith("код 5", Strings.Format("Web_MissingText", "код 5"));
-        Assert.StartsWith("Orkestro нужна", Strings.Get("Web_MissingText"));
+        Assert.Equal("Удалить папку «A»?", Strings.Format("Tree_ConfirmDeleteFolder", "A"));
+        Assert.Contains("3", Strings.Plural("Tree_DeleteInside", 3));
         Strings.Language = "en";
-        Assert.EndsWith("code 5", Strings.Format("Web_MissingText", "code 5"));
+        Assert.Equal("Delete the folder “A”?", Strings.Format("Tree_ConfirmDeleteFolder", "A"));
     }
 }

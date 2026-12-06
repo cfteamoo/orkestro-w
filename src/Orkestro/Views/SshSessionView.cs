@@ -1,0 +1,414 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.Web.WebView2.Core;
+using Orkestro.Core;
+using Orkestro.Core.Model;
+using Orkestro.Sessions;
+using Orkestro.Services;
+using Windows.ApplicationModel.DataTransfer;
+
+namespace Orkestro.Views;
+
+/// <summary>
+/// An SSH tab: SSH.NET connects, xterm.js in WebView2 draws the terminal (Terminal\terminal.html),
+/// with the colours and font of Windows Terminal.
+/// </summary>
+public sealed partial class SshSessionView : Grid, ITabContent
+{
+    private readonly MainWindow _window;
+    private readonly WebView2 _web = new();
+    private readonly InfoBar _bar = new() { IsClosable = false, IsOpen = false, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(12) };
+    private readonly object _gate = new();
+    private MemoryStream _pending = new();
+    private bool _flushQueued;
+    private SshConnection? _conn;
+    private bool _started;
+    private bool _pageReady;
+    private bool _closing;
+    private bool _connecting;
+    private int _cols = 80;
+    private int _rows = 24;
+
+    public SshSessionView(MainWindow window, string nodeId)
+    {
+        _window = window;
+        NodeId = nodeId;
+        var dark = ThemeIsDark();
+        var background = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
+        // The whole tab has the terminal's colour, so no strip of another colour shows at any moment.
+        Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(background);
+        _web.DefaultBackgroundColor = background;
+        _web.HorizontalAlignment = HorizontalAlignment.Left;
+        _web.VerticalAlignment = VerticalAlignment.Top;
+        Children.Add(_web);
+        Children.Add(_bar);
+        // WebView2 is given the tab's size explicitly every time it changes: left to itself it kept
+        // the size it had when it was made (one line high).
+        SizeChanged += (_, e) => SizeWeb(e.NewSize.Width, e.NewSize.Height);
+        Loaded += (_, _) =>
+        {
+            SizeWeb(ActualWidth, ActualHeight);
+            if (_started)
+            {
+                FocusTerminal();
+                return;
+            }
+            TryStart();
+        };
+    }
+
+    private void SizeWeb(double width, double height)
+    {
+        if (width < 1 || height < 1) return;
+        _web.Width = width;
+        _web.Height = height;
+        if (!_started) TryStart();
+    }
+
+    /// <summary>The terminal is made once the tab has its real size, after WinUI's layout pass.</summary>
+    private void TryStart()
+    {
+        if (_started || !IsLoaded || ActualHeight < 1 || ActualWidth < 1) return;
+        _started = true;
+        Log.Info($"ssh view {(int)ActualWidth}x{(int)ActualHeight}");
+        DispatcherQueue.TryEnqueue(async () =>
+        {
+            try
+            {
+                await InitAsync();
+            }
+            catch (Exception e)
+            {
+                Log.Error("ssh start", e);
+                ShowBar(L.T("Session_Failed"), e.Message, InfoBarSeverity.Error, reconnect: false);
+            }
+        });
+    }
+
+    public string? NodeId { get; }
+
+    private bool ThemeIsDark()
+    {
+        var node = _window.FindNode(NodeId);
+        var theme = node?.Get("termTheme") is { } own && own != "default" ? own : _window.Settings.TerminalTheme;
+        return theme switch
+        {
+            "light" => false,
+            "app" => _window.ActualTheme != ElementTheme.Light,
+            _ => true,
+        };
+    }
+
+    private async Task InitAsync()
+    {
+        try
+        {
+            await _web.EnsureCoreWebView2Async();
+        }
+        catch (Exception e)
+        {
+            Log.Error("webview2", e);
+            ShowBar(L.T("Ssh_NoWebView"), e.Message, InfoBarSeverity.Error, reconnect: false);
+            return;
+        }
+        var core = _web.CoreWebView2;
+        core.Settings.AreDefaultContextMenusEnabled = false;
+        core.Settings.AreDevToolsEnabled = false;
+        core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+        core.Settings.IsZoomControlEnabled = false;
+        core.Settings.IsStatusBarEnabled = false;
+        core.Settings.IsWebMessageEnabled = true;
+        core.SetVirtualHostNameToFolderMapping(
+            "orkestro.terminal", Path.Combine(AppContext.BaseDirectory, "Terminal"), CoreWebView2HostResourceAccessKind.Allow);
+        core.NewWindowRequested += (_, e) => e.Handled = true;
+        core.WebMessageReceived += OnMessage;
+        core.Navigate("https://orkestro.terminal/terminal.html");
+    }
+
+    private void OnMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
+    {
+        JsonObject? m;
+        try
+        {
+            m = JsonNode.Parse(args.WebMessageAsJson) as JsonObject;
+        }
+        catch (JsonException)
+        {
+            return;
+        }
+        if (m is null) return;
+        switch (Json.Str(m, "t"))
+        {
+            case "loaded":
+                SendInit();
+                break;
+            case "ready":
+                _cols = Json.Int(m, "cols", 80);
+                _rows = Json.Int(m, "rows", 24);
+                _pageReady = true;
+                Log.Info($"ssh terminal {_cols}x{_rows}");
+                FocusTerminal();
+                Flush();
+                _ = ConnectAsync();
+                break;
+            case "input":
+                if (Json.Str(m, "data") is { } data) _conn?.Write(data);
+                break;
+            case "resize":
+                _cols = Json.Int(m, "cols", _cols);
+                _rows = Json.Int(m, "rows", _rows);
+                _conn?.Resize(_cols, _rows);
+                break;
+            case "copy":
+                if (Json.Str(m, "text") is { Length: > 0 } text)
+                {
+                    var package = new DataPackage();
+                    package.SetText(text);
+                    Clipboard.SetContent(package);
+                }
+                break;
+            case "paste":
+                _ = PasteAsync();
+                break;
+            case "link":
+                if (Json.Str(m, "url") is { } url) MainWindow.OpenUrl(url);
+                break;
+        }
+    }
+
+    private void SendInit()
+    {
+        var s = _window.Settings;
+        Post(new JsonObject
+        {
+            ["t"] = "init",
+            ["fontSize"] = s.SshFontSize,
+            ["scrollback"] = s.SshScrollback,
+            ["theme"] = ThemeIsDark() ? TerminalThemes.Dark() : TerminalThemes.Light(),
+        });
+    }
+
+    private async Task PasteAsync()
+    {
+        try
+        {
+            var content = Clipboard.GetContent();
+            if (!content.Contains(StandardDataFormats.Text)) return;
+            var text = await content.GetTextAsync();
+            Post(new JsonObject { ["t"] = "paste", ["text"] = text });
+        }
+        catch (Exception e)
+        {
+            Log.Error("paste", e);
+        }
+    }
+
+    private async Task ConnectAsync()
+    {
+        if (_connecting || _closing) return;
+        var node = _window.FindNode(NodeId);
+        if (node is null) return;
+        _connecting = true;
+        try
+        {
+            var user = node.Username;
+            var password = _window.DecryptPassword(node);
+            if (user.Length == 0 || password is null)
+            {
+                var c = await Dialogs.CredentialsAsync(node.Host, withDomain: false, user, "");
+                if (c is null)
+                {
+                    ShowBar(L.T("Session_Ended"), "", InfoBarSeverity.Informational, reconnect: true);
+                    return;
+                }
+                user = c.Value.User;
+                password = c.Value.Password;
+            }
+
+            _bar.IsOpen = false;
+            WriteLine(L.F("Session_ConnectingTo", node.Port == 22 ? node.Host : $"{node.Host}:{node.Port}"));
+            var conn = new SshConnection();
+            conn.Data += OnData;
+            conn.Closed += e => DispatcherQueue.TryEnqueue(() => OnClosed(conn, e));
+            _conn?.Dispose();
+            _conn = conn;
+            var checkKeys = HostKeyCheckOn(node);
+            await conn.ConnectAsync(node.Host, node.Port, user, password, _cols, _rows, info => checkKeys ? AskHostKey(info) : true);
+            Log.Info("ssh connected");
+            FocusTerminal();
+        }
+        catch (Exception e)
+        {
+            if (_closing) return;
+            Log.Info($"ssh failed: {e.GetType().Name}");
+            var key = SshConnection.Explain(e);
+            ShowBar(L.T("Session_Failed"), key.Length > 0 ? L.T(key) : e.Message, InfoBarSeverity.Error, reconnect: true);
+        }
+        finally
+        {
+            _connecting = false;
+        }
+    }
+
+    private bool HostKeyCheckOn(Node node) => node.Get("hostKeyCheck") switch
+    {
+        "on" => true,
+        "off" => false,
+        _ => _window.Settings.SshHostKeyCheck,
+    };
+
+    /// <summary>Called on SSH.NET's thread: waits for the user's answer on the window's thread.</summary>
+    private bool AskHostKey(HostKeyInfo info)
+    {
+        var done = new TaskCompletionSource<bool>();
+        if (!DispatcherQueue.TryEnqueue(async () =>
+            {
+                try
+                {
+                    done.SetResult(await CheckHostKeyAsync(info));
+                }
+                catch (Exception e)
+                {
+                    Log.Error("host key", e);
+                    done.TrySetResult(false);
+                }
+            }))
+        {
+            return false;
+        }
+        return done.Task.GetAwaiter().GetResult();
+    }
+
+    /// <summary>Remembered keys are trusted; a new one is asked about and remembered; a changed one is warned about.</summary>
+    private async Task<bool> CheckHostKeyAsync(HostKeyInfo info)
+    {
+        var trust = _window.GetTrust();
+        var same = trust.FirstOrDefault(t => Json.Str(t, "kind") == "ssh" && string.Equals(Json.Str(t, "host"), info.Host, StringComparison.OrdinalIgnoreCase)
+                                             && Json.Int(t, "port", 22) == info.Port);
+        if (same is not null && Json.Str(same, "fingerprint") == info.Fingerprint) return true;
+        var changed = same is not null;
+        var text = (changed ? L.F("Trust_ChangedText", info.Host) : L.F("Trust_NewText", info.Host))
+                   + $"\n\n{info.KeyType}\n{info.Fingerprint}";
+        var ok = await Dialogs.ConfirmAsync(changed ? L.T("Trust_ChangedTitle") : L.T("Trust_NewTitle"), text, L.T("Trust_Accept"));
+        if (!ok) return false;
+        if (same is not null) trust.Remove(same);
+        trust.Add(new JsonObject
+        {
+            ["kind"] = "ssh",
+            ["host"] = info.Host,
+            ["port"] = info.Port,
+            ["fingerprint"] = info.Fingerprint,
+            ["keyType"] = info.KeyType,
+            ["savedAt"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture),
+        });
+        await _window.SaveTrustAsync(trust);
+        return true;
+    }
+
+    private void OnClosed(SshConnection conn, Exception? e)
+    {
+        if (_closing || !ReferenceEquals(conn, _conn)) return;
+        Log.Info($"ssh closed {(e is null ? "" : e.GetType().Name)}");
+        WriteLine(L.T("Session_Ended"));
+        var key = e is null ? "" : SshConnection.Explain(e);
+        ShowBar(L.T("Session_Ended"), e is null ? "" : key.Length > 0 ? L.T(key) : e.Message, InfoBarSeverity.Informational, reconnect: true);
+    }
+
+    private void ShowBar(string title, string message, InfoBarSeverity severity, bool reconnect)
+    {
+        _bar.Title = title;
+        _bar.Message = message;
+        _bar.Severity = severity;
+        if (reconnect)
+        {
+            var again = new Button { Content = L.T("Session_Reconnect") };
+            again.Click += (_, _) => _ = ConnectAsync();
+            _bar.ActionButton = again;
+        }
+        else
+        {
+            _bar.ActionButton = null;
+        }
+        _bar.IsOpen = true;
+    }
+
+    /// <summary>A grey line in the terminal (connecting, ended).</summary>
+    private void WriteLine(string text) => Post(new JsonObject { ["t"] = "text", ["s"] = $"\r\n\u001b[90m{text}\u001b[0m\r\n" });
+
+    // ---- output: gathered on SSH.NET's thread, sent to the page in batches ----
+
+    private void OnData(byte[] data)
+    {
+        bool queue;
+        lock (_gate)
+        {
+            _pending.Write(data, 0, data.Length);
+            queue = !_flushQueued;
+            _flushQueued = true;
+        }
+        if (queue) DispatcherQueue.TryEnqueue(Flush);
+    }
+
+    private void Flush()
+    {
+        byte[] bytes;
+        lock (_gate)
+        {
+            _flushQueued = false;
+            if (!_pageReady || _pending.Length == 0) return;
+            bytes = _pending.ToArray();
+            _pending = new MemoryStream();
+        }
+        Post(new JsonObject { ["t"] = "data", ["b"] = Convert.ToBase64String(bytes) });
+    }
+
+    private void Post(JsonObject message)
+    {
+        try
+        {
+            _web.CoreWebView2?.PostWebMessageAsJson(Json.WriteCompact(message));
+        }
+        catch (Exception e)
+        {
+            Log.Error("post to terminal", e);
+        }
+    }
+
+    public void SetSelected(bool selected)
+    {
+        if (selected && _pageReady) DispatcherQueue.TryEnqueue(FocusTerminal);
+    }
+
+    /// <summary>
+    /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
+    /// click was needed), then the page focuses the terminal.
+    /// </summary>
+    private void FocusTerminal()
+    {
+        if (_closing) return;
+        _web.Focus(FocusState.Programmatic);
+        Post(new JsonObject { ["t"] = "focus" });
+    }
+
+    public void UpdateNative()
+    {
+        // WebView2 is drawn inside the window: nothing to place.
+    }
+
+    public void Close()
+    {
+        _closing = true;
+        _conn?.Dispose();
+        _conn = null;
+        try
+        {
+            _web.Close();
+        }
+        catch (Exception)
+        {
+            // already closed
+        }
+    }
+}

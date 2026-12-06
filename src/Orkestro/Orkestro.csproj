@@ -21,8 +21,6 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <PublishTrimmed>false</PublishTrimmed>
     <PublishReadyToRun>false</PublishReadyToRun>
-    <!-- LibraryImport (Host\Win32.cs) generates its marshalling code. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
@@ -41,8 +39,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The interface: the page built from web\ (npm run build) into Web\, shown in WebView2. -->
-    <Content Include="Web\**" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The SSH terminal page: xterm.js (MIT, see Terminal\xterm-LICENSE.txt) in WebView2. -->
+    <Content Include="Terminal\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Orkestro.ico" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

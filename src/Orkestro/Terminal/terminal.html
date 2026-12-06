@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <!-- The SSH terminal of Orkestro: xterm.js (MIT, xterm-LICENSE.txt). Talks to the app through
+       window.chrome.webview messages; see terminal.js. -->
+  <link rel="stylesheet" href="xterm.css">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #0c0c0c; }
+    #term { position: absolute; top: 6px; right: 4px; bottom: 4px; left: 10px; }
+  </style>
+</head>
+<body>
+  <div id="term"></div>
+  <script src="xterm.js"></script>
+  <script src="addon-fit.js"></script>
+  <script src="addon-web-links.js"></script>
+  <script src="terminal.js"></script>
+</body>
+</html>

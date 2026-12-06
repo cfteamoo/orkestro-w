@@ -6,11 +6,6 @@
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | SSH connections | MIT |
 | [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) (through SSH.NET) | SSH cryptography | MIT |
 | [Konscious.Security.Cryptography.Argon2](https://github.com/kmaragon/Konscious.Security.Cryptography) | Master password and share file keys | MIT |
-| [React](https://react.dev) | The interface | MIT |
-| [Zustand](https://github.com/pmndrs/zustand) | The interface's state | MIT |
-| [Lucide](https://lucide.dev) | Icons | ISC |
-| [Tailwind CSS](https://tailwindcss.com) | Styles | MIT |
-| [xterm.js](https://github.com/xtermjs/xterm.js) with the fit, search, web-links and WebGL add-ons | The terminal | MIT |
-| [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser) | Reading and writing .rdm files | MIT |
-| Microsoft Edge WebView2 (part of Windows) | Shows the interface | Microsoft |
+| [xterm.js](https://github.com/xtermjs/xterm.js) 5.5.0 with the fit and web-links add-ons | The terminal (`src/Orkestro/Terminal`, license in `xterm-LICENSE.txt`) | MIT |
+| Microsoft Edge WebView2 (part of Windows) | Shows the terminal | Microsoft |
 | Remote Desktop ActiveX control (`mstscax.dll`, part of Windows) | Remote Desktop sessions | Microsoft |

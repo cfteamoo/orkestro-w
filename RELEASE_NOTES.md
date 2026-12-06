@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.8
+
+Back to the look of 0.3 (WinUI, Windows' own controls), with every Remote Desktop and SSH fix made
+since then.
+
+- The interface is again the one of 0.3: the tree, tabs and menus of WinUI, settings in a tab with
+  their sections on the left, the connection editor of 0.3. The web interface of 0.6–0.7 is gone.
+- Remote Desktop: the picture is Windows' client window kept over the tab (0.4); it follows the
+  window and hides when the window is minimized.
+- Remote Desktop: the scale is sent to the server after signing in, and again a little later, so
+  it no longer stays at 100 %.
+- Remote Desktop: a dialog or another tab over a session shows its last picture, not an empty
+  area; switching tabs doesn't blink.
+- Remote Desktop: the performance settings (desktop background, visual styles, font smoothing…)
+  are applied. Right-click on a Remote Desktop tab → Send Ctrl+Alt+Del.
+- SSH: the terminal takes the keyboard at once (0.4).
+- ☰ menu: import from Remote Desktop Manager (.rdm, passwords included), export for it, and
+  "Check for updates". At start Orkestro looks for a newer version and offers it once.
+
 ## 0.7
 
 More like a Windows program, fewer signs of a web page.

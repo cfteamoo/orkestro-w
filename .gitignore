@@ -6,5 +6,3 @@ out/
 node_modules/
 # Generated on the build machine from Windows' own mstscax.dll (see .github/workflows/build.yml).
 lib/MSTSCLib.dll
-# The page, built from web\ by the build (npm run build).
-src/Orkestro/Web/
