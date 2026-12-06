@@ -1,0 +1,26 @@
+[
+  {
+    "password": "password",
+    "memoryCost": 19456,
+    "timeCost": 2,
+    "parallelism": 1,
+    "salt": "AQEBAQEBAQEBAQEBAQEBAQ==",
+    "key": "FGlXh8itGiEPkJl4VLoHXFF7l5JO1RPiRKoFjEigPqM="
+  },
+  {
+    "password": "пароль",
+    "memoryCost": 19456,
+    "timeCost": 2,
+    "parallelism": 1,
+    "salt": "BwcHBwcHBwcHBwcHBwcHBw==",
+    "key": "nJDPLJLOAIrAWCpXCqnYVQJIr6jGnsaFKx+s2Vxkz1o="
+  },
+  {
+    "password": "x",
+    "memoryCost": 19456,
+    "timeCost": 2,
+    "parallelism": 1,
+    "salt": "/////////////////////w==",
+    "key": "A2sN8N4c5hySG6FMpxR2Ngxxy6LSMP/K8EHET8PtzoE="
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "name": "orkestro-test-fixtures",
+  "private": true,
+  "type": "module",
+  "description": "Writes test fixtures the way Orkestro Classic writes its files",
+  "dependencies": {
+    "@node-rs/argon2": "2.2.2"
+  }
+}

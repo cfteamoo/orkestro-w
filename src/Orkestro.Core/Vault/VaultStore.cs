@@ -1,0 +1,681 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+
+namespace Orkestro.Core.Vault;
+
+/// <summary>Where the files are. Orkestro and Orkestro Classic use the same ones.</summary>
+/// <param name="Vault">Documents\Orkestro\Connections.orkestro</param>
+/// <param name="KeyFile">%APPDATA%\Orkestro\vault.key: the key when no master password is set.</param>
+/// <param name="BackupDir">Documents\Orkestro\Backups</param>
+/// <param name="VersionFile">This app's own record of the version that last opened the file.</param>
+public sealed record VaultPaths(string Vault, string KeyFile, string BackupDir, string VersionFile);
+
+public enum VaultStatus
+{
+    Locked,
+    Unlocked,
+}
+
+public enum BackupKind
+{
+    Auto,
+    Manual,
+    Update,
+    Restore,
+}
+
+/// <summary>Can this backup be opened here?</summary>
+public enum BackupAccess
+{
+    Key,
+    Master,
+    OtherKey,
+    Damaged,
+}
+
+public sealed record BackupInfo(string Name, DateTimeOffset Time, long Size, BackupKind Kind, string? Version, BackupAccess Access);
+
+public sealed class WrongPasswordException() : Exception("wrong master password");
+
+/// <summary>The file was changed by another program (Orkestro Classic) since it was read here.</summary>
+public sealed class VaultChangedOnDiskException() : Exception("the connections file was changed by another program");
+
+/// <summary>Writing is off while Orkestro Classic has the same file open.</summary>
+public sealed class VaultReadOnlyException() : Exception("the connections file is open in Orkestro Classic");
+
+/// <summary>A message for the user; <see cref="Key"/> names the interface string.</summary>
+public sealed class VaultException(string key) : Exception(key)
+{
+    public string Key { get; } = key;
+}
+
+/// <summary>
+/// The connections file plus its key, as in Orkestro Classic (src/main/vault/store.ts):
+/// the key file, the old keys (vault.key.old), the master password, backups and restoring them.
+/// Keys are never deleted; the one exception is turning the master password on, after every
+/// backup has been re-encrypted and checked.
+/// </summary>
+public sealed class VaultStore(VaultPaths paths)
+{
+    /// <summary>Backups made before a new version and before a restore: the last 5 are kept.</summary>
+    public const int BackupsKept = 5;
+
+    private static readonly Regex BackupName = new(
+        @"^Connections-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(.+)\.orkestro$", RegexOptions.CultureInvariant);
+
+    private static readonly TimeSpan Day = TimeSpan.FromDays(1);
+
+    private readonly SemaphoreSlim _writing = new(1, 1);
+    private VaultFile? _file;
+    private byte[]? _key;
+
+    /// <summary>The file text as it was last read or written here: anything else on disk was written by another program.</summary>
+    private string? _diskText;
+
+    public VaultPaths Paths { get; } = paths;
+
+    public VaultStatus Status => _key is null ? VaultStatus.Locked : VaultStatus.Unlocked;
+
+    public bool IsOpen => _file is not null;
+
+    public bool HasMasterPassword => _file?.Kdf is not null;
+
+    /// <summary>Set while Orkestro Classic is open: nothing is written to the connections file.</summary>
+    public bool ReadOnly { get; set; }
+
+    /// <summary>The open file. Its settings can be read while locked; the nodes need the key.</summary>
+    public VaultFile File => _file ?? throw new VaultException("Vault_NotOpen");
+
+    /// <summary>
+    /// Open the file. Without a file a new one is made (no master password). Without a master
+    /// password it unlocks right away with the key file; with one it stays locked until
+    /// <see cref="UnlockAsync"/>.
+    /// </summary>
+    public async Task<VaultStatus> OpenAsync()
+    {
+        if (!System.IO.File.Exists(Paths.Vault))
+        {
+            if (ReadOnly) throw new VaultReadOnlyException();
+            await CreateNewAsync();
+            return Status;
+        }
+        var text = await System.IO.File.ReadAllTextAsync(Paths.Vault);
+        var file = VaultFile.Parse(text);
+        _key = null;
+        if (file.Kdf is null) _key = await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly);
+        _file = file;
+        _diskText = text;
+        return Status;
+    }
+
+    /// <summary>
+    /// Read the file again after another program wrote it. The key stays if it still opens it;
+    /// otherwise the key file and old keys are tried (no master password), or it is locked.
+    /// </summary>
+    public async Task<VaultStatus> ReloadAsync()
+    {
+        if (!System.IO.File.Exists(Paths.Vault)) return Status;
+        var text = await System.IO.File.ReadAllTextAsync(Paths.Vault);
+        var file = VaultFile.Parse(text);
+        var key = _key is not null && VaultCrypto.CheckKey(file.Sentinel, _key) ? _key : null;
+        if (key is null && file.Kdf is null) key = await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly);
+        _file = file;
+        _key = key;
+        _diskText = text;
+        return Status;
+    }
+
+    /// <summary>Has another program written the file since it was read or written here?</summary>
+    public async Task<bool> ChangedOnDiskAsync()
+    {
+        if (_diskText is null) return false;
+        try
+        {
+            return await System.IO.File.ReadAllTextAsync(Paths.Vault) != _diskText;
+        }
+        catch (IOException)
+        {
+            return false; // being replaced right now; the next check sees it
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    public async Task UnlockAsync(string password)
+    {
+        var kdf = _file?.Kdf ?? throw new VaultException("Vault_MasterNotOn");
+        var key = await VaultCrypto.DeriveKeyAsync(password, kdf);
+        if (!VaultCrypto.CheckKey(_file.Sentinel, key)) throw new WrongPasswordException();
+        _key = key;
+    }
+
+    public void Lock()
+    {
+        if (_file?.Kdf is not null) _key = null;
+    }
+
+    public Secret Encrypt(string plaintext) => VaultCrypto.Encrypt(plaintext, RequireKey());
+
+    public string Decrypt(Secret secret) => VaultCrypto.Decrypt(secret, RequireKey());
+
+    /// <summary>Write the open file (nodes and settings as they are now).</summary>
+    public Task SaveAsync()
+    {
+        RequireOpen();
+        return WriteAsync(File.Serialize());
+    }
+
+    /// <summary>Remembered server certificates and keys.</summary>
+    public List<JsonObject> GetTrust()
+    {
+        var t = File.Trust;
+        if (t is null) return [];
+        try
+        {
+            return JsonNode.Parse(VaultCrypto.Decrypt(t, RequireKey())) is JsonArray list
+                ? list.OfType<JsonObject>().ToList()
+                : [];
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    public Task SaveTrustAsync(IReadOnlyList<JsonObject> entries)
+    {
+        var key = RequireKey();
+        var array = new JsonArray(entries.Select(e => (JsonNode)e.DeepClone()).ToArray());
+        File.Trust = entries.Count > 0 ? VaultCrypto.Encrypt(Json.WriteCompact(array), key) : null;
+        return SaveAsync();
+    }
+
+    // ---- master password ----
+
+    /// <summary>
+    /// Turn the master password on. Every backup this computer's keys open is re-encrypted with it
+    /// too; only when all of them are done are the keys deleted (vault.key and the old keys): the
+    /// one case where keys are deleted, so that no key is left on the disk.
+    /// </summary>
+    public async Task EnableMasterPasswordAsync(string password)
+    {
+        var oldKey = RequireKey();
+        RequireWritable();
+        var kdf = KdfParams.CreateNew();
+        var newKey = await VaultCrypto.DeriveKeyAsync(password, kdf);
+        var keys = new List<byte[]> { oldKey };
+        if (await ReadKeyFileAsync() is { } current) keys.Add(current);
+        keys.AddRange(await OldKeysAsync());
+        var backups = await PrepareBackupsAsync(keys, newKey, kdf);
+        CommitBackups(backups);
+        var next = RekeyFile(File, oldKey, newKey);
+        next.Kdf = kdf;
+        next.Settings.MasterPassword = true;
+        await WriteAsync(next.Serialize());
+        _file = next;
+        _key = newKey;
+        DeleteIfExists(Paths.KeyFile);
+        DeleteIfExists(OldKeysFile);
+    }
+
+    /// <summary>
+    /// Turn the master password off: one new key for this computer; the file and every backup the
+    /// password opens are re-encrypted with it. A key file that is there anyway joins the old keys.
+    /// </summary>
+    public async Task DisableMasterPasswordAsync()
+    {
+        var oldKey = RequireKey();
+        RequireWritable();
+        var newKey = VaultCrypto.NewKey();
+        var backups = await PrepareBackupsAsync([oldKey], newKey, null);
+        if (await ReadKeyFileAsync() is { } prev) await RetireKeyAsync(prev);
+        // The key first: whatever happens next, what is already re-encrypted can be opened.
+        await WriteAtomicAsync(Paths.KeyFile, Convert.ToBase64String(newKey));
+        CommitBackups(backups);
+        var next = RekeyFile(File, oldKey, newKey);
+        next.Kdf = null;
+        next.Settings.MasterPassword = false;
+        await WriteAsync(next.Serialize());
+        _file = next;
+        _key = newKey;
+    }
+
+    /// <summary>Change the master password; the current one is checked first.</summary>
+    public async Task ChangeMasterPasswordAsync(string current, string password)
+    {
+        var oldKey = RequireKey();
+        RequireWritable();
+        var kdf = File.Kdf ?? throw new VaultException("Vault_MasterNotOn");
+        var check = await VaultCrypto.DeriveKeyAsync(current, kdf);
+        if (!VaultCrypto.CheckKey(File.Sentinel, check)) throw new WrongPasswordException();
+        var newKdf = KdfParams.CreateNew();
+        var newKey = await VaultCrypto.DeriveKeyAsync(password, newKdf);
+        var backups = await PrepareBackupsAsync([oldKey], newKey, newKdf);
+        CommitBackups(backups);
+        var next = RekeyFile(File, oldKey, newKey);
+        next.Kdf = newKdf;
+        await WriteAsync(next.Serialize());
+        _file = next;
+        _key = newKey;
+    }
+
+    /// <summary>
+    /// Re-encrypt into temporary files every backup that one of <paramref name="keys"/> opens, and
+    /// check each one: every secret must open with the new key. On any failure the temporary
+    /// files go and the error is thrown, so nothing has changed. Backups the keys don't open stay
+    /// as they are.
+    /// </summary>
+    private async Task<List<string>> PrepareBackupsAsync(IReadOnlyList<byte[]> keys, byte[] newKey, KdfParams? kdf)
+    {
+        var done = new List<string>();
+        try
+        {
+            foreach (var b in await ListBackupsAsync())
+            {
+                var path = Path.Combine(Paths.BackupDir, b.Name);
+                VaultFile file;
+                try
+                {
+                    file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path));
+                }
+                catch (Exception)
+                {
+                    continue; // damaged: left as it is
+                }
+                var oldKey = keys.FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k));
+                if (oldKey is null) continue;
+                var next = RekeyFile(file, oldKey, newKey);
+                next.Kdf = kdf;
+                next.Settings.MasterPassword = kdf is not null;
+                var tmp = path + ".tmp";
+                await WriteAtomicAsync(tmp, next.Serialize());
+                done.Add(tmp);
+                var back = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(tmp));
+                if (!VaultCrypto.CheckKey(back.Sentinel, newKey)) throw new CryptographicException("backup check failed");
+                foreach (var n in back.Nodes)
+                {
+                    if (n.Password is { } s) VaultCrypto.Decrypt(s, newKey);
+                }
+                if (back.Trust is { } t) VaultCrypto.Decrypt(t, newKey);
+            }
+            return done;
+        }
+        catch (Exception)
+        {
+            foreach (var t in done) DeleteIfExists(t);
+            throw;
+        }
+    }
+
+    private static void CommitBackups(IEnumerable<string> tmps)
+    {
+        foreach (var tmp in tmps) System.IO.File.Move(tmp, tmp[..^".tmp".Length], overwrite: true);
+    }
+
+    // ---- backups ----
+
+    /// <summary>
+    /// Back the file up before the first launch of a new version of this app. Returns the copy,
+    /// or null when none was needed.
+    /// </summary>
+    public async Task<string?> BackupIfNewVersionAsync(string appVersion)
+    {
+        string? last = null;
+        try
+        {
+            last = (await System.IO.File.ReadAllTextAsync(Paths.VersionFile)).Trim();
+        }
+        catch (Exception)
+        {
+            // first launch
+        }
+        string? copy = null;
+        if (last != appVersion && System.IO.File.Exists(Paths.Vault)) copy = await BackupAsync($"before-{appVersion}");
+        await WriteAtomicAsync(Paths.VersionFile, appVersion);
+        return copy;
+    }
+
+    /// <summary>
+    /// Copy the file into the backup folder. label: "auto", "manual", "restore" or
+    /// "before-&lt;version&gt;". keep: automatic and manual backups kept (the others: <see cref="BackupsKept"/>).
+    /// </summary>
+    public async Task<string> BackupAsync(string label, int keep = 7)
+    {
+        Directory.CreateDirectory(Paths.BackupDir);
+        var stamp = DateTime.UtcNow.ToString("yyyy'-'MM'-'dd'T'HH'-'mm'-'ss'-'fff'Z'", CultureInfo.InvariantCulture);
+        var safe = Regex.Replace(label, @"[^\w.-]", "_", RegexOptions.ECMAScript);
+        var dest = Path.Combine(Paths.BackupDir, $"Connections-{stamp}-{safe}.orkestro");
+        System.IO.File.Copy(Paths.Vault, dest, overwrite: false);
+        await PruneBackupsAsync(keep);
+        return dest;
+    }
+
+    /// <summary>Backups, newest first.</summary>
+    public async Task<List<BackupInfo>> ListBackupsAsync()
+    {
+        if (!Directory.Exists(Paths.BackupDir)) return [];
+        var found = new List<(string Name, DateTimeOffset Time, long Size, BackupKind Kind, string? Version)>();
+        foreach (var path in Directory.EnumerateFiles(Paths.BackupDir))
+        {
+            var name = Path.GetFileName(path);
+            var m = BackupName.Match(name);
+            if (!m.Success) continue;
+            if (StampTime(m.Groups[1].Value) is not { } time) continue;
+            long size;
+            try
+            {
+                size = new FileInfo(path).Length;
+            }
+            catch (Exception)
+            {
+                continue;
+            }
+            var (kind, version) = KindOf(m.Groups[2].Value);
+            found.Add((name, time, size, kind, version));
+        }
+        found.Sort((a, b) => b.Time.CompareTo(a.Time));
+        var keys = new List<byte[]>();
+        if (await ReadKeyFileAsync() is { } current) keys.Add(current);
+        keys.AddRange(await OldKeysAsync());
+        var result = new List<BackupInfo>();
+        foreach (var f in found)
+        {
+            var access = await BackupAccessAsync(Path.Combine(Paths.BackupDir, f.Name), keys);
+            result.Add(new BackupInfo(f.Name, f.Time, f.Size, f.Kind, f.Version, access));
+        }
+        return result;
+    }
+
+    private static async Task<BackupAccess> BackupAccessAsync(string path, IReadOnlyList<byte[]> keys)
+    {
+        VaultFile file;
+        try
+        {
+            file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path));
+        }
+        catch (Exception)
+        {
+            return BackupAccess.Damaged;
+        }
+        if (file.Kdf is not null) return BackupAccess.Master;
+        return keys.Any(k => VaultCrypto.CheckKey(file.Sentinel, k)) ? BackupAccess.Key : BackupAccess.OtherKey;
+    }
+
+    /// <summary>
+    /// An automatic backup when one is due: a day or a week since the newest automatic or manual
+    /// backup, or "launch" (the caller runs it once per start). Returns the copy, or null.
+    /// </summary>
+    public async Task<string?> AutoBackupIfDueAsync(string frequency, int keep, DateTimeOffset? now = null)
+    {
+        if (!System.IO.File.Exists(Paths.Vault)) return null;
+        if (frequency != "launch")
+        {
+            var last = (await ListBackupsAsync()).FirstOrDefault(b => b.Kind is BackupKind.Auto or BackupKind.Manual);
+            var interval = frequency == "weekly" ? 7 * Day : Day;
+            if (last is not null && (now ?? DateTimeOffset.UtcNow) - last.Time < interval) return null;
+        }
+        return await BackupAsync("auto", keep);
+    }
+
+    /// <summary>
+    /// Restore a backup: the current file is backed up first ("restore"), then replaced and opened
+    /// again. A backup that can't be opened here (damaged, or made with another key) is refused
+    /// before anything changes. One made with a key this computer had before comes back as it is
+    /// and its key becomes the current one; the current key joins the old ones.
+    /// </summary>
+    public async Task<VaultStatus> RestoreBackupAsync(string name)
+    {
+        RequireWritable();
+        if (!BackupName.IsMatch(name) || Path.GetFileName(name) != name) throw new ArgumentException("invalid backup name", nameof(name));
+        var text = await System.IO.File.ReadAllTextAsync(Path.Combine(Paths.BackupDir, name));
+        var file = VaultFile.Parse(text);
+        byte[]? switchTo = null;
+        if (file.Kdf is null)
+        {
+            var key = await ReadKeyFileAsync();
+            if (key is null || !VaultCrypto.CheckKey(file.Sentinel, key))
+            {
+                switchTo = (await OldKeysAsync()).FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k))
+                    ?? throw new VaultException("Backup_OtherKey");
+            }
+        }
+        if (System.IO.File.Exists(Paths.Vault)) await BackupAsync("restore");
+        // The key first: if the file write fails, opening still finds the current file's key among the old.
+        if (switchTo is not null) await MakeCurrentKeyAsync(switchTo);
+        await _writing.WaitAsync();
+        try
+        {
+            await WriteAtomicAsync(Paths.Vault, text);
+            _diskText = text;
+        }
+        finally
+        {
+            _writing.Release();
+        }
+        return await OpenAsync();
+    }
+
+    private async Task PruneBackupsAsync(int keep)
+    {
+        var all = await ListBackupsAsync();
+        var regular = all.Where(b => b.Kind is BackupKind.Auto or BackupKind.Manual).Skip(Math.Max(1, keep));
+        var other = all.Where(b => b.Kind is BackupKind.Update or BackupKind.Restore).Skip(BackupsKept);
+        foreach (var b in regular.Concat(other)) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
+    }
+
+    private static DateTimeOffset? StampTime(string stamp) =>
+        DateTimeOffset.TryParseExact(
+            stamp, "yyyy'-'MM'-'dd'T'HH'-'mm'-'ss'-'fff'Z'", CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var t)
+            ? t
+            : null;
+
+    private static (BackupKind, string?) KindOf(string label) => label switch
+    {
+        "auto" => (BackupKind.Auto, null),
+        "manual" => (BackupKind.Manual, null),
+        "restore" => (BackupKind.Restore, null),
+        _ when label.StartsWith("before-", StringComparison.Ordinal) => (BackupKind.Update, label[7..]),
+        _ => (BackupKind.Manual, null),
+    };
+
+    // ---- keys ----
+
+    /// <summary>
+    /// The key that opens a file without a master password: the key file, or one of the old keys —
+    /// which then becomes the current one again (the current one joins the old keys).
+    /// </summary>
+    private async Task<byte[]> KeyForAsync(Secret sentinel, bool switchIfOld)
+    {
+        if (await ReadKeyFileAsync() is { } key && VaultCrypto.CheckKey(sentinel, key)) return key;
+        var old = (await OldKeysAsync()).FirstOrDefault(k => VaultCrypto.CheckKey(sentinel, k))
+            ?? throw new VaultException("Vault_NoKey");
+        if (switchIfOld) await MakeCurrentKeyAsync(old);
+        return old;
+    }
+
+    private async Task CreateNewAsync()
+    {
+        // The key this computer already has, if any: a new file made after the old one was deleted
+        // keeps the key, so every backup still opens.
+        var key = await ReadKeyFileAsync();
+        if (key is null)
+        {
+            key = VaultCrypto.NewKey();
+            await WriteAtomicAsync(Paths.KeyFile, Convert.ToBase64String(key));
+        }
+        _key = key;
+        _file = VaultFile.CreateNew(key);
+        _diskText = null;
+        await WriteAsync(_file.Serialize(), checkDisk: false);
+    }
+
+    /// <summary>Where keys this computer had before are kept, one per line: "&lt;date&gt; &lt;base64&gt;".</summary>
+    private string OldKeysFile => Paths.KeyFile + ".old";
+
+    /// <summary>Keep a key that is being replaced: backups made with it still open.</summary>
+    private async Task RetireKeyAsync(byte[] key)
+    {
+        if ((await OldKeysAsync()).Any(k => k.AsSpan().SequenceEqual(key))) return;
+        var lines = (await ReadOldKeysTextAsync()).Split('\n').Where(l => l.Trim().Length > 0).ToList();
+        lines.Add($"{DateTime.UtcNow.ToString("yyyy'-'MM'-'dd'T'HH':'mm':'ss'.'fff'Z'", CultureInfo.InvariantCulture)} {Convert.ToBase64String(key)}");
+        await WriteAtomicAsync(OldKeysFile, string.Join('\n', lines) + "\n");
+    }
+
+    /// <summary>An old key becomes this computer's key again; the current one is kept with the old keys first.</summary>
+    private async Task MakeCurrentKeyAsync(byte[] key)
+    {
+        var current = await ReadKeyFileAsync();
+        if (current is not null && current.AsSpan().SequenceEqual(key)) return;
+        if (current is not null) await RetireKeyAsync(current);
+        var b64 = Convert.ToBase64String(key);
+        await WriteAtomicAsync(Paths.KeyFile, b64);
+        var lines = (await ReadOldKeysTextAsync()).Split('\n')
+            .Where(l => l.Trim().Length > 0 && l.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() != b64)
+            .ToList();
+        await WriteAtomicAsync(OldKeysFile, lines.Count > 0 ? string.Join('\n', lines) + "\n" : "");
+    }
+
+    private async Task<string> ReadOldKeysTextAsync()
+    {
+        try
+        {
+            return await System.IO.File.ReadAllTextAsync(OldKeysFile);
+        }
+        catch (Exception)
+        {
+            return "";
+        }
+    }
+
+    /// <summary>Keys this computer had before, newest last.</summary>
+    private async Task<List<byte[]>> OldKeysAsync()
+    {
+        var result = new List<byte[]>();
+        foreach (var line in (await ReadOldKeysTextAsync()).Split('\n'))
+        {
+            var b64 = line.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            if (b64 is null) continue;
+            try
+            {
+                var k = Convert.FromBase64String(b64);
+                if (k.Length == VaultCrypto.KeyLength) result.Add(k);
+            }
+            catch (FormatException)
+            {
+                // not a key
+            }
+        }
+        return result;
+    }
+
+    private async Task<byte[]?> ReadKeyFileAsync()
+    {
+        try
+        {
+            var k = Convert.FromBase64String((await System.IO.File.ReadAllTextAsync(Paths.KeyFile)).Trim());
+            return k.Length == VaultCrypto.KeyLength ? k : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    // ---- writing ----
+
+    /// <summary>
+    /// Write the connections file. Refused while Orkestro Classic has it open, and when another
+    /// program changed it since it was read here (then it must be read again first).
+    /// </summary>
+    private async Task WriteAsync(string text, bool checkDisk = true)
+    {
+        RequireWritable();
+        await _writing.WaitAsync();
+        try
+        {
+            if (checkDisk && _diskText is not null && System.IO.File.Exists(Paths.Vault))
+            {
+                var onDisk = await System.IO.File.ReadAllTextAsync(Paths.Vault);
+                if (onDisk != _diskText) throw new VaultChangedOnDiskException();
+            }
+            await WriteAtomicAsync(Paths.Vault, text);
+            _diskText = text;
+        }
+        finally
+        {
+            _writing.Release();
+        }
+    }
+
+    /// <summary>
+    /// To a temporary file next to it, flushed to the disk, then moved over the old one: a power
+    /// loss can't leave a half-written or empty file.
+    /// </summary>
+    private static async Task WriteAtomicAsync(string path, string text)
+    {
+        var dir = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(dir);
+        var tmp = Path.Combine(dir, $".{Path.GetFileName(path)}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var fs = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var bytes = new System.Text.UTF8Encoding(false).GetBytes(text);
+                await fs.WriteAsync(bytes);
+                fs.Flush(flushToDisk: true);
+            }
+            System.IO.File.Move(tmp, path, overwrite: true);
+        }
+        catch (Exception)
+        {
+            DeleteIfExists(tmp);
+            throw;
+        }
+    }
+
+    private static void DeleteIfExists(string path)
+    {
+        try
+        {
+            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+        }
+        catch (Exception)
+        {
+            // best effort
+        }
+    }
+
+    private void RequireOpen()
+    {
+        if (_file is null) throw new VaultException("Vault_NotOpen");
+    }
+
+    private void RequireWritable()
+    {
+        if (ReadOnly) throw new VaultReadOnlyException();
+    }
+
+    private byte[] RequireKey()
+    {
+        if (_file is null || _key is null) throw new VaultException("Vault_Locked");
+        return _key;
+    }
+
+    /// <summary>The file with every secret (and the trust list) re-encrypted from one key to another.</summary>
+    private static VaultFile RekeyFile(VaultFile file, byte[] oldKey, byte[] newKey)
+    {
+        var next = file.Clone();
+        foreach (var n in next.Nodes)
+        {
+            if (n.Password is { } s) n.Password = VaultCrypto.Encrypt(VaultCrypto.Decrypt(s, oldKey), newKey);
+        }
+        if (next.Trust is { } t) next.Trust = VaultCrypto.Encrypt(VaultCrypto.Decrypt(t, oldKey), newKey);
+        next.Sentinel = VaultCrypto.MakeSentinel(newKey);
+        return next;
+    }
+}

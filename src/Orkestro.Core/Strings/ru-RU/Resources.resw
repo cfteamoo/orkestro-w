@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Orkestro interface strings (Russian). Every string has the same key in en-US and ru-RU;
+     plurals: _one / _other (English), _one / _few / _many (Russian). -->
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="About_Releases" xml:space="preserve"><value>Релизы на GitHub</value></data>
+  <data name="About_Text" xml:space="preserve"><value>Менеджер подключений по RDP и SSH. Работает с тем же файлом подключений, что и Orkestro Classic.</value></data>
+  <data name="About_Version" xml:space="preserve"><value>Версия {0}</value></data>
+  <data name="App_SaveFailedText" xml:space="preserve"><value>Не удалось записать файл подключений: {0}</value></data>
+  <data name="App_SaveFailedTitle" xml:space="preserve"><value>Изменения не сохранены</value></data>
+  <data name="Backup_Daily" xml:space="preserve"><value>Раз в день</value></data>
+  <data name="Backup_Damaged" xml:space="preserve"><value>файл повреждён</value></data>
+  <data name="Backup_Empty" xml:space="preserve"><value>Бэкапов пока нет</value></data>
+  <data name="Backup_Enabled" xml:space="preserve"><value>Делать бэкап</value></data>
+  <data name="Backup_Frequency" xml:space="preserve"><value>Как часто</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Копии файла подключений. Пароли в них зашифрованы, как и в самом файле.</value></data>
+  <data name="Backup_Keep" xml:space="preserve"><value>Хранить</value></data>
+  <data name="Backup_KeepN_few" xml:space="preserve"><value>Последние {0}</value></data>
+  <data name="Backup_KeepN_many" xml:space="preserve"><value>Последние {0}</value></data>
+  <data name="Backup_KeepN_one" xml:space="preserve"><value>Последний {0}</value></data>
+  <data name="Backup_KindAuto" xml:space="preserve"><value>Автоматический</value></data>
+  <data name="Backup_KindManual" xml:space="preserve"><value>Вручную</value></data>
+  <data name="Backup_KindRestore" xml:space="preserve"><value>Перед восстановлением</value></data>
+  <data name="Backup_KindUpdate" xml:space="preserve"><value>Перед версией {0}</value></data>
+  <data name="Backup_Launch" xml:space="preserve"><value>При каждом запуске</value></data>
+  <data name="Backup_List" xml:space="preserve"><value>Бэкапы</value></data>
+  <data name="Backup_Made" xml:space="preserve"><value>Бэкап сделан</value></data>
+  <data name="Backup_Now" xml:space="preserve"><value>Сделать бэкап сейчас</value></data>
+  <data name="Backup_OtherKey" xml:space="preserve"><value>Бэкап сделан с другим ключом шифрования, на этом компьютере его не открыть.</value></data>
+  <data name="Backup_OtherKeyShort" xml:space="preserve"><value>другой ключ шифрования — здесь не открыть</value></data>
+  <data name="Backup_Restore" xml:space="preserve"><value>Восстановить</value></data>
+  <data name="Backup_RestoreConfirm" xml:space="preserve"><value>Восстановить бэкап от {0}?
+
+Текущий файл подключений сначала сохранится отдельной копией.</value></data>
+  <data name="Backup_RestoreFailed" xml:space="preserve"><value>Не удалось восстановить бэкап</value></data>
+  <data name="Backup_Restored" xml:space="preserve"><value>Бэкап восстановлен</value></data>
+  <data name="Backup_Title" xml:space="preserve"><value>Бэкапы</value></data>
+  <data name="Backup_Weekly" xml:space="preserve"><value>Раз в неделю</value></data>
+  <data name="Backup_WithMaster" xml:space="preserve"><value>с мастер-паролем</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Отмена</value></data>
+  <data name="Common_Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Common_Default" xml:space="preserve"><value>По умолчанию ({0})</value></data>
+  <data name="Common_Next" xml:space="preserve"><value>Далее</value></data>
+  <data name="Common_Off" xml:space="preserve"><value>Выкл</value></data>
+  <data name="Common_Ok" xml:space="preserve"><value>OK</value></data>
+  <data name="Common_On" xml:space="preserve"><value>Вкл</value></data>
+  <data name="Common_Password" xml:space="preserve"><value>Пароль</value></data>
+  <data name="Common_PasswordAgain" xml:space="preserve"><value>Пароль ещё раз</value></data>
+  <data name="Common_PasswordsDiffer" xml:space="preserve"><value>Пароли не совпадают</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>Сохранить</value></data>
+  <data name="Common_Unnamed" xml:space="preserve"><value>Без имени</value></data>
+  <data name="Editor_Console" xml:space="preserve"><value>Консольная сессия (как mstsc /admin)</value></data>
+  <data name="Editor_Domain" xml:space="preserve"><value>Домен</value></data>
+  <data name="Editor_Folder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Editor_ForgetPassword" xml:space="preserve"><value>Забыть сохранённый пароль</value></data>
+  <data name="Editor_Ftp" xml:space="preserve"><value>FTP/SFTP-подключение</value></data>
+  <data name="Editor_Host" xml:space="preserve"><value>Адрес</value></data>
+  <data name="Editor_HostRequired" xml:space="preserve"><value>Укажите адрес</value></data>
+  <data name="Editor_Name" xml:space="preserve"><value>Название</value></data>
+  <data name="Editor_NamePlaceholder" xml:space="preserve"><value>Пусто — как адрес</value></data>
+  <data name="Editor_NameRequired" xml:space="preserve"><value>Укажите название</value></data>
+  <data name="Editor_NewFolder" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Editor_NewRdp" xml:space="preserve"><value>Новое RDP-подключение</value></data>
+  <data name="Editor_NewSsh" xml:space="preserve"><value>Новое SSH-подключение</value></data>
+  <data name="Editor_Password" xml:space="preserve"><value>Пароль</value></data>
+  <data name="Editor_PasswordKeep" xml:space="preserve"><value>Сохранён; оставьте пустым, чтобы не менять</value></data>
+  <data name="Editor_Port" xml:space="preserve"><value>Порт</value></data>
+  <data name="Editor_Rdp" xml:space="preserve"><value>RDP-подключение</value></data>
+  <data name="Editor_RdpSection" xml:space="preserve"><value>Удалённый рабочий стол</value></data>
+  <data name="Editor_Ssh" xml:space="preserve"><value>SSH-подключение</value></data>
+  <data name="Editor_SshSection" xml:space="preserve"><value>Терминал</value></data>
+  <data name="Editor_Username" xml:space="preserve"><value>Пользователь</value></data>
+  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP-подключения пока открываются в Orkestro Classic</value></data>
+  <data name="Lock_Password" xml:space="preserve"><value>Мастер-пароль</value></data>
+  <data name="Lock_Title" xml:space="preserve"><value>Мастер-пароль</value></data>
+  <data name="Lock_Unlock" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Lock_Wrong" xml:space="preserve"><value>Неверный мастер-пароль</value></data>
+  <data name="Menu_About" xml:space="preserve"><value>О программе</value></data>
+  <data name="Menu_Export" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
+  <data name="Menu_Import" xml:space="preserve"><value>Импорт из файла Orkestro…</value></data>
+  <data name="Menu_Lock" xml:space="preserve"><value>Заблокировать</value></data>
+  <data name="Menu_Settings" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Menu_Title" xml:space="preserve"><value>Меню</value></data>
+  <data name="Prompt_Connect" xml:space="preserve"><value>Подключиться</value></data>
+  <data name="Prompt_Domain" xml:space="preserve"><value>Домен</value></data>
+  <data name="Prompt_Note" xml:space="preserve"><value>Данные нужны для входа и не сохраняются.</value></data>
+  <data name="Prompt_Password" xml:space="preserve"><value>Пароль</value></data>
+  <data name="Prompt_Username" xml:space="preserve"><value>Пользователь</value></data>
+  <data name="Rdp_Code" xml:space="preserve"><value>Windows сообщила код {0}.</value></data>
+  <data name="Rdp_NoClient" xml:space="preserve"><value>Не удалось запустить клиент удалённого рабочего стола Windows</value></data>
+  <data name="ReadOnly_CantEdit" xml:space="preserve"><value>Закройте Orkestro Classic, чтобы менять подключения</value></data>
+  <data name="ReadOnly_CantSave" xml:space="preserve"><value>Не сохранено: открыт Orkestro Classic</value></data>
+  <data name="ReadOnly_NoFileYet" xml:space="preserve"><value>Файла подключений ещё нет. Закройте Orkestro Classic, и Orkestro создаст его.</value></data>
+  <data name="ReadOnly_SettingsText" xml:space="preserve"><value>Настройки хранятся в файле подключений: закройте Orkestro Classic, чтобы их изменить.</value></data>
+  <data name="ReadOnly_Text" xml:space="preserve"><value>Обе программы работают с одним файлом подключений. Пока Orkestro Classic открыт, здесь подключения можно только открывать, но не менять.</value></data>
+  <data name="ReadOnly_Title" xml:space="preserve"><value>Открыт Orkestro Classic</value></data>
+  <data name="Resolution_Window" xml:space="preserve"><value>По размеру вкладки</value></data>
+  <data name="Search_Placeholder" xml:space="preserve"><value>Имя, адрес или логин</value></data>
+  <data name="Session_Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Session_ConnectingTo" xml:space="preserve"><value>Подключение к {0}…</value></data>
+  <data name="Session_Ended" xml:space="preserve"><value>Сессия завершена</value></data>
+  <data name="Session_Failed" xml:space="preserve"><value>Не удалось подключиться</value></data>
+  <data name="Session_Reconnect" xml:space="preserve"><value>Переподключить</value></data>
+  <data name="Settings_CurrentPassword" xml:space="preserve"><value>Введите текущий мастер-пароль.</value></data>
+  <data name="Settings_FontSize" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="Settings_General" xml:space="preserve"><value>Общие</value></data>
+  <data name="Settings_HostKeyCheck" xml:space="preserve"><value>Проверять ключ сервера</value></data>
+  <data name="Settings_HostKeyCheckHint" xml:space="preserve"><value>Запомнить ключ при первом подключении и предупреждать, если он сменится. Выключено — принимается любой.</value></data>
+  <data name="Settings_Language" xml:space="preserve"><value>Язык</value></data>
+  <data name="Settings_LanguageRestart" xml:space="preserve"><value>Язык сменится при следующем запуске Orkestro. Перезапустить сейчас? Открытые сессии закроются.</value></data>
+  <data name="Settings_MasterChange" xml:space="preserve"><value>Сменить пароль…</value></data>
+  <data name="Settings_MasterChanged" xml:space="preserve"><value>Мастер-пароль сменён. Бэкапы перешифрованы им.</value></data>
+  <data name="Settings_MasterDisabled" xml:space="preserve"><value>Мастер-пароль выключен. Бэкапы тоже перешифрованы.</value></data>
+  <data name="Settings_MasterEnabled" xml:space="preserve"><value>Мастер-пароль включён. Бэкапы тоже зашифрованы им. Он будет спрошен при следующем запуске.</value></data>
+  <data name="Settings_MasterFailed" xml:space="preserve"><value>Ничего не изменилось: {0}</value></data>
+  <data name="Settings_MasterHint" xml:space="preserve"><value>Пароли в файле зашифрованы всегда. Без мастер-пароля ключ хранится на этом компьютере; с ним файл можно открыть на другом компьютере, зная пароль.</value></data>
+  <data name="Settings_MasterOff" xml:space="preserve"><value>Мастер-пароль: выключен</value></data>
+  <data name="Settings_MasterOffConfirm" xml:space="preserve"><value>Выключить мастер-пароль? Файл будет открываться без пароля на этом компьютере.</value></data>
+  <data name="Settings_MasterOn" xml:space="preserve"><value>Мастер-пароль: включён</value></data>
+  <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Выключить</value></data>
+  <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Включить…</value></data>
+  <data name="Settings_NewPassword" xml:space="preserve"><value>Введите новый мастер-пароль.</value></data>
+  <data name="Settings_OpenFolder" xml:space="preserve"><value>Открыть папку</value></data>
+  <data name="Settings_Rdp" xml:space="preserve"><value>Удалённый рабочий стол (RDP)</value></data>
+  <data name="Settings_RdpCertCheck" xml:space="preserve"><value>Проверять сертификат сервера</value></data>
+  <data name="Settings_RdpCertCheckHint" xml:space="preserve"><value>Включено — Windows предупредит о сертификате, которому не доверяет. Выключено — принимается любой.</value></data>
+  <data name="Settings_RdpClipboard" xml:space="preserve"><value>Общий буфер обмена</value></data>
+  <data name="Settings_RdpColorDepth" xml:space="preserve"><value>Цвета</value></data>
+  <data name="Settings_RdpHighDpi" xml:space="preserve"><value>Высокое разрешение (High DPI)</value></data>
+  <data name="Settings_RdpHighDpiHint" xml:space="preserve"><value>Сервер получает полное разрешение экрана и его масштаб — текст чёткий.</value></data>
+  <data name="Settings_RdpHint" xml:space="preserve"><value>Подключения идут через клиент удалённого рабочего стола самой Windows. В свойствах подключения эти настройки можно переопределить.</value></data>
+  <data name="Settings_RdpNla" xml:space="preserve"><value>Проверка подлинности на уровне сети (NLA)</value></data>
+  <data name="Settings_RdpNlaHint" xml:space="preserve"><value>Её требует большинство серверов.</value></data>
+  <data name="Settings_RdpResolution" xml:space="preserve"><value>Размер рабочего стола</value></data>
+  <data name="Settings_RdpSound" xml:space="preserve"><value>Звук</value></data>
+  <data name="Settings_RdpZoom" xml:space="preserve"><value>Масштаб изображения</value></data>
+  <data name="Settings_RestartNow" xml:space="preserve"><value>Перезапустить</value></data>
+  <data name="Settings_Scrollback" xml:space="preserve"><value>Строк над экраном</value></data>
+  <data name="Settings_Security" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="Settings_SharedWithClassic" xml:space="preserve"><value>Orkestro Classic использует тот же файл, бэкапы и ключ.</value></data>
+  <data name="Settings_Sort" xml:space="preserve"><value>Порядок подключений</value></data>
+  <data name="Settings_Ssh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Settings_SshNewSessions" xml:space="preserve"><value>Изменения действуют для новых сессий.</value></data>
+  <data name="Settings_TabWidth" xml:space="preserve"><value>Ширина вкладок</value></data>
+  <data name="Settings_TerminalTheme" xml:space="preserve"><value>Цвета терминала</value></data>
+  <data name="Settings_Theme" xml:space="preserve"><value>Тема</value></data>
+  <data name="Settings_Title" xml:space="preserve"><value>Настройки</value></data>
+  <data name="Settings_TooShort" xml:space="preserve"><value>Слишком короткий пароль (не меньше 4 символов)</value></data>
+  <data name="Settings_VaultFile" xml:space="preserve"><value>Файл подключений</value></data>
+  <data name="Share_Counts" xml:space="preserve"><value>Папок: {0}, RDP: {1}, SSH: {2}, FTP: {3}.</value></data>
+  <data name="Share_ExportButton" xml:space="preserve"><value>Экспортировать…</value></data>
+  <data name="Share_ExportDone" xml:space="preserve"><value>Экспорт завершён</value></data>
+  <data name="Share_ExportFailed" xml:space="preserve"><value>Экспорт не удался</value></data>
+  <data name="Share_ExportTitle" xml:space="preserve"><value>Экспорт для другого Orkestro</value></data>
+  <data name="Share_FileType" xml:space="preserve"><value>Подключения Orkestro</value></data>
+  <data name="Share_ImportDone" xml:space="preserve"><value>Импорт завершён</value></data>
+  <data name="Share_ImportFailed" xml:space="preserve"><value>Импорт не удался</value></data>
+  <data name="Share_NotShareFile" xml:space="preserve"><value>Это не файл подключений Orkestro (.orkestro-share).</value></data>
+  <data name="Share_PasswordHint" xml:space="preserve"><value>Этот пароль понадобится при импорте. Внутри — пароли и все настройки подключений, в зашифрованном виде.</value></data>
+  <data name="Share_PasswordsImported_few" xml:space="preserve"><value>Паролей перенесено: {0}.</value></data>
+  <data name="Share_PasswordsImported_many" xml:space="preserve"><value>Паролей перенесено: {0}.</value></data>
+  <data name="Share_PasswordsImported_one" xml:space="preserve"><value>Паролей перенесено: {0}.</value></data>
+  <data name="Share_Saved_few" xml:space="preserve"><value>Файл сохранён. Паролей внутри: {0}. Пароль файла передайте отдельно.</value></data>
+  <data name="Share_Saved_many" xml:space="preserve"><value>Файл сохранён. Паролей внутри: {0}. Пароль файла передайте отдельно.</value></data>
+  <data name="Share_Saved_one" xml:space="preserve"><value>Файл сохранён. Паролей внутри: {0}. Пароль файла передайте отдельно.</value></data>
+  <data name="Share_TooShort" xml:space="preserve"><value>Не короче 6 символов</value></data>
+  <data name="Share_Unlock" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Share_UnlockNote" xml:space="preserve"><value>Файл {0} защищён паролем. Введите пароль, который вам сообщили.</value></data>
+  <data name="Share_UnlockTitle" xml:space="preserve"><value>Файл Orkestro</value></data>
+  <data name="Share_Updated_few" xml:space="preserve"><value>Подключений обновлено: {0}.</value></data>
+  <data name="Share_Updated_many" xml:space="preserve"><value>Подключений обновлено: {0}.</value></data>
+  <data name="Share_Updated_one" xml:space="preserve"><value>Подключений обновлено: {0}.</value></data>
+  <data name="Share_WrongPassword" xml:space="preserve"><value>Неверный пароль</value></data>
+  <data name="Size_Bytes" xml:space="preserve"><value>{0} Б</value></data>
+  <data name="Size_Kilobytes" xml:space="preserve"><value>{0} КБ</value></data>
+  <data name="Sound_Local" xml:space="preserve"><value>На этом компьютере</value></data>
+  <data name="Sound_Off" xml:space="preserve"><value>Выключен</value></data>
+  <data name="Sound_Remote" xml:space="preserve"><value>На удалённом компьютере</value></data>
+  <data name="Ssh_AuthFailed" xml:space="preserve"><value>Неверный логин или пароль</value></data>
+  <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>Ключ сервера не принят</value></data>
+  <data name="Ssh_NoWebView" xml:space="preserve"><value>Для терминала нужен Microsoft Edge WebView2 Runtime, он не найден</value></data>
+  <data name="TabWidth_Dynamic" xml:space="preserve"><value>По длине названия</value></data>
+  <data name="TabWidth_Fixed" xml:space="preserve"><value>Одинаковая</value></data>
+  <data name="Tabs_Empty" xml:space="preserve"><value>Дважды щёлкните подключение, чтобы открыть его.</value></data>
+  <data name="Tabs_Refused" xml:space="preserve"><value>Сервер отклонил подключение — на этом порту служба не работает</value></data>
+  <data name="Tabs_Reset" xml:space="preserve"><value>Соединение разорвано</value></data>
+  <data name="Tabs_Timeout" xml:space="preserve"><value>Сервер не отвечает — проверьте адрес, порт и VPN</value></data>
+  <data name="Tabs_Unreachable" xml:space="preserve"><value>Сервер недоступен — проверьте сеть и VPN</value></data>
+  <data name="Terminal_App" xml:space="preserve"><value>Как у программы</value></data>
+  <data name="Terminal_Dark" xml:space="preserve"><value>Тёмные (как в Терминале Windows)</value></data>
+  <data name="Terminal_Light" xml:space="preserve"><value>Светлые</value></data>
+  <data name="Theme_Dark" xml:space="preserve"><value>Тёмная</value></data>
+  <data name="Theme_Light" xml:space="preserve"><value>Светлая</value></data>
+  <data name="Theme_System" xml:space="preserve"><value>Как в Windows</value></data>
+  <data name="Toast_NoPassword" xml:space="preserve"><value>Пароль не сохранён</value></data>
+  <data name="Toast_NoUsername" xml:space="preserve"><value>Логин не задан</value></data>
+  <data name="Toast_PasswordCopied" xml:space="preserve"><value>Пароль скопирован на 60 секунд</value></data>
+  <data name="Toast_UsernameCopied" xml:space="preserve"><value>Логин скопирован</value></data>
+  <data name="Toolbar_NewConnection" xml:space="preserve"><value>Новое подключение</value></data>
+  <data name="Toolbar_NewFolder" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Toolbar_Resize" xml:space="preserve"><value>Потяните, чтобы изменить ширину</value></data>
+  <data name="Toolbar_Search" xml:space="preserve"><value>Поиск (Ctrl+Shift+F)</value></data>
+  <data name="Tree_AddFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Tree_AddRdp" xml:space="preserve"><value>RDP-подключение</value></data>
+  <data name="Tree_AddSsh" xml:space="preserve"><value>SSH-подключение</value></data>
+  <data name="Tree_ConfirmDeleteConnection" xml:space="preserve"><value>Удалить подключение «{0}»?</value></data>
+  <data name="Tree_ConfirmDeleteFolder" xml:space="preserve"><value>Удалить папку «{0}»?</value></data>
+  <data name="Tree_CopyPassword" xml:space="preserve"><value>Скопировать пароль</value></data>
+  <data name="Tree_CopySuffix" xml:space="preserve"><value>копия</value></data>
+  <data name="Tree_CopyUsername" xml:space="preserve"><value>Скопировать логин</value></data>
+  <data name="Tree_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Tree_DeleteInside_few" xml:space="preserve"><value>Внутри ещё {0} элемента — они тоже удалятся.</value></data>
+  <data name="Tree_DeleteInside_many" xml:space="preserve"><value>Внутри ещё {0} элементов — они тоже удалятся.</value></data>
+  <data name="Tree_DeleteInside_one" xml:space="preserve"><value>Внутри ещё {0} элемент — он тоже удалится.</value></data>
+  <data name="Tree_Duplicate" xml:space="preserve"><value>Дублировать</value></data>
+  <data name="Tree_Edit" xml:space="preserve"><value>Редактировать…</value></data>
+  <data name="Tree_Empty" xml:space="preserve"><value>Подключений пока нет. Добавьте первое кнопкой + выше.</value></data>
+  <data name="Tree_ExportFolder" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
+  <data name="Tree_ImportHere" xml:space="preserve"><value>Импорт в эту папку…</value></data>
+  <data name="Tree_NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Tree_Open" xml:space="preserve"><value>Подключиться</value></data>
+  <data name="Tree_OpenAnother" xml:space="preserve"><value>Подключиться ещё раз (новая сессия)</value></data>
+  <data name="Tree_SortAz" xml:space="preserve"><value>Сортировка: А–Я</value></data>
+  <data name="Tree_SortManual" xml:space="preserve"><value>Сортировка: вручную</value></data>
+  <data name="Trust_Accept" xml:space="preserve"><value>Доверять и подключиться</value></data>
+  <data name="Trust_ChangedText" xml:space="preserve"><value>Ключ {0} не совпадает с запомненным. Если сервер не переустанавливали, соединение может перехватываться.</value></data>
+  <data name="Trust_ChangedTitle" xml:space="preserve"><value>Ключ сервера изменился</value></data>
+  <data name="Trust_NewText" xml:space="preserve"><value>Подключение к {0} впервые. Проверьте, что ключ сервера именно такой; он будет запомнен.</value></data>
+  <data name="Trust_NewTitle" xml:space="preserve"><value>Неизвестный ключ сервера</value></data>
+  <data name="Vault_ChangedText" xml:space="preserve"><value>Файл подключений тем временем изменили (в Orkestro Classic). Он прочитан заново — повторите изменение.</value></data>
+  <data name="Vault_ChangedTitle" xml:space="preserve"><value>Подключения изменены в другой программе</value></data>
+  <data name="Vault_Damaged" xml:space="preserve"><value>Файл повреждён.</value></data>
+  <data name="Vault_DamagedJson" xml:space="preserve"><value>Файл повреждён (это не JSON).</value></data>
+  <data name="Vault_Locked" xml:space="preserve"><value>Файл подключений заблокирован.</value></data>
+  <data name="Vault_MasterNotOn" xml:space="preserve"><value>Мастер-пароль не включён.</value></data>
+  <data name="Vault_NewerSchema" xml:space="preserve"><value>Файл сохранён более новой версией Orkestro (формат {0}). Обновите Orkestro.</value></data>
+  <data name="Vault_NoKey" xml:space="preserve"><value>Ни один ключ шифрования на этом компьютере не открывает файл. Если файл сделан на другом компьютере, сначала включите там мастер-пароль.</value></data>
+  <data name="Vault_NotOpen" xml:space="preserve"><value>Файл подключений не открыт.</value></data>
+  <data name="Vault_NotOrkestro" xml:space="preserve"><value>Это не файл подключений Orkestro.</value></data>
+  <data name="Vault_OpenFailed" xml:space="preserve"><value>Не удалось открыть файл подключений</value></data>
+</root>

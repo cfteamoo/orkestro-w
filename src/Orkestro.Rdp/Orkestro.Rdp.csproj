@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The Remote Desktop client of Windows itself (the MsRdpClient ActiveX control in mstscax.dll),
+       hosted in a child window that the app puts over the tab's area. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Orkestro.Rdp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Made on the build machine by TlbImp from C:\Windows\System32\mstscax.dll; only the
+         interfaces that are used are embedded into this assembly. -->
+    <Reference Include="MSTSCLib">
+      <HintPath>$(MSBuildThisFileDirectory)..\..\lib\MSTSCLib.dll</HintPath>
+      <EmbedInteropTypes>true</EmbedInteropTypes>
+    </Reference>
+  </ItemGroup>
+
+</Project>

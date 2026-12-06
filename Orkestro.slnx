@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Orkestro.Core/Orkestro.Core.csproj" />
+    <Project Path="src/Orkestro.Rdp/Orkestro.Rdp.csproj" />
+    <Project Path="src/Orkestro/Orkestro.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Orkestro.Core.Tests/Orkestro.Core.Tests.csproj" />
+  </Folder>
+</Solution>

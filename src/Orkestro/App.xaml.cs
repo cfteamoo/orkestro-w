@@ -1,0 +1,80 @@
+using System.Runtime.InteropServices;
+using Microsoft.UI.Xaml;
+using Orkestro.Core.Localization;
+using Orkestro.Core.Vault;
+using Orkestro.Services;
+
+namespace Orkestro;
+
+public partial class App : Application
+{
+    private static Mutex? _single;
+    private MainWindow? _window;
+
+    public App()
+    {
+        InitializeComponent();
+        UnhandledException += (_, e) =>
+        {
+            Log.Error("unhandled", e.Exception);
+            e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Error("unhandled (domain)", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            Log.Error("unobserved task", e.Exception);
+            e.SetObserved();
+        };
+    }
+
+    public static MainWindow? Window => (Current as App)?._window;
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        // One copy at a time: a second launch brings the first one forward.
+        _single = new Mutex(true, @"Local\Orkestro.WinUI.SingleInstance", out var first);
+        if (!first)
+        {
+            using var other = ClassicWatch.FindOtherInstance();
+            if (other is not null && other.MainWindowHandle != IntPtr.Zero)
+            {
+                ShowWindow(other.MainWindowHandle, 9); // SW_RESTORE
+                SetForegroundWindow(other.MainWindowHandle);
+            }
+            Exit();
+            return;
+        }
+
+        Log.Info($"start {AppPaths.Version}");
+        // The terminal's WebView2 keeps its data with this app's own files, not next to the program.
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppPaths.OwnLocalData, "WebView2"));
+        // The language is in the connections file's settings, which can be read before it is unlocked.
+        Strings.Language = VaultFile.TryReadLanguage(AppPaths.VaultFile) ?? "en";
+
+        _window = new MainWindow();
+        _window.Activate();
+    }
+
+    /// <summary>Start a new copy (after the language changes) and close this one.</summary>
+    public static void Restart()
+    {
+        try
+        {
+            _single?.ReleaseMutex();
+            _single?.Dispose();
+            _single = null;
+            if (Environment.ProcessPath is { } exe) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+        }
+        catch (Exception e)
+        {
+            Log.Error("restart", e);
+        }
+        Current.Exit();
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(IntPtr hWnd, int cmd);
+}

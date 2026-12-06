@@ -1,0 +1,100 @@
+{
+  "app": "orkestro",
+  "schema": 2,
+  "kdf": null,
+  "sentinel": {
+    "ct": "LzvhFozq90lbiWWYHh35tmQ=",
+    "iv": "Je9FFvDtik/1jsmc",
+    "tag": "nMuSd8lY02kl/r4Os8ilqA=="
+  },
+  "nodes": [
+    {
+      "id": "f-acme",
+      "kind": "folder",
+      "name": "Acme Labs",
+      "parentId": null,
+      "order": 0,
+      "gfx": "auto"
+    },
+    {
+      "id": "f-north",
+      "kind": "folder",
+      "name": "Склад Север",
+      "parentId": "f-acme",
+      "order": 0,
+      "vpn": "Example VPN",
+      "collapsed": true
+    },
+    {
+      "id": "c-office",
+      "kind": "rdp",
+      "name": "Office PC",
+      "parentId": "f-acme",
+      "order": 1,
+      "host": "pc-07.example.test",
+      "port": 3389,
+      "username": "admin",
+      "domain": "EXAMPLE",
+      "password": {
+        "ct": "UEraE4kTXMDtJElX",
+        "iv": "xeH8r7tlJrVh5Q/6",
+        "tag": "F0eY8KsWcy78juMLfBjphg=="
+      },
+      "highDpi": "on",
+      "zoom": 125,
+      "nla": "off",
+      "console": true,
+      "perf": {
+        "font": "on"
+      },
+      "foreign": {
+        "rdm": {
+          "Name": "Office PC"
+        }
+      }
+    },
+    {
+      "id": "c-web",
+      "kind": "ssh",
+      "name": "web-01",
+      "parentId": "f-north",
+      "order": 0,
+      "host": "web-01.example.test",
+      "port": 2222,
+      "username": "deploy",
+      "password": {
+        "ct": "uUqVgs14w4jvnZA1",
+        "iv": "+AwKr42lzyIlC9do",
+        "tag": "vrKf8C09DGe2nTGHHrMFxA=="
+      },
+      "termTheme": "light"
+    },
+    {
+      "id": "c-files",
+      "kind": "ftp",
+      "name": "Files",
+      "parentId": null,
+      "order": 1,
+      "host": "files.example.test",
+      "port": 21,
+      "username": "upload",
+      "password": null,
+      "encryption": "explicit"
+    }
+  ],
+  "settings": {
+    "language": "ru",
+    "sort": "manual",
+    "backupKeep": 5,
+    "sidebarWidth": 300,
+    "futureSetting": {
+      "nested": true
+    }
+  },
+  "trust": {
+    "ct": "WUrPHuJT3OVJYdKEJzchEfgqCxHhohOb6RTzAf41oN7iNTYUowWcq0T7ne1AowQJwvFFW7zAgzcDrVZs9SRmxWEw273GPDehZlQQ061/fKBPbM8rrK9bUdvO74NNgAzUC0oYPB15vSBdAJC/7IF1Sk0abBqY3QOjHu/4Oc+AsfvrsplG7X7SzeaDcC+jUM0iquNuFJeteELERLePN4hUYMO422M=",
+    "iv": "7hmKgO/Odg0R7nCg",
+    "tag": "AA22CtBOijB7r8BNEYhB6g=="
+  },
+  "futureTop": 42
+}

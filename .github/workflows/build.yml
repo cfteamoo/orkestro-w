@@ -1,0 +1,111 @@
+# Tests on Linux and Windows on every push; the Windows app and its installer on windows-latest.
+# A push to main with a new version in VERSION (0.N → tag v0.N, "Orkestro 0.N") publishes it:
+# a pre-release before 1.0, a release from 1.0 on. If that release exists, nothing is published.
+name: Build
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  tests:
+    name: Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Tests
+        run: dotnet test tests/Orkestro.Core.Tests/Orkestro.Core.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+  app:
+    name: Windows app
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Get-Content VERSION -Raw).Trim()
+          if ($v -notmatch '^\d+\.\d+$') { throw "VERSION must look like 0.1, not '$v'" }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      # The Remote Desktop client's interfaces, from Windows' own mstscax.dll (not kept in the repository).
+      - name: Remote Desktop client interop
+        shell: pwsh
+        run: |
+          $all = Get-ChildItem "${env:ProgramFiles(x86)}\Microsoft SDKs\Windows" -Recurse -Filter TlbImp.exe -ErrorAction SilentlyContinue
+          $tlbimp = $all | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
+          if (-not $tlbimp) { $tlbimp = $all | Select-Object -First 1 }
+          if (-not $tlbimp) { throw 'TlbImp.exe not found' }
+          Write-Host "TlbImp: $($tlbimp.FullName)"
+          New-Item -ItemType Directory -Force lib | Out-Null
+          & $tlbimp.FullName "$env:WINDIR\System32\mstscax.dll" /out:lib\MSTSCLib.dll /namespace:MSTSCLib /silent
+          if ($LASTEXITCODE -ne 0) { throw "TlbImp failed: $LASTEXITCODE" }
+
+      - name: Build
+        run: dotnet publish src/Orkestro/Orkestro.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -o out/app
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Host }
+          if (-not (Test-Path $iscc)) { throw 'Inno Setup not found' }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer\Orkestro.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Orkestro-${{ steps.version.outputs.version }}-x64-setup
+          path: out/Orkestro-*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Publish
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = '${{ steps.version.outputs.version }}'
+          $tag = "v$v"
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag exists: nothing to publish"; exit 0 }
+          # The release text: the "## <version>" section of RELEASE_NOTES.md.
+          $text = Get-Content RELEASE_NOTES.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## $([regex]::Escape($v))[ \t]*\r?\n(.*?)(?=^## |\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Orkestro $v" }
+          Set-Content -Path notes.md -Value $notes -Encoding utf8
+          $ghArgs = @('release', 'create', $tag, "out/Orkestro-$v-x64-setup.exe", '--repo', $env:GITHUB_REPOSITORY,
+                      '--title', "Orkestro $v", '--notes-file', 'notes.md', '--target', $env:GITHUB_SHA)
+          if ([version]$v -lt [version]'1.0') { $ghArgs += '--prerelease' }
+          & gh @ghArgs
+          if ($LASTEXITCODE -ne 0) { throw "gh release create failed: $LASTEXITCODE" }

@@ -1,0 +1,48 @@
+using System.Reflection;
+using Orkestro.Core.Vault;
+
+namespace Orkestro.Services;
+
+/// <summary>
+/// Where things are. The connections file, the backups and the keys are the same ones Orkestro
+/// Classic uses (both apps work with one file); what belongs to this app alone lives in
+/// %APPDATA%\Orkestro\WinUI and %LOCALAPPDATA%\Orkestro\WinUI.
+/// </summary>
+public static class AppPaths
+{
+    public static string DocumentsFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Orkestro");
+
+    public static string VaultFile => Path.Combine(DocumentsFolder, "Connections.orkestro");
+
+    public static string BackupFolder => Path.Combine(DocumentsFolder, "Backups");
+
+    /// <summary>%APPDATA%\Orkestro: vault.key and vault.key.old (shared with Orkestro Classic).</summary>
+    public static string SharedAppData =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Orkestro");
+
+    /// <summary>This app's own small files (version, window position).</summary>
+    public static string OwnAppData => Path.Combine(SharedAppData, "WinUI");
+
+    /// <summary>The log and the WebView2 data of the terminal.</summary>
+    public static string OwnLocalData =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orkestro", "WinUI");
+
+    public static VaultPaths Vault => new(
+        VaultFile,
+        Path.Combine(SharedAppData, "vault.key"),
+        BackupFolder,
+        Path.Combine(OwnAppData, "last-version"));
+
+    /// <summary>"0.1" for 0.1.0.0.</summary>
+    public static string Version
+    {
+        get
+        {
+            var v = Assembly.GetExecutingAssembly().GetName().Version;
+            return v is null ? "0.0" : $"{v.Major}.{v.Minor}";
+        }
+    }
+
+    public const string ReleasesUrl = "https://github.com/cfteamoo/orkestro-w/releases";
+}

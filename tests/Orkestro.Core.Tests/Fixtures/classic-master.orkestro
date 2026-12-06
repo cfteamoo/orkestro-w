@@ -1,0 +1,36 @@
+{
+  "app": "orkestro",
+  "schema": 2,
+  "kdf": {
+    "memoryCost": 19456,
+    "timeCost": 2,
+    "parallelism": 1,
+    "salt": "Ai6nbLsGw1kaLVfyy3OZ3Q=="
+  },
+  "sentinel": {
+    "ct": "BTG+u3b5Hy2hqahYEpLkOGk=",
+    "iv": "OqGihqtubk/G7ZQy",
+    "tag": "BoL79EGcwUWVB1ytgSki/Q=="
+  },
+  "nodes": [
+    {
+      "id": "c-db",
+      "kind": "ssh",
+      "name": "db-01",
+      "parentId": null,
+      "order": 0,
+      "host": "db-01.example.test",
+      "port": 22,
+      "username": "root",
+      "password": {
+        "ct": "TcfEiMP1Pg==",
+        "iv": "gOgJ5+RyrgbqaI1E",
+        "tag": "2ahwvHxeniwjoEdNi8sKWA=="
+      }
+    }
+  ],
+  "settings": {
+    "masterPassword": true
+  },
+  "trust": null
+}

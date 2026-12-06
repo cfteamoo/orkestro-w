@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Orkestro for Windows: a WinUI 3 app (Windows App SDK), unpackaged and self-contained, so the
+       installer needs no runtimes and no administrator rights. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>Orkestro</RootNamespace>
+    <AssemblyName>Orkestro</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\Orkestro.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <SelfContained>true</SelfContained>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <!-- The app's usings are listed in GlobalUsings.cs (WinUI and WinForms share type names). -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
+    <PackageReference Include="SSH.NET" Version="2025.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The Remote Desktop host uses WinForms (the ActiveX container). -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Orkestro.Core\Orkestro.Core.csproj" />
+    <ProjectReference Include="..\Orkestro.Rdp\Orkestro.Rdp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The SSH terminal page: xterm.js (MIT, see Terminal\xterm-LICENSE.txt) in WebView2. -->
+    <Content Include="Terminal\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Assets\Orkestro.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
