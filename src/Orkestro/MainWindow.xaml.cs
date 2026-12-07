@@ -73,6 +73,7 @@ public sealed partial class MainWindow : Window
         {
             ApplyColors();
             ApplyListLook();
+            foreach (var w in ToolWindow.Open) w.ApplyTheme();
         };
         Root.SizeChanged += (_, _) => UpdateDragRegion();
         // Tabs appear at once: no sliding-in animation of the tab strip.
@@ -86,6 +87,11 @@ public sealed partial class MainWindow : Window
             if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) UpdateNativeViews();
         };
         Closed += OnClosed;
+        // Dialogs open where the user works: here, unless a settings or connection window is in front.
+        Activated += (_, e) =>
+        {
+            if (e.WindowActivationState != WindowActivationState.Deactivated) ToolWindow.Front = null;
+        };
     }
 
     public IntPtr Hwnd { get; }
@@ -100,6 +106,9 @@ public sealed partial class MainWindow : Window
     private bool IsMinimized => AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized };
 
     public ElementTheme ActualTheme => Root.ActualTheme;
+
+    /// <summary>The theme of Settings → Appearance (Default: as in Windows), for the other windows.</summary>
+    public ElementTheme RequestedTheme => Root.RequestedTheme;
 
     public XamlRoot XamlRoot => Root.XamlRoot;
 
@@ -222,6 +231,7 @@ public sealed partial class MainWindow : Window
         SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
         Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
         Menus.Compact = Settings.CompactView;
+        foreach (var w in ToolWindow.Open) w.ApplyTheme();
         BuildToolbar();
         ApplyColors();
         ApplyListLook();
@@ -376,6 +386,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        CloseToolWindows();
         _watcher?.Dispose();
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
         {

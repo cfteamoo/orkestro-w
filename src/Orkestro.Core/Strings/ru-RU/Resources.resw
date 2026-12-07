@@ -365,4 +365,20 @@
   <data name="Appearance_CompactHint" xml:space="preserve"><value>Меньше меню, настройки и окно подключения.</value></data>
   <data name="Editor_Advanced" xml:space="preserve"><value>Дополнительные настройки</value></data>
   <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Дополнительные настройки (изменено: {0})</value></data>
+  <data name="Settings_Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Editor_TypeRdp" xml:space="preserve"><value>Remote Desktop</value></data>
+  <data name="Editor_TypeSsh" xml:space="preserve"><value>SSH</value></data>
+  <data name="Editor_TypeFtp" xml:space="preserve"><value>FTP / SFTP</value></data>
+  <data name="EditorTab_General" xml:space="preserve"><value>Общие</value></data>
+  <data name="EditorTab_SignIn" xml:space="preserve"><value>Вход</value></data>
+  <data name="EditorTab_Display" xml:space="preserve"><value>Дисплей</value></data>
+  <data name="EditorTab_Terminal" xml:space="preserve"><value>Терминал</value></data>
+  <data name="EditorGroup_Security" xml:space="preserve"><value>Безопасность</value></data>
+  <data name="EditorGroup_Redirection" xml:space="preserve"><value>Перенаправление</value></data>
+  <data name="Editor_PortHint" xml:space="preserve"><value>Обычно {0}.</value></data>
+  <data name="Editor_ShowPassword" xml:space="preserve"><value>Показать пароль</value></data>
+  <data name="Editor_PasswordSaved" xml:space="preserve"><value>Сохранён (зашифрован).</value></data>
+  <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Будет удалён при сохранении.</value></data>
+  <data name="Editor_Forget" xml:space="preserve"><value>Забыть</value></data>
+  <data name="Editor_Undo" xml:space="preserve"><value>Вернуть</value></data>
 </root>

@@ -10,11 +10,12 @@ using Orkestro.Services;
 namespace Orkestro.Views;
 
 /// <summary>
-/// The settings, in a tab: sections in a list at the left, the open section at the right, one row
-/// per setting (name and hint at the left, its switch or list at the right), as in Windows 11's
-/// Settings. They are stored in the connections file.
+/// The settings (in their own window): sections in a list at the left, the open section at the
+/// right; the settings of a group are rows of one card, divided by thin lines (name and hint at
+/// the left, its switch or list at the right), as in Orkestro Classic's Windows look. They are
+/// stored in the connections file.
 /// </summary>
-public sealed partial class SettingsView : Grid, ITabContent
+public sealed partial class SettingsView : Grid
 {
     private enum Section
     {
@@ -29,22 +30,23 @@ public sealed partial class SettingsView : Grid, ITabContent
 
     private readonly MainWindow _window;
     private readonly ListView _nav = new() { SelectionMode = ListViewSelectionMode.Single, Margin = new Thickness(4, 0, 4, 0) };
-    private readonly StackPanel _panel = new() { Spacing = 4, MaxWidth = 860, HorizontalAlignment = HorizontalAlignment.Left, Padding = new Thickness(28, 20, 28, 40) };
-    private readonly StackPanel _backups = new() { Spacing = 4 };
+    private readonly StackPanel _panel = new() { Spacing = 4, Padding = new Thickness(12, 4, 24, 24) };
+    private readonly StackPanel _backups = new();
+
+    /// <summary>The card the next rows go into (a heading or another block starts a new one).</summary>
+    private StackPanel? _group;
     private Section _section = Section.General;
     private bool _building;
 
     public SettingsView(MainWindow window)
     {
         _window = window;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(210) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var left = new StackPanel { Padding = new Thickness(4, 20, 4, 12), Spacing = 8 };
-        left.Children.Add(new TextBlock { Text = L.T("Settings_Title"), Style = St("SubtitleTextBlockStyle"), Margin = new Thickness(16, 0, 0, 4) });
+        var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
         left.Children.Add(_nav);
-        var leftBorder = new Border { Child = left, BorderBrush = Res("DividerStrokeColorDefaultBrush"), BorderThickness = new Thickness(0, 0, 1, 0) };
-        Children.Add(leftBorder);
+        Children.Add(left);
 
         var scroll = new ScrollViewer { Content = _panel };
         SetColumn(scroll, 1);
@@ -68,8 +70,6 @@ public sealed partial class SettingsView : Grid, ITabContent
         _nav.SelectedIndex = 0;
     }
 
-    public string? NodeId => null;
-
     private AppSettings S => _window.Settings;
 
     public void Refresh() => Build();
@@ -79,15 +79,16 @@ public sealed partial class SettingsView : Grid, ITabContent
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        _nav.Items.Add(new ListViewItem { Content = content, Tag = section });
+        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 40 });
     }
 
     private void Build()
     {
         _building = true;
         _panel.Children.Clear();
+        _group = null;
         _compact = _window.Store.IsOpen && S.CompactView;
-        _panel.Spacing = _compact ? 3 : 4;
+        _panel.Spacing = 0;
         if (!_window.Store.IsOpen)
         {
             _building = false;
@@ -426,7 +427,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtons") });
         panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtonsHint"), TextWrapping = TextWrapping.Wrap, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() });
         panel.Children.Add(list);
-        _panel.Children.Add(new Border
+        Add(new Border
         {
             Child = panel,
             Background = Res("CardBackgroundFillColorDefaultBrush"),
@@ -567,7 +568,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         Row(L.T("Backup_Folder"), AppPaths.BackupFolder, buttons);
 
         Group(L.T("Backup_List"));
-        _panel.Children.Add(_backups);
+        Add(GroupCard(_backups));
         _ = FillBackupsAsync();
     }
 
@@ -679,7 +680,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         _backups.Children.Clear();
         if (list.Count == 0)
         {
-            _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Foreground = Secondary() });
+            _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Foreground = Secondary(), Margin = new Thickness(16, 12, 16, 12) });
             return;
         }
         foreach (var b in list)
@@ -706,7 +707,7 @@ public sealed partial class SettingsView : Grid, ITabContent
                 await _window.RestoreBackupAsync(b.Name);
                 Build();
             });
-            _backups.Children.Add(Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
+            AddRow(_backups, Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
         }
     }
 
@@ -724,8 +725,7 @@ public sealed partial class SettingsView : Grid, ITabContent
     /// <summary>Settings → Appearance → Compact view: lower cards, hints in a tooltip, smaller controls.</summary>
     private bool _compact;
 
-    private void Title(string text) =>
-        _panel.Children.Add(new TextBlock
+    private void Title(string text) => Add(new TextBlock
         {
             Text = text,
             Style = St(_compact ? "SubtitleTextBlockStyle" : "TitleTextBlockStyle"),
@@ -733,8 +733,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         });
 
     /// <summary>A heading inside a section.</summary>
-    private void Group(string text) =>
-        _panel.Children.Add(new TextBlock
+    private void Group(string text) => Add(new TextBlock
         {
             Text = text,
             Style = St("BodyStrongTextBlockStyle"),
@@ -746,7 +745,7 @@ public sealed partial class SettingsView : Grid, ITabContent
         if (text.Length == 0) return;
         var hint = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Secondary(), Margin = new Thickness(0, 0, 0, _compact ? 6 : 8) };
         if (_compact) hint.FontSize = 12;
-        _panel.Children.Add(hint);
+        Add(hint);
     }
 
     /// <summary>Smaller lists, boxes and buttons for the compact view.</summary>
@@ -823,16 +822,49 @@ public sealed partial class SettingsView : Grid, ITabContent
         return new Border
         {
             Child = grid,
-            Background = Res("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = Res("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(_compact ? 4 : 6),
-            Padding = _compact ? new Thickness(12, 3, 12, 3) : new Thickness(16, 12, 16, 12),
-            MinHeight = _compact ? 36 : 60,
+            Padding = _compact ? new Thickness(12, 3, 12, 3) : new Thickness(16, 8, 16, 8),
+            MinHeight = _compact ? 36 : 56,
         };
     }
 
-    private void Row(string title, string hint, FrameworkElement control) => _panel.Children.Add(Card(title, hint, control));
+    private void Row(string title, string hint, FrameworkElement control)
+    {
+        if (_group is null)
+        {
+            _group = new StackPanel();
+            _panel.Children.Add(GroupCard(_group));
+        }
+        AddRow(_group, Card(title, hint, control));
+    }
+
+    /// <summary>Something that is not a row: the rows after it go into a new card.</summary>
+    private void Add(UIElement element)
+    {
+        _group = null;
+        _panel.Children.Add(element);
+    }
+
+    /// <summary>A card holding rows.</summary>
+    private Border GroupCard(StackPanel rows) => new()
+    {
+        Child = rows,
+        Background = Res("CardBackgroundFillColorDefaultBrush"),
+        BorderBrush = Res("CardStrokeColorDefaultBrush"),
+        BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(_compact ? 4 : 6),
+        Margin = new Thickness(0, 0, 0, _compact ? 6 : 10),
+    };
+
+    /// <summary>A row of a card, with a thin line above it unless it is the first.</summary>
+    private static void AddRow(StackPanel rows, Border row)
+    {
+        if (rows.Children.OfType<Border>().Any())
+        {
+            row.BorderThickness = new Thickness(0, 1, 0, 0);
+            row.BorderBrush = Res("CardStrokeColorDefaultBrush");
+        }
+        rows.Children.Add(row);
+    }
 
     private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
     {
@@ -896,16 +928,4 @@ public sealed partial class SettingsView : Grid, ITabContent
         return b;
     }
 
-    public void SetSelected(bool selected)
-    {
-        if (selected && _section == Section.Backups) _ = FillBackupsAsync();
-    }
-
-    public void UpdateNative()
-    {
-    }
-
-    public void Close()
-    {
-    }
 }

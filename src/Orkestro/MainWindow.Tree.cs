@@ -382,7 +382,7 @@ public sealed partial class MainWindow
     {
         var unlocked = _store.IsOpen && _store.Status == VaultStatus.Unlocked;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Menu_Settings"), "", OpenSettingsTab, _store.IsOpen));
+        menu.Items.Add(Item(L.T("Menu_Settings"), "", OpenSettings, _store.IsOpen));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_Import"), "", () => _ = ImportShareAsync(null), unlocked && !_store.ReadOnly));
         menu.Items.Add(Item(L.T("Menu_Export"), "", () => _ = ExportShareAsync(null), unlocked));
@@ -496,14 +496,19 @@ public sealed partial class MainWindow
 
     private void CopyUsername(string id)
     {
-        if (FindNode(id) is not { } node) return;
-        if (node.Username.Length == 0)
+        if (FindNode(id) is { } node) CopyUsernameText(node.Username);
+    }
+
+    /// <summary>A user name to the clipboard, with a note.</summary>
+    public void CopyUsernameText(string username)
+    {
+        if (username.Length == 0)
         {
             ShowStatus(L.T("Toast_NoUsername"), InfoBarSeverity.Warning);
             return;
         }
         var package = new DataPackage();
-        package.SetText(node.Username);
+        package.SetText(username);
         Clipboard.SetContent(package);
         ShowStatus(L.T("Toast_UsernameCopied"), InfoBarSeverity.Success);
     }
@@ -511,9 +516,13 @@ public sealed partial class MainWindow
     /// <summary>The password stays on the clipboard for 60 seconds, and never goes to the clipboard history.</summary>
     private void CopyPassword(string id)
     {
-        if (FindNode(id) is not { } node) return;
-        var password = DecryptPassword(node);
-        if (password is null)
+        if (FindNode(id) is { } node) CopyPasswordText(DecryptPassword(node));
+    }
+
+    /// <summary>A password to the clipboard for 60 seconds, never to the clipboard history.</summary>
+    public void CopyPasswordText(string? password)
+    {
+        if (string.IsNullOrEmpty(password))
         {
             ShowStatus(L.T("Toast_NoPassword"), InfoBarSeverity.Warning);
             return;

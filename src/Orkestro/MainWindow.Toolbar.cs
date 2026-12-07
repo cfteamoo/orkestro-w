@@ -139,7 +139,7 @@ public sealed partial class MainWindow
                 ShowMenu(menu, button);
                 break;
             case "settings":
-                OpenSettingsTab();
+                OpenSettings();
                 break;
         }
     }

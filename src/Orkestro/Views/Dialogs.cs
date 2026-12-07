@@ -36,10 +36,12 @@ public static class Dialogs
     {
         var w = App.Window ?? throw new InvalidOperationException("no window");
         await Gate.WaitAsync();
-        w.BeginOverlay();
+        // In the settings or connection window when the user works there: no session covers it.
+        var front = ToolWindow.Front is { IsClosed: false } f ? f : null;
+        if (front is null) w.BeginOverlay();
         try
         {
-            dialog.XamlRoot = w.XamlRoot;
+            dialog.XamlRoot = front?.Content.XamlRoot ?? w.XamlRoot;
             dialog.RequestedTheme = w.ActualTheme;
             if (Application.Current.Resources.TryGetValue("DefaultContentDialogStyle", out var style) && style is Style s) dialog.Style = s;
             return await dialog.ShowAsync();
@@ -51,7 +53,7 @@ public static class Dialogs
         }
         finally
         {
-            w.EndOverlay();
+            if (front is null) w.EndOverlay();
             Gate.Release();
         }
     }

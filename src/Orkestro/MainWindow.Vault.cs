@@ -141,6 +141,7 @@ public sealed partial class MainWindow
     /// <summary>Lock: every session closes, the tree empties until the master password is entered again.</summary>
     public void LockNow()
     {
+        CloseToolWindows();
         CloseAllTabs();
         _store.Lock();
         ShowLock();

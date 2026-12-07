@@ -153,6 +153,32 @@ public sealed class AppSettings(JsonObject json)
 
     // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
 
+    /// <summary>The size a window was left at (this app's own field), logical pixels; null: never resized.</summary>
+    public (int Width, int Height)? WindowSize(string window)
+    {
+        if (Json["windowSizes"] is not JsonObject o || o[window] is not JsonArray { Count: 2 } a) return null;
+        try
+        {
+            var w = (int)a[0]!;
+            var h = (int)a[1]!;
+            return w >= 200 && h >= 150 && w <= 10000 && h <= 10000 ? (w, h) : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    public void SetWindowSize(string window, int width, int height)
+    {
+        if (Json["windowSizes"] is not JsonObject o)
+        {
+            o = new JsonObject();
+            Json["windowSizes"] = o;
+        }
+        o[window] = new JsonArray(width, height);
+    }
+
     /// <summary>Compact menus, settings and connection window (this app's own field).</summary>
     public bool CompactView
     {

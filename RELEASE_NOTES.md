@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.11
+
+- Settings open in a window of their own (as in Orkestro Classic), above the sessions: a Remote
+  Desktop session stays visible and working under it, and changes of Appearance show at once.
+  The settings of a group are rows of one card divided by thin lines; "Done" closes the window.
+- The connection window is a window of its own too: the connection's icon, name and kind at the
+  top, its settings on tabs — General, Sign-in and Display for Remote Desktop, General, Sign-in and
+  Terminal for SSH — with Cancel and Save at the bottom. The password can be shown and copied, the
+  user name copied; "Forget" removes the saved password on Save. A folder gets a small window
+  with its name only.
+- Both windows open in the middle of the main window and keep the size they were left at.
+  Compact view makes their rows lower and puts the hints into the tooltip of an ⓘ.
+
 ## 0.10
 
 - Connection list: the row height of Settings → Appearance now works (24, 28, 32 or 36 px);

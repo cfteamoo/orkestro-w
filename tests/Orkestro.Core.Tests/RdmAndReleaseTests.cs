@@ -153,3 +153,17 @@ public class LookTests
     [InlineData("(только скобки)", "(только скобки)")]
     public void Plain_company_names(string name, string plain) => Assert.Equal(plain, Orkestro.Core.Model.Look.PlainName(name));
 }
+
+public class WindowSizeTests
+{
+    [Fact]
+    public void Window_sizes_are_kept_and_checked()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.Null(s.WindowSize("settings"));
+        s.SetWindowSize("settings", 900, 700);
+        Assert.Equal((900, 700), s.WindowSize("settings"));
+        s.SetWindowSize("settings", 10, 10);
+        Assert.Null(s.WindowSize("settings"));
+    }
+}

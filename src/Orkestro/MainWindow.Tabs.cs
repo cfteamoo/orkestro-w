@@ -63,24 +63,29 @@ public sealed partial class MainWindow
         UpdateTabTitles();
     }
 
-    public void OpenSettingsTab()
+    /// <summary>The settings window (one; a second call brings it forward).</summary>
+    public void OpenSettings()
     {
-        var existing = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is SettingsView);
+        if (!_store.IsOpen) return;
+        var existing = ToolWindow.Open.OfType<SettingsWindow>().FirstOrDefault();
         if (existing is not null)
         {
-            Tabs.SelectedItem = existing;
+            existing.Activate();
             return;
         }
-        AddTab(L.T("Settings_Title"), "", new SettingsView(this));
+        new SettingsWindow(this).ShowWindow();
     }
 
-    /// <summary>The settings tab shows the file as it is now (after the file was read again).</summary>
+    /// <summary>The settings window shows the file as it is now (after the file was read again).</summary>
     private void RefreshSettingsTab()
     {
-        foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
-        {
-            if (t.Tag is SettingsView s) s.Refresh();
-        }
+        foreach (var w in ToolWindow.Open.OfType<SettingsWindow>()) w.View.Refresh();
+    }
+
+    /// <summary>Close the settings and connection windows (locking, closing the program).</summary>
+    private static void CloseToolWindows()
+    {
+        foreach (var w in ToolWindow.Open.ToList()) w.Close();
     }
 
     /// <summary>
@@ -228,6 +233,8 @@ public sealed partial class MainWindow
         {
             if (t?.Tag is ITabContent c) c.UpdateNative();
         }
+        // The selected session went to the top: the settings and connection windows go back above it.
+        foreach (var w in ToolWindow.Open) w.RaiseAboveSessions();
     }
 
     /// <summary>Is a Remote Desktop tab the selected one (the other sessions' windows wait behind it)?</summary>
