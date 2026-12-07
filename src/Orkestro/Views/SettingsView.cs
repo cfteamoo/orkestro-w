@@ -206,7 +206,7 @@ public sealed partial class SettingsView : Grid
             S.Contrast = v;
             await SaveAndApply();
         });
-        Combo(L.T("Appearance_RowHeight"), "", new[] { 24, 28, 32, 36 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
+        Combo(L.T("Appearance_RowHeight"), "", new[] { 22, 24, 28, 32, 36 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
         {
             S.ListRowHeight = int.Parse(v, CultureInfo.InvariantCulture);
             await SaveAndApply();

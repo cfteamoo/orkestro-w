@@ -215,11 +215,14 @@ public sealed class RdpClient : IDisposable
         }
     }
 
-    /// <summary>Put this window over the other sessions' windows (without taking the keyboard).</summary>
-    public void BringToTop()
+    /// <summary>
+    /// Put this window right under another session's window. Nothing is ever lifted to the top:
+    /// that put the session over the program's own menus (they are separate windows too).
+    /// </summary>
+    public void PlaceBelow(IntPtr above)
     {
-        if (_disposed || !_host.Visible) return;
-        SetWindowPos(_host.Handle, IntPtr.Zero, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize);
+        if (_disposed || !_host.Visible || above == IntPtr.Zero || above == _host.Handle) return;
+        SetWindowPos(_host.Handle, above, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize);
     }
 
     /// <summary>

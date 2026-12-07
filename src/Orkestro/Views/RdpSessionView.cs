@@ -272,6 +272,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     }
 
     /// <summary>Tab menu → Send Ctrl+Alt+Del.</summary>
+    /// <summary>The session's window while it is up (null: none, or hidden).</summary>
+    public IntPtr? VisibleWindow => _client is { Visible: true } c && !_closing ? c.Handle : null;
+
+    /// <summary>Right under the selected session's window.</summary>
+    public void PlaceBelow(IntPtr above) => _client?.PlaceBelow(above);
+
     /// <summary>A moment later: the menu it was chosen in has to close and give the keyboard back first.</summary>
     public async void SendCtrlAltDel()
     {
@@ -432,7 +438,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _hideTimer.Stop();
             if (_hiding % 2 == 1) _hiding++; // a hide under way is called off
             _client.Visible = true;
-            if (_selected) _client.BringToTop();
             _shown = true;
             return;
         }

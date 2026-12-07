@@ -204,7 +204,7 @@ public sealed class AppSettings(JsonObject json)
     /// <summary>Text size of the connection list, px.</summary>
     public int ListFontSize
     {
-        get => Math.Clamp(I("listFontSize", 14), 10, 18);
+        get => Math.Clamp(I("listFontSize", 13), 10, 18);
         set => Json["listFontSize"] = value;
     }
 
@@ -229,10 +229,10 @@ public sealed class AppSettings(JsonObject json)
         set => Json["contrast"] = value;
     }
 
-    /// <summary>Row height of the connection list, px (24 at least: Orkestro Classic's 22 cuts the text here).</summary>
+    /// <summary>Row height of the connection list, px (22 out of the box, as in Orkestro Classic).</summary>
     public int ListRowHeight
     {
-        get => Math.Clamp(I("listRowHeight", 24), 24, 40);
+        get => Math.Clamp(I("listRowHeight", 22), 22, 40);
         set => Json["listRowHeight"] = value;
     }
 

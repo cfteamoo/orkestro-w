@@ -15,13 +15,13 @@ public sealed class ListLook
 {
     public static ListLook Current { get; private set; } = new();
 
-    public double FontSize { get; private init; } = 14;
+    public double FontSize { get; private init; } = 13;
     public FontWeight FontWeight { get; private init; } = FontWeights.Normal;
 
     /// <summary>In 1/1000 of the font size.</summary>
     public int CharacterSpacing { get; private init; }
 
-    public double RowHeight { get; private init; } = 24;
+    public double RowHeight { get; private init; } = 22;
     public double IconSize { get; private init; } = 16;
     public Brush Text { get; private init; } = new SolidColorBrush(Color.FromArgb(0xe4, 0, 0, 0));
     private Brush SingleIcon { get; init; } = new SolidColorBrush(Color.FromArgb(0x9e, 0, 0, 0));

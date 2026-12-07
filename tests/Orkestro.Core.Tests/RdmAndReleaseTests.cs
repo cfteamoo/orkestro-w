@@ -165,3 +165,14 @@ public class LockTreeDragTests
         Assert.True(s.LockTreeDrag);
     }
 }
+
+public class ListLookDefaultsTests
+{
+    [Fact]
+    public void List_looks_like_orkestro_classic_out_of_the_box()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.Equal(13, s.ListFontSize);
+        Assert.Equal(22, s.ListRowHeight);
+    }
+}

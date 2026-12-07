@@ -279,6 +279,15 @@ public sealed partial class MainWindow
         {
             if (t?.Tag is ITabContent c) c.UpdateNative();
         }
+        // The other sessions' windows go right under the selected one's; the selected one is not
+        // lifted, so the program's menus stay above it.
+        if (Tabs.SelectedItem is TabViewItem { Tag: RdpSessionView { VisibleWindow: { } top } })
+        {
+            foreach (var t in tabs)
+            {
+                if (!ReferenceEquals(t, Tabs.SelectedItem) && t.Tag is RdpSessionView { VisibleWindow: not null } other) other.PlaceBelow(top);
+            }
+        }
     }
 
     /// <summary>Is a Remote Desktop tab the selected one (the other sessions' windows wait behind it)?</summary>

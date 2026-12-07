@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.14
+
+- Fix: right-click menus (on the connection list and on tabs) no longer go under a Remote
+  Desktop session. Since 0.10 the selected session's window was lifted to the very top, above the
+  program's menus; now the other sessions' windows are put right under it instead, and switching
+  between sessions still doesn't blink.
+- Connection list: row height 22 px is back (22, 24, 28, 32, 36); out of the box the list looks
+  as in Orkestro Classic — text 13 px, rows 22 px (was 14 px and 24 px). Sizes chosen in
+  Settings → Appearance stay as they are.
+
 ## 0.13
 
 - The settings and the connection window are drawn inside the main window now, in the middle over
