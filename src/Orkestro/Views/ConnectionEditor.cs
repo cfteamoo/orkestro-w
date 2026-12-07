@@ -8,12 +8,11 @@ public static class ConnectionEditor
     public static readonly string[] Resolutions = ["window", "1280x720", "1366x768", "1600x900", "1920x1080", "2560x1440"];
     public static readonly int[] Zooms = [50, 75, 90, 100, 110, 125, 150, 175, 200];
 
-    /// <summary>The connection window (modal over the main window); true when saved.</summary>
+    /// <summary>The connection window (inside the main window); true when saved.</summary>
     public static Task<bool> EditAsync(MainWindow w, Node node, bool isNew)
     {
-        var window = new ConnectionWindow(w, node, isNew);
-        window.ShowWindow();
-        return window.Result;
+        var sheet = new ConnectionSheet(w, node, isNew);
+        return w.ShowSheet(sheet) ? sheet.Result : Task.FromResult(false);
     }
 
     public static string ResolutionText(string r) => r == "window" ? L.T("Resolution_Window") : r.Replace("x", " × ");

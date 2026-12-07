@@ -10,14 +10,14 @@ using Windows.System;
 namespace Orkestro.Views;
 
 /// <summary>
-/// The properties of a folder or connection, in a window of its own (as in Orkestro Classic): the
+/// The properties of a folder or connection, drawn as a window inside the main window (as in Orkestro Classic): the
 /// connection's icon, name and kind at the top, its settings on tabs (General, Sign-in, Display or
-/// Terminal), each group of settings rows of one card; Cancel and Save at the bottom. Modal: the
-/// main window waits. Changes go into the node only on Save.
+/// Terminal), each group of settings rows of one card; Cancel and Save at the bottom. Changes go
+/// into the node only on Save.
 /// </summary>
-internal sealed class ConnectionWindow : ToolWindow
+internal sealed class ConnectionSheet : Sheet
 {
-    private readonly TaskCompletionSource<bool> _result = new();
+    private readonly TaskCompletionSource<bool> _result = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly MainWindow _w;
     private readonly Node _node;
     private readonly bool _isNew;
@@ -36,13 +36,11 @@ internal sealed class ConnectionWindow : ToolWindow
     private PasswordBox? _password;
     private bool _forget;
     private bool _saved;
-    private bool _focused;
 
-    public ConnectionWindow(MainWindow owner, Node node, bool isNew)
-        : base(owner, TitleOf(node, isNew),
+    public ConnectionSheet(MainWindow owner, Node node, bool isNew)
+        : base(owner,
             node.IsFolder ? (owner.Settings.CompactView ? 440 : 480) : (owner.Settings.CompactView ? 600 : 640),
-            node.IsFolder ? (owner.Settings.CompactView ? 230 : 260) : (owner.Settings.CompactView ? 460 : 620),
-            node.IsFolder ? "folder" : "connection", modal: true)
+            node.IsFolder ? (owner.Settings.CompactView ? 210 : 240) : (owner.Settings.CompactView ? 460 : 620))
     {
         _w = owner;
         _node = node;
@@ -58,7 +56,7 @@ internal sealed class ConnectionWindow : ToolWindow
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // The connection's icon, name and kind.
-        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 0, 24, _compact ? 8 : 12) };
+        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, _compact ? 14 : 20, 24, _compact ? 8 : 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.Children.Add(new FontIcon
@@ -120,7 +118,7 @@ internal sealed class ConnectionWindow : ToolWindow
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(_error);
         var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = 100 };
-        cancel.Click += (_, _) => CloseWindow();
+        cancel.Click += (_, _) => CloseSheet();
         Grid.SetColumn(cancel, 1);
         footer.Children.Add(cancel);
         var save = new Button { Content = L.T("Common_Save"), MinWidth = 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
@@ -130,8 +128,7 @@ internal sealed class ConnectionWindow : ToolWindow
         Grid.SetRow(footer, 3);
         layout.Children.Add(footer);
 
-        Grid.SetRow(layout, 1);
-        Body.Children.Add(layout);
+        Children.Add(layout);
 
         var enter = new KeyboardAccelerator { Key = VirtualKey.Enter };
         enter.Invoked += (_, e) =>
@@ -139,17 +136,16 @@ internal sealed class ConnectionWindow : ToolWindow
             e.Handled = true;
             Save();
         };
-        Body.KeyboardAccelerators.Add(enter);
+        KeyboardAccelerators.Add(enter);
 
         UpdateHeader();
-        Activated += (_, e) =>
-        {
-            if (_focused || e.WindowActivationState == WindowActivationState.Deactivated) return;
-            _focused = true;
-            var first = _node.IsConnection && _isNew && _host is not null ? (Control)_host : _name;
-            first.Focus(FocusState.Programmatic);
-            if (first is TextBox tb) tb.SelectAll();
-        };
+    }
+
+    public override void OnShown()
+    {
+        var first = _node.IsConnection && _isNew && _host is not null ? (Control)_host : _name;
+        first.Focus(FocusState.Programmatic);
+        if (first is TextBox tb) tb.SelectAll();
     }
 
     /// <summary>True when saved; false when the window was closed in any other way.</summary>
@@ -492,7 +488,7 @@ internal sealed class ConnectionWindow : ToolWindow
             foreach (var apply in _choices) apply();
         }
         _saved = true;
-        CloseWindow();
+        CloseSheet();
     }
 
     private void ShowError(string text, Control focus)

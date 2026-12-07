@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.13
+
+- The settings and the connection window are drawn inside the main window now, in the middle over
+  a darkened window, with the same look (icon, tabs, cards, Cancel and Save). Meanwhile a Remote
+  Desktop session shows its picture, as under a dialog. Separate windows of 0.11–0.12 fought with
+  the sessions' windows over which one is on top: the connection window disappeared and the
+  program seemed to hang. That way of showing them is gone.
+- Esc closes them; Enter saves the connection window.
+
 ## 0.12
 
 - Fix: the connection window (Edit in the right-click menu) no longer disappears behind the main

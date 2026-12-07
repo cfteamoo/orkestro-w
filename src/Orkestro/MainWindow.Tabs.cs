@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using Orkestro.Core.Model;
 using Orkestro.Core.Vault;
 using Orkestro.Views;
@@ -63,29 +64,74 @@ public sealed partial class MainWindow
         UpdateTabTitles();
     }
 
-    /// <summary>The settings window (one; a second call brings it forward).</summary>
+    /// <summary>The settings, drawn as a window inside this one.</summary>
     public void OpenSettings()
     {
-        if (!_store.IsOpen) return;
-        var existing = ToolWindow.Open.OfType<SettingsWindow>().FirstOrDefault();
-        if (existing is not null)
-        {
-            existing.Activate();
-            return;
-        }
-        new SettingsWindow(this).ShowWindow();
+        if (!_store.IsOpen || _sheet is SettingsSheet) return;
+        ShowSheet(new SettingsSheet(this));
     }
 
-    /// <summary>The settings window shows the file as it is now (after the file was read again).</summary>
+    /// <summary>The settings show the file as it is now (after the file was read again).</summary>
     private void RefreshSettingsTab()
     {
-        foreach (var w in ToolWindow.Open.OfType<SettingsWindow>()) w.View.Refresh();
+        if (_sheet is SettingsSheet s) s.View.Refresh();
     }
 
-    /// <summary>Close the settings and connection windows (locking, closing the program).</summary>
-    private static void CloseToolWindows()
+    /// <summary>Close the settings or connection window (locking, closing the program).</summary>
+    private void CloseSheets()
     {
-        foreach (var w in ToolWindow.Open.ToList()) w.CloseWindow();
+        if (_sheet is not null) CloseSheet(_sheet);
+    }
+
+    private Sheet? _sheet;
+
+    /// <summary>
+    /// Show a window drawn inside this one (settings, connection properties), in the middle over a
+    /// darkened window; the Remote Desktop sessions hide behind their pictures meanwhile, as for a
+    /// dialog. One at a time: false when another is open.
+    /// </summary>
+    public bool ShowSheet(Sheet sheet)
+    {
+        if (_sheet is not null) return false;
+        _sheet = sheet;
+        BeginOverlay();
+        SheetFrame.Child = sheet;
+        PlaceSheet();
+        ApplySheetColors();
+        SheetLayer.Visibility = Visibility.Visible;
+        // After a menu it was chosen in has closed (closing, it puts the focus back into the list).
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (ReferenceEquals(_sheet, sheet)) sheet.OnShown();
+        });
+        return true;
+    }
+
+    public void CloseSheet(Sheet sheet)
+    {
+        if (!ReferenceEquals(_sheet, sheet)) return;
+        _sheet = null;
+        SheetLayer.Visibility = Visibility.Collapsed;
+        SheetFrame.Child = null;
+        EndOverlay();
+        sheet.NotifyClosed();
+    }
+
+    /// <summary>The size the window asks for, smaller when the main window is small.</summary>
+    private void PlaceSheet()
+    {
+        if (_sheet is null) return;
+        var w = Root.ActualWidth > 0 ? Root.ActualWidth : 1200;
+        var h = Root.ActualHeight > 0 ? Root.ActualHeight : 800;
+        SheetFrame.Width = Math.Max(320, Math.Min(_sheet.SheetWidth, w - 48));
+        SheetFrame.Height = Math.Max(200, Math.Min(_sheet.SheetHeight, h - 48));
+    }
+
+    private void ApplySheetColors()
+    {
+        var dark = Root.ActualTheme == ElementTheme.Dark;
+        SheetFrame.Background = new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(0xff, 0x20, 0x20, 0x20) : Windows.UI.Color.FromArgb(0xff, 0xf3, 0xf3, 0xf3));
+        SheetFrame.BorderBrush = new SolidColorBrush(dark ? Windows.UI.Color.FromArgb(0xff, 0x40, 0x40, 0x40) : Windows.UI.Color.FromArgb(0xff, 0xc8, 0xc8, 0xc8));
     }
 
     /// <summary>
@@ -233,8 +279,6 @@ public sealed partial class MainWindow
         {
             if (t?.Tag is ITabContent c) c.UpdateNative();
         }
-        // The selected session went to the top: the settings and connection windows go back above it.
-        foreach (var w in ToolWindow.Open) w.RaiseAboveSessions();
     }
 
     /// <summary>Is a Remote Desktop tab the selected one (the other sessions' windows wait behind it)?</summary>
