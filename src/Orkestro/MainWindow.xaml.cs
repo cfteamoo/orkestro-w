@@ -32,6 +32,8 @@ public sealed partial class MainWindow : Window
 
     private bool _locked;
 
+    private TabViewItem? _draggedTab;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -79,7 +81,38 @@ public sealed partial class MainWindow : Window
         // Tabs appear at once: no sliding-in animation of the tab strip.
         Tabs.Loaded += (_, _) =>
         {
-            foreach (var list in Descendants(Tabs).OfType<ListView>()) list.ItemContainerTransitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
+            // Only the transition that moves the tabs apart while one is dragged stays.
+            foreach (var list in Descendants(Tabs).OfType<ListView>())
+            {
+                var transitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
+                transitions.Add(new Microsoft.UI.Xaml.Media.Animation.ReorderThemeTransition());
+                list.ItemContainerTransitions = transitions;
+            }
+        };
+        Tabs.TabDragStarting += (_, e) =>
+        {
+            _draggedTab = e.Tab;
+            Log.Info($"tab drag: start, tab {Tabs.TabItems.IndexOf(e.Tab) + 1} of {Tabs.TabItems.Count}");
+        };
+        Tabs.TabDragCompleted += (_, e) =>
+        {
+            Log.Info($"tab drag: end {e.DropResult}, tab now {Tabs.TabItems.IndexOf(e.Tab) + 1}");
+            _draggedTab = null;
+            UpdateNativeViews();
+        };
+        // A tab dropped on the strip after the last tab goes to the end.
+        Tabs.TabStripDragOver += (_, e) =>
+        {
+            if (_draggedTab is not null) e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        };
+        Tabs.TabStripDrop += (_, e) =>
+        {
+            if (_draggedTab is not { } tab || !Tabs.TabItems.Contains(tab)) return;
+            Log.Info("tab drag: dropped on the strip");
+            if (Tabs.TabItems.IndexOf(tab) == Tabs.TabItems.Count - 1) return;
+            Tabs.TabItems.Remove(tab);
+            Tabs.TabItems.Add(tab);
+            Tabs.SelectedItem = tab;
         };
         // The Remote Desktop windows are separate windows: they follow this one when it moves.
         AppWindow.Changed += (_, e) =>
@@ -181,6 +214,13 @@ public sealed partial class MainWindow : Window
             a.Handled = true;
             if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) CloseTab(c);
         };
+        var sidebar = new KeyboardAccelerator { Key = Windows.System.VirtualKey.S, Modifiers = mods };
+        sidebar.Invoked += (_, a) =>
+        {
+            a.Handled = true;
+            ToggleSidebar();
+        };
+        Root.KeyboardAccelerators.Add(sidebar);
         Root.KeyboardAccelerators.Add(find);
         Root.KeyboardAccelerators.Add(close);
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
@@ -224,16 +264,49 @@ public sealed partial class MainWindow : Window
             "dark" => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
-        SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
-        Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        ApplySidebar();
+        var widthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        if (Tabs.TabWidthMode != widthMode) Tabs.TabWidthMode = widthMode;
         Menus.Compact = Settings.CompactView;
         var drag = !Settings.LockTreeDrag;
         ConnectionTree.CanDragItems = drag;
         ConnectionTree.AllowDrop = drag;
         ConnectionTree.CanReorderItems = drag;
-        BuildToolbar();
+        // Only what a setting changed is made again: making the toolbar and the tree again for
+        // every setting made the window flicker.
+        var s = Settings;
+        var toolbar = string.Join('|', s.ToolbarButtons) + $"|{s.ToolbarSize}|{s.ToolbarLabels}|{s.Language}";
+        if (toolbar != _toolbarLook)
+        {
+            _toolbarLook = toolbar;
+            BuildToolbar();
+        }
         ApplyColors();
         ApplyListLook();
+    }
+
+    private string _toolbarLook = "";
+    private string _listLook = "";
+    private bool _sidebarHidden;
+
+    /// <summary>The sidebar's width, or no sidebar (☰ → View → Hide the sidebar: then ☰ is at the left of the tabs).</summary>
+    private void ApplySidebar()
+    {
+        var width = _sidebarHidden ? 0 : Settings.SidebarWidth;
+        if (SidebarColumn.Width.Value != width) SidebarColumn.Width = new GridLength(width);
+        var show = _sidebarHidden ? Visibility.Collapsed : Visibility.Visible;
+        SidebarBackground.Visibility = show;
+        SidebarTop.Visibility = show;
+        Sidebar.Visibility = show;
+        SidebarSplitter.Visibility = show;
+        TabMenuButton.Visibility = _sidebarHidden ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    public void ToggleSidebar()
+    {
+        if (!_store.IsOpen) return;
+        _sidebarHidden = !_sidebarHidden;
+        ApplySidebar();
     }
 
     /// <summary>Settings → Appearance → connection list: text, rows, icons (the tree is made again).</summary>
@@ -241,7 +314,13 @@ public sealed partial class MainWindow : Window
     {
         if (!_store.IsOpen) return;
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
-        ListLook.Update(Settings, Root.ActualTheme == ElementTheme.Dark, accent);
+        var dark = Root.ActualTheme == ElementTheme.Dark;
+        var s = Settings;
+        var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListLetterSpacing}|{s.Contrast}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
+            + string.Join('|', new[] { "folder", "rdp", "ssh", "ftp" }.Select(k => $"{s.TypeColor(k)}{s.TypeCustomColor(k)}"));
+        if (look == _listLook) return;
+        _listLook = look;
+        ListLook.Update(s, dark, accent);
         RebuildTree();
     }
 

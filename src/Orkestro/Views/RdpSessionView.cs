@@ -11,9 +11,10 @@ namespace Orkestro.Views;
 
 /// <summary>
 /// A Remote Desktop tab. The picture is the window of Windows' own client, placed over the tab's
-/// area; it hides whenever something must show over it (a dialog, another tab). Before it hides,
-/// its picture is taken and shown in the tab, so a dialog has the session under it, not an empty
-/// area, and switching tabs doesn't blink.
+/// area. It is on the screen only while its tab is selected and nothing must show over it (a
+/// dialog, the settings); otherwise it stays shown but off the screen (RdpClient.OnScreen), so
+/// it comes back at once with its picture: a window hidden and shown again blinked. Before it
+/// leaves the screen for a dialog, its picture is taken and shown in the tab.
 /// </summary>
 public sealed partial class RdpSessionView : Grid, ITabContent
 {
@@ -57,7 +58,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _hideTimer = DispatcherQueue.CreateTimer();
         _hideTimer.Interval = TimeSpan.FromMilliseconds(30);
         _hideTimer.IsRepeating = false;
-        _hideTimer.Tick += (_, _) => HideNow();
+        _hideTimer.Tick += (_, _) =>
+        {
+            // Still needed? (the dialog may have closed meanwhile)
+            if (_selected && _window.NativeAllowed) return;
+            HideNow();
+        };
 
         // Just after signing in a server may not take the scale yet: it is sent again a little later.
         _scaleTimer = DispatcherQueue.CreateTimer();
@@ -284,12 +290,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
     }
 
-    /// <summary>The session's window while it is up (null: none, or hidden).</summary>
-    public IntPtr? VisibleWindow => _client is { Visible: true } c && !_closing ? c.Handle : null;
-
-    /// <summary>Right under the selected session's window.</summary>
-    public void PlaceBelow(IntPtr above) => _client?.PlaceBelow(above);
-
     /// <summary>A moment later: the menu it was chosen in has to close and give the keyboard back first.</summary>
     public async void SendCtrlAltDel()
     {
@@ -425,38 +425,38 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private void PlaceNative()
     {
         if (_client is null) return;
-        // The selected session is on top; the other sessions' windows stay up behind it while a
-        // Remote Desktop tab is selected, so switching between them only changes which one is on
-        // top: a window shown again is drawn empty for a moment (that blinked).
-        (int X, int Y, int W, int H)? bounds = null;
-        if (_connected && !_closing && _window.NativeAllowed)
+        if (!_connected || _closing)
         {
-            if (_selected && IsLoaded && XamlRoot is not null && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1)
-            {
-                var scale = XamlRoot.RasterizationScale;
-                var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
-                bounds = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
-                    (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
-            }
-            else if (!_selected && _window.RdpTabSelected)
-            {
-                bounds = _window.SessionBounds();
-            }
+            // No session: no window (the tab shows what happened).
+            HideNow();
+            _client.Visible = false;
+            return;
         }
-        if (bounds is { } b)
+        // Always where the sessions are, also off the screen: it is in place when it comes back.
+        (int X, int Y, int W, int H)? bounds = null;
+        if (_selected && IsLoaded && XamlRoot is not null && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1)
         {
-            // Every time: the window may have moved (the client converts to screen and skips no-ops).
-            _client.SetBounds(b.X, b.Y, b.W, b.H);
+            var scale = XamlRoot.RasterizationScale;
+            var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+            bounds = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
+                (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
+        }
+        bounds ??= _window.SessionBounds(); // not laid out yet (just selected): the tab fills that area
+        if (bounds is { } b) _client.SetBounds(b.X, b.Y, b.W, b.H);
+
+        if (_selected && _window.NativeAllowed)
+        {
+            if (bounds is null) return;
             _hideTimer.Stop();
-            if (_hiding % 2 == 1) _hiding++; // a hide under way is called off
-            _client.Visible = true;
+            if (_hiding % 2 == 1) _hiding++; // leaving the screen is called off
+            _client.OnScreen = true;
             _shown = true;
             return;
         }
         if (!_shown) return;
-        if (_selected && _connected && !_closing)
+        if (_selected)
         {
-            // Another tab or a dialog: the picture goes into the tab first, then the window hides.
+            // A dialog or the settings over it: the picture goes into the tab first, then the window leaves the screen.
             if (!_hideTimer.IsRunning && _hiding % 2 == 0)
             {
                 _hiding++;
@@ -464,26 +464,27 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             }
             return;
         }
-        HideNow();
+        HideNow(); // another tab: its own content is there
     }
 
-    /// <summary>Odd while a hide is under way (a snapshot being taken); a show makes it even again.</summary>
+    /// <summary>Odd while leaving the screen is under way (a snapshot being taken); a show makes it even again.</summary>
     private int _hiding;
 
     private async Task SnapshotThenHideAsync(int ticket)
     {
         if (_client is not null && ScreenShot.Jpeg(_client.Handle) is { } jpeg) await ShowSnapshotAsync(jpeg);
-        if (ticket != _hiding) return; // shown again meanwhile
+        if (ticket != _hiding) return; // on the screen again meanwhile
         _hiding++;
         _hideTimer.Start();
     }
 
+    /// <summary>Off the screen (the window itself stays shown).</summary>
     private void HideNow()
     {
         _hideTimer.Stop();
         if (_hiding % 2 == 1) _hiding++;
         _shown = false;
-        if (_client is not null) _client.Visible = false;
+        if (_client is not null) _client.OnScreen = false;
     }
 
     private async Task ShowSnapshotAsync(byte[] jpeg)

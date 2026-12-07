@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.18
+
+- VPN fix: the connected VPNs are seen now (Windows refused the structure the list was asked
+  with, error 632, so none ever counted as connected): the VPN shows on the tab bar, is
+  disconnected after its last session and when Orkestro closes, and another company's VPN is
+  disconnected first (with a question, if Settings → VPN says so).
+- Remote Desktop windows are no longer hidden and shown again (a window shown again is drawn
+  empty for a moment — that flickered when a tab was closed, a dialog or the connection window
+  closed, and in the settings). They stay shown and only leave the screen, so they come back at
+  once with their picture. Only the selected session is on the screen: a new tab shows its
+  "connecting" status at once, and "Session ended — Reconnect" is no longer under another session.
+- Changing a setting no longer makes the connection list and the toolbar again unless their own
+  settings changed.
+- Tabs: dragging moves the other tabs apart again, and a tab dropped on the strip after the last
+  tab goes to the end. The log notes each drag.
+- Menus in the order of Orkestro Classic. Right-click on a connection: Properties, Connect, Copy
+  user name / password, Rename, Duplicate, Delete; on a folder: Properties, Add, Rename, Import,
+  Export, Delete. ☰: Add, import and export, Close tab, Edit, View (hide the sidebar,
+  Ctrl+Shift+S; terminal text size), Tools, Help, Settings, Check for updates, Exit. Rename (F2)
+  is typed right in the list.
+
 ## 0.17
 
 - Fix: the dark theme of the settings and the connection window (the cards and hints took the

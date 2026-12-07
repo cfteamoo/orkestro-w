@@ -16,7 +16,7 @@ public sealed partial class MainWindow
 {
     // ---- Remote Desktop Manager (.rdm) ----
 
-    private async Task ImportRdmAsync()
+    private async Task ImportRdmAsync(string? folderId = null)
     {
         if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
@@ -34,7 +34,7 @@ public sealed partial class MainWindow
                 return;
             }
             var parsed = RdmFile.Parse(text);
-            var result = ShareImport.Merge(_store.File, parsed.Entries, _store.Encrypt, TargetFolderId());
+            var result = ShareImport.Merge(_store.File, parsed.Entries, _store.Encrypt, folderId ?? TargetFolderId());
             if (!await SaveAsync()) return;
             RebuildTree();
             var lines = new List<string> { L.F("Share_Counts", result.Folders, result.Rdp, result.Ssh, result.Ftp) };
@@ -51,17 +51,26 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task ExportRdmAsync()
+    private async Task ExportRdmAsync(string? folderId = null)
     {
         if (_store.Status != VaultStatus.Unlocked) return;
-        var picker = new FileSavePicker { SuggestedFileName = "Orkestro", SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        var nodes = _store.File.Nodes;
+        HashSet<string>? folders = null;
+        var suggested = "Orkestro";
+        if (folderId is not null && FindNode(folderId) is { } folder)
+        {
+            folders = Orkestro.Core.Model.TreeOps.DescendantIds(nodes, folderId).Where(id => nodes.First(n => n.Id == id).IsFolder).ToHashSet();
+            folders.Add(folderId);
+            suggested = folder.Name;
+        }
+        var picker = new FileSavePicker { SuggestedFileName = suggested, SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
         picker.FileTypeChoices.Add(L.T("Rdm_FileType"), new[] { RdmFile.Extension });
         InitializeWithWindow.Initialize(picker, Hwnd);
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
         try
         {
-            var entries = ShareTree.ToEntries(_store.File.Nodes, null, _store.Decrypt);
+            var entries = ShareTree.ToEntries(nodes, folders, _store.Decrypt);
             await File.WriteAllTextAsync(file.Path, RdmFile.Export(entries), new System.Text.UTF8Encoding(false));
             var written = entries.Count(e => e.Password is not null && e.Kind is "rdp" or "ssh");
             await Dialogs.MessageAsync(L.T("Share_ExportDone"), L.P("Rdm_Saved", written));

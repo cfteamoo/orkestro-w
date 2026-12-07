@@ -233,8 +233,9 @@ public sealed partial class MainWindow
     {
         var tab = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => ReferenceEquals(t.Tag, content));
         if (tab is null) return;
-        content.Close();
+        // The next tab comes to the screen first, then this session's window goes.
         Tabs.TabItems.Remove(tab);
+        content.Close();
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
@@ -259,6 +260,9 @@ public sealed partial class MainWindow
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        // While a tab is being closed or moved there is no selected tab for a moment: nothing to
+        // show for that (the sessions would leave the screen and come back).
+        if (Tabs.SelectedItem is null && Tabs.TabItems.Count > 0) return;
         foreach (var t in Tabs.TabItems.OfType<TabViewItem>())
         {
             if (t.Tag is not ITabContent c) continue;
@@ -271,27 +275,18 @@ public sealed partial class MainWindow
         UpdateTabTitles();
     }
 
-    /// <summary>Show, hide and place the Remote Desktop windows (the selected one last: it goes on top).</summary>
+    /// <summary>
+    /// Place the Remote Desktop windows and decide which one is on the screen: the selected tab's
+    /// first, then the others leave it.
+    /// </summary>
     public void UpdateNativeViews()
     {
         var tabs = Tabs.TabItems.OfType<TabViewItem>().ToList();
-        foreach (var t in tabs.Where(t => !ReferenceEquals(t, Tabs.SelectedItem)).Append(Tabs.SelectedItem as TabViewItem))
+        foreach (var t in tabs.OrderBy(t => ReferenceEquals(t, Tabs.SelectedItem) ? 0 : 1))
         {
-            if (t?.Tag is ITabContent c) c.UpdateNative();
-        }
-        // The other sessions' windows go right under the selected one's; the selected one is not
-        // lifted, so the program's menus stay above it.
-        if (Tabs.SelectedItem is TabViewItem { Tag: RdpSessionView { VisibleWindow: { } top } })
-        {
-            foreach (var t in tabs)
-            {
-                if (!ReferenceEquals(t, Tabs.SelectedItem) && t.Tag is RdpSessionView { VisibleWindow: not null } other) other.PlaceBelow(top);
-            }
+            if (t.Tag is ITabContent c) c.UpdateNative();
         }
     }
-
-    /// <summary>Is a Remote Desktop tab the selected one (the other sessions' windows wait behind it)?</summary>
-    public bool RdpTabSelected => Tabs.SelectedItem is TabViewItem { Tag: RdpSessionView };
 
     /// <summary>The sessions' area in the window's client area, in physical pixels.</summary>
     public (int X, int Y, int W, int H)? SessionBounds()

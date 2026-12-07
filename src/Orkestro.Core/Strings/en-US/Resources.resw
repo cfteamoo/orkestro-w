@@ -433,4 +433,22 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_SortHint" xml:space="preserve"><value>Manual: by dragging.</value></data>
   <data name="Appearance_SingleColor" xml:space="preserve"><value>Colour</value></data>
   <data name="Palette_Standard" xml:space="preserve"><value>Standard (grey)</value></data>
+  <data name="Tree_Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="Tree_Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Tree_Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Tree_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Tree_Export" xml:space="preserve"><value>Export</value></data>
+  <data name="Menu_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Menu_Find" xml:space="preserve"><value>Find</value></data>
+  <data name="Menu_View" xml:space="preserve"><value>View</value></data>
+  <data name="Menu_HideSidebar" xml:space="preserve"><value>Hide the sidebar</value></data>
+  <data name="Menu_ShowSidebar" xml:space="preserve"><value>Show the sidebar</value></data>
+  <data name="Menu_FontBigger" xml:space="preserve"><value>Terminal text larger</value></data>
+  <data name="Menu_FontSmaller" xml:space="preserve"><value>Terminal text smaller</value></data>
+  <data name="Menu_FontReset" xml:space="preserve"><value>Terminal text: usual size</value></data>
+  <data name="Menu_FontNow" xml:space="preserve"><value>Terminal text: {0} px (new SSH tabs)</value></data>
+  <data name="Menu_Tools" xml:space="preserve"><value>Tools</value></data>
+  <data name="Menu_Help" xml:space="preserve"><value>Help</value></data>
+  <data name="Menu_GitHub" xml:space="preserve"><value>Orkestro on GitHub</value></data>
+  <data name="Menu_Exit" xml:space="preserve"><value>Exit</value></data>
 </root>

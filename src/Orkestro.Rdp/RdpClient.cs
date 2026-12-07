@@ -192,14 +192,65 @@ public sealed class RdpClient : IDisposable
         SetWindowPos(_host.Handle, IntPtr.Zero, b.Item1, b.Item2, b.Item3, b.Item4, SwpNoActivate | SwpNoZOrder);
     }
 
+    /// <summary>The window exists on the desktop (false: hidden for good, as after a disconnect).</summary>
     public bool Visible
     {
         get => _host.Visible;
         set
         {
             if (_disposed || _host.Visible == value) return;
+            if (value) Cloak(!_onScreen);
             _host.Visible = value;
         }
+    }
+
+    private bool _onScreen;
+    private bool _cloakFailed;
+
+    /// <summary>
+    /// On the screen or not, without hiding the window: a window shown again is drawn empty for a
+    /// moment (that blinked), so it stays shown and Windows only leaves it out of the screen
+    /// (DWM cloaking, as for a window on another virtual desktop): it goes on drawing and comes
+    /// back at once with its picture. If Windows refuses, the window is hidden and shown as before.
+    /// </summary>
+    public bool OnScreen
+    {
+        get => _onScreen;
+        set
+        {
+            if (_disposed || _onScreen == value) return;
+            _onScreen = value;
+            if (_cloakFailed)
+            {
+                _host.Visible = value;
+                return;
+            }
+            if (value)
+            {
+                if (!_host.Visible)
+                {
+                    Cloak(true);
+                    _host.Visible = true;
+                }
+                Cloak(false);
+            }
+            else
+            {
+                // The keyboard does not stay in a window nobody sees.
+                if (GetForegroundWindow() == _host.Handle) SetForegroundWindow(_owner);
+                Cloak(true);
+            }
+            if (_cloakFailed) _host.Visible = value;
+        }
+    }
+
+    private void Cloak(bool on)
+    {
+        var value = on ? 1 : 0;
+        var hr = DwmSetWindowAttribute(_host.Handle, DwmwaCloak, ref value, sizeof(int));
+        if (hr == 0 || _cloakFailed) return;
+        _cloakFailed = true;
+        Trace?.Invoke($"cloak refused 0x{hr:X8}: hiding the window instead");
     }
 
     public void Focus()
@@ -213,16 +264,6 @@ public sealed class RdpClient : IDisposable
         {
             // not focusable yet
         }
-    }
-
-    /// <summary>
-    /// Put this window right under another session's window. Nothing is ever lifted to the top:
-    /// that put the session over the program's own menus (they are separate windows too).
-    /// </summary>
-    public void PlaceBelow(IntPtr above)
-    {
-        if (_disposed || !_host.Visible || above == IntPtr.Zero || above == _host.Handle) return;
-        SetWindowPos(_host.Handle, above, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize);
     }
 
     /// <summary>
@@ -373,6 +414,14 @@ public sealed class RdpClient : IDisposable
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    private const int DwmwaCloak = 13;
+
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     [DllImport("user32.dll")]
     private static extern void keybd_event(byte vk, byte scan, uint flags, nuint extraInfo);

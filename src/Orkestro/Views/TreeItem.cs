@@ -62,6 +62,26 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         set => Set(ref _isExpanded, value);
     }
 
+    /// <summary>The name is being typed in the row (a box in place of the text).</summary>
+    public bool IsRenaming
+    {
+        get => _isRenaming;
+        set
+        {
+            if (_isRenaming == value) return;
+            _isRenaming = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsRenaming)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(NameVisibility)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(EditVisibility)));
+        }
+    }
+
+    private bool _isRenaming;
+
+    public Microsoft.UI.Xaml.Visibility NameVisibility => _isRenaming ? Microsoft.UI.Xaml.Visibility.Collapsed : Microsoft.UI.Xaml.Visibility.Visible;
+
+    public Microsoft.UI.Xaml.Visibility EditVisibility => _isRenaming ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
+
     public ObservableCollection<TreeItem> Children { get; } = [];
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)

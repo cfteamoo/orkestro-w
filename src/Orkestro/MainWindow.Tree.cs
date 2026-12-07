@@ -136,6 +136,7 @@ public sealed partial class MainWindow
 
     private void ConnectionTree_KeyDown(object sender, KeyRoutedEventArgs e)
     {
+        if (e.OriginalSource is TextBox) return; // a name being typed in the row
         if (ConnectionTree.SelectedItem is not TreeItem item) return;
         switch (e.Key)
         {
@@ -150,7 +151,7 @@ public sealed partial class MainWindow
                 break;
             case Windows.System.VirtualKey.F2:
                 e.Handled = true;
-                _ = EditAsync(item.Id);
+                StartRename(item.Id);
                 break;
         }
     }
@@ -310,47 +311,117 @@ public sealed partial class MainWindow
         return item;
     }
 
+    private static MenuFlyoutSubItem Sub(string text, string glyph, params MenuFlyoutItemBase[] items)
+    {
+        var sub = new MenuFlyoutSubItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+        foreach (var i in items) sub.Items.Add(i);
+        return sub;
+    }
+
+    private static MenuFlyoutItem Item(string text, string glyph, string keys, Action click, bool enabled = true)
+    {
+        var item = Item(text, glyph, click, enabled);
+        item.KeyboardAcceleratorTextOverride = keys;
+        return item;
+    }
+
+    private MenuFlyoutSubItem AddMenu(string? folderId, bool writable) => Sub(L.T("Tree_Add"), "\uE710",
+        Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(folderId), writable),
+        new MenuFlyoutSeparator(),
+        Item(L.T("Tree_AddRdp"), "\uE7F4", () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
+        Item(L.T("Tree_AddSsh"), "\uE756", () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable));
+
+    /// <summary>The right-click menu of a connection or a folder, in the order of Orkestro Classic.</summary>
     private MenuFlyout NodeMenu(string id)
     {
         var menu = new MenuFlyout();
         var node = FindNode(id);
         if (node is null) return menu;
         var writable = !_store.ReadOnly;
+        menu.Items.Add(Item(L.T("Tree_Properties"), "\uE70F", () => _ = EditAsync(node.Id), writable));
+        menu.Items.Add(new MenuFlyoutSeparator());
         if (node.IsFolder)
         {
-            menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, node.Id)));
-            menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, node.Id)));
-            menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(node.Id)));
+            menu.Items.Add(AddMenu(node.Id, writable));
+            menu.Items.Add(Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(node.Id), writable));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Edit"), "", () => _ = EditAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_ExportFolder"), "", () => _ = ExportShareAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_ImportHere"), "", () => _ = ImportShareAsync(node.Id)));
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Delete"), "", () => _ = DeleteAsync(node.Id)));
+            menu.Items.Add(Sub(L.T("Tree_Import"), "\uE8B5",
+                Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(node.Id), writable),
+                Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(node.Id), writable)));
+            menu.Items.Add(Sub(L.T("Tree_Export"), "\uEDE1",
+                Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(node.Id)),
+                Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(node.Id))));
         }
         else
         {
-            menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
             if (FindTab(node.Id) is not null)
-                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
+                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Edit"), "", () => _ = EditAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_Duplicate"), "", () => _ = DuplicateAsync(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
+            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0));
+            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
             menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Delete"), "", () => _ = DeleteAsync(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(node.Id), writable));
+            menu.Items.Add(Item(L.T("Tree_Duplicate"), "\uE8C8", () => _ = DuplicateAsync(node.Id), writable));
         }
-        if (!writable)
-        {
-            foreach (var i in menu.Items.OfType<MenuFlyoutItem>())
-            {
-                if (i.Text is var t && t != L.T("Tree_Open") && t != L.T("Tree_OpenAnother") && t != L.T("Tree_CopyUsername")
-                    && t != L.T("Tree_CopyPassword") && t != L.T("Tree_ExportFolder"))
-                    i.IsEnabled = false;
-            }
-        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Tree_Delete"), "\uE74D", "Del", () => _ = DeleteAsync(node.Id), writable));
         return menu;
+    }
+
+    // ---- renaming in the list ----
+
+    /// <summary>The name becomes a box in the row: Enter keeps the new name, Esc the old one.</summary>
+    private void StartRename(string id)
+    {
+        if (!EnsureWritable() || FindItem(_rootItems, id) is not { } item) return;
+        RevealInTree(id);
+        item.IsRenaming = true;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (ConnectionTree.ContainerFromItem(item) is not DependencyObject row) return;
+            if (Descendants(row).OfType<TextBox>().FirstOrDefault() is not { } box) return;
+            box.Text = FindNode(id)?.Name ?? item.Name;
+            box.Focus(FocusState.Programmatic);
+            box.SelectAll();
+        });
+    }
+
+    private async Task EndRenameAsync(TextBox box, bool keep)
+    {
+        if (box.DataContext is not TreeItem { IsRenaming: true } item) return;
+        item.IsRenaming = false;
+        var name = box.Text.Trim();
+        if (!keep || name.Length == 0 || FindNode(item.Id) is not { } node || node.Name == name) return;
+        node.Name = name;
+        item.Name = name;
+        if (await SaveAsync())
+        {
+            if (Settings.Sort != "manual") RebuildTree();
+            UpdateTabTitles();
+        }
+    }
+
+    private void RenameBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (sender is not TextBox box) return;
+        if (e.Key == Windows.System.VirtualKey.Enter)
+        {
+            e.Handled = true;
+            _ = EndRenameAsync(box, keep: true);
+            ConnectionTree.Focus(FocusState.Programmatic);
+        }
+        else if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            e.Handled = true;
+            _ = EndRenameAsync(box, keep: false);
+            ConnectionTree.Focus(FocusState.Programmatic);
+        }
+    }
+
+    private void RenameBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox box) _ = EndRenameAsync(box, keep: true);
     }
 
     private MenuFlyout RootMenu()
@@ -378,26 +449,63 @@ public sealed partial class MainWindow
         RebuildTree();
     }
 
+    /// <summary>The ☰ menu, in the order of Orkestro Classic for Windows.</summary>
     private void MenuButton_Click(object sender, RoutedEventArgs e)
     {
         var unlocked = _store.IsOpen && _store.Status == VaultStatus.Unlocked;
+        var writable = unlocked && !_store.ReadOnly;
+        var selected = unlocked ? (ConnectionTree.SelectedItem as TreeItem)?.Id : null;
+        var session = (Tabs.SelectedItem as TabViewItem)?.Tag as ITabContent;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Menu_Settings"), "", OpenSettings, _store.IsOpen));
+        var add = AddMenu(unlocked ? TargetFolderId() : null, writable);
+        add.IsEnabled = writable;
+        menu.Items.Add(add);
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Menu_Import"), "", () => _ = ImportShareAsync(null), unlocked && !_store.ReadOnly));
-        menu.Items.Add(Item(L.T("Menu_Export"), "", () => _ = ExportShareAsync(null), unlocked));
-        menu.Items.Add(Item(L.T("Menu_ImportRdm"), "", () => _ = ImportRdmAsync(), unlocked && !_store.ReadOnly));
-        menu.Items.Add(Item(L.T("Menu_ExportRdm"), "", () => _ = ExportRdmAsync(), unlocked));
-        if (_store.IsOpen && _store.HasMasterPassword && unlocked)
+        menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), writable));
+        menu.Items.Add(Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(), writable));
+        menu.Items.Add(Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(), unlocked));
+        menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Tab_Close"), "\uE711", "Ctrl+Shift+W", () =>
         {
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Menu_Lock"), "", LockNow));
-        }
+            if (session is not null) CloseTab(session);
+        }, session is not null));
         menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Sub(L.T("Menu_Edit"), "\uE70F",
+            Item(L.T("Menu_Find"), "\uE721", "Ctrl+Shift+F", () => ToggleSearch(true), unlocked),
+            new MenuFlyoutSeparator(),
+            Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(selected!), writable && selected is not null),
+            Item(L.T("Tree_Delete"), "\uE74D", "Del", () => _ = DeleteAsync(selected!), writable && selected is not null)));
+        menu.Items.Add(Sub(L.T("Menu_View"), "\uE890",
+            Item(_sidebarHidden ? L.T("Menu_ShowSidebar") : L.T("Menu_HideSidebar"), "\uE8A0", "Ctrl+Shift+S", ToggleSidebar, unlocked),
+            new MenuFlyoutSeparator(),
+            Item(L.T("Menu_FontBigger"), "\uE8E8", () => _ = SetTerminalFontAsync(Settings.SshFontSize + 1), writable),
+            Item(L.T("Menu_FontSmaller"), "\uE8E7", () => _ = SetTerminalFontAsync(Settings.SshFontSize - 1), writable),
+            Item(L.T("Menu_FontReset"), "\uE8D2", () => _ = SetTerminalFontAsync(14), writable)));
+        menu.Items.Add(Sub(L.T("Menu_Tools"), "\uE90F",
+            Item(L.T("Tab_SendCad"), "\uE785", () => (session as RdpSessionView)?.SendCtrlAltDel(), session is RdpSessionView { IsConnected: true })));
+        menu.Items.Add(Sub(L.T("Menu_Help"), "\uE897",
+            Item(L.T("Menu_About"), "\uE946", () => _ = Dialogs.AboutAsync()),
+            Item(L.T("Menu_GitHub"), "\uE774", () => OpenLink(AppPaths.RepositoryUrl)),
+            new MenuFlyoutSeparator(),
+            Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData))));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Menu_Settings"), "\uE713", OpenSettings, _store.IsOpen));
         menu.Items.Add(Item(L.T("Menu_CheckUpdates"), "\uE895", () => _ = CheckUpdatesAsync(manual: true)));
-        menu.Items.Add(Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData)));
-        menu.Items.Add(Item(L.T("Menu_About"), "", () => _ = Dialogs.AboutAsync()));
-        ShowMenu(menu, MenuButton);
+        if (_store.IsOpen && _store.HasMasterPassword && unlocked)
+            menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", Close));
+        ShowMenu(menu, sender as FrameworkElement ?? MenuButton);
+    }
+
+    /// <summary>☰ → View: the terminal's text size (new SSH tabs take it).</summary>
+    private async Task SetTerminalFontAsync(int size)
+    {
+        size = Math.Clamp(size, 9, 28);
+        if (Settings.SshFontSize == size) return;
+        Settings.SshFontSize = size;
+        if (await SaveAsync()) ShowStatus(L.F("Menu_FontNow", size));
     }
 
     private void AddButton_Click(object sender, RoutedEventArgs e)

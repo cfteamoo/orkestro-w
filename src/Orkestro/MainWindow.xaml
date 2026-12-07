@@ -75,7 +75,13 @@
                                 <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                                 <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            FontSize="{x:Bind FontSize}" FontWeight="{x:Bind FontWeight}"
-                                           CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}" />
+                                           CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}"
+                                           Visibility="{x:Bind NameVisibility, Mode=OneWay}" />
+                                <!-- Rename: the name is typed here, in the row. -->
+                                <TextBox Visibility="{x:Bind EditVisibility, Mode=OneWay}" MinWidth="140" MinHeight="0"
+                                         Height="{x:Bind RowHeight}" Padding="6,0,6,0" VerticalContentAlignment="Center"
+                                         FontSize="{x:Bind FontSize}" VerticalAlignment="Center"
+                                         KeyDown="RenameBox_KeyDown" LostFocus="RenameBox_LostFocus" />
                             </StackPanel>
                         </TreeViewItem>
                     </DataTemplate>
@@ -116,6 +122,13 @@
                  TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
+            <TabView.TabStripHeader>
+                <!-- ☰ here while the sidebar is hidden. -->
+                <Button x:Name="TabMenuButton" Style="{StaticResource ToolButton}" Margin="6,0,2,0" VerticalAlignment="Center"
+                        Visibility="Collapsed" Click="MenuButton_Click">
+                    <FontIcon Glyph="&#xE700;" FontSize="16" />
+                </Button>
+            </TabView.TabStripHeader>
             <TabView.TabStripFooter>
                 <Grid>
                     <Grid.ColumnDefinitions>

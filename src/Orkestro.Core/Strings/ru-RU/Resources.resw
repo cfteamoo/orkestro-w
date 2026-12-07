@@ -441,4 +441,22 @@
   <data name="Appearance_SortHint" xml:space="preserve"><value>Вручную — перетаскиванием.</value></data>
   <data name="Appearance_SingleColor" xml:space="preserve"><value>Цвет</value></data>
   <data name="Palette_Standard" xml:space="preserve"><value>Стандартный (серый)</value></data>
+  <data name="Tree_Properties" xml:space="preserve"><value>Свойства</value></data>
+  <data name="Tree_Add" xml:space="preserve"><value>Добавить</value></data>
+  <data name="Tree_Rename" xml:space="preserve"><value>Переименовать</value></data>
+  <data name="Tree_Import" xml:space="preserve"><value>Импорт</value></data>
+  <data name="Tree_Export" xml:space="preserve"><value>Экспорт</value></data>
+  <data name="Menu_Edit" xml:space="preserve"><value>Правка</value></data>
+  <data name="Menu_Find" xml:space="preserve"><value>Найти</value></data>
+  <data name="Menu_View" xml:space="preserve"><value>Вид</value></data>
+  <data name="Menu_HideSidebar" xml:space="preserve"><value>Скрыть боковую панель</value></data>
+  <data name="Menu_ShowSidebar" xml:space="preserve"><value>Показать боковую панель</value></data>
+  <data name="Menu_FontBigger" xml:space="preserve"><value>Шрифт терминала крупнее</value></data>
+  <data name="Menu_FontSmaller" xml:space="preserve"><value>Шрифт терминала мельче</value></data>
+  <data name="Menu_FontReset" xml:space="preserve"><value>Шрифт терминала: обычный размер</value></data>
+  <data name="Menu_FontNow" xml:space="preserve"><value>Шрифт терминала: {0} px (для новых вкладок SSH)</value></data>
+  <data name="Menu_Tools" xml:space="preserve"><value>Инструменты</value></data>
+  <data name="Menu_Help" xml:space="preserve"><value>Справка</value></data>
+  <data name="Menu_GitHub" xml:space="preserve"><value>Orkestro на GitHub</value></data>
+  <data name="Menu_Exit" xml:space="preserve"><value>Выход</value></data>
 </root>
