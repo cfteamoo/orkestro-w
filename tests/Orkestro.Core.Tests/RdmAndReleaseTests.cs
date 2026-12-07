@@ -226,3 +226,26 @@ public class AccentTests
         Assert.Equal("#000000", Orkestro.Core.Model.Look.Shade("#808080", -1));
     }
 }
+
+public class WindowsVpnTests
+{
+    /// <summary>The sizes of ras.h on 64-bit Windows (4-byte packing).</summary>
+    [Fact]
+    public void Structures_have_the_sizes_of_ras_h()
+    {
+        if (IntPtr.Size != 8) return;
+        Assert.Equal((1388, 1048, 2112, 608), Orkestro.Core.Vpn.WindowsVpn.Sizes);
+    }
+
+    /// <summary>On Windows itself: it takes our sizes, and refuses the size version 0.17 passed (632).</summary>
+    [Fact]
+    public void Windows_takes_the_structures()
+    {
+        if (!OperatingSystem.IsWindows() || IntPtr.Size != 8) return;
+        Assert.Equal(632, Orkestro.Core.Vpn.WindowsVpn.Probe(1392).Connections);
+        var (connections, entries, dial) = Orkestro.Core.Vpn.WindowsVpn.Probe();
+        Assert.Equal(0, connections);
+        Assert.NotEqual(632, entries);
+        Assert.NotEqual(632, dial);
+    }
+}

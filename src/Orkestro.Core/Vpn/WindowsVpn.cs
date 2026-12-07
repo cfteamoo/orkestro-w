@@ -4,7 +4,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace Orkestro.Services;
+namespace Orkestro.Core.Vpn;
 
 public enum VpnState
 {
@@ -20,9 +20,16 @@ public sealed record VpnInfo(string Name, VpnState State);
 /// functions (RAS), as Orkestro Classic's helper orkestro-classic-vpn.exe does it: the list with
 /// states, connecting with the sign-in Windows keeps for the entry (the password never comes back
 /// as text), disconnecting, and which network interface the route to a server goes through.
+/// The structures are those of ras.h, which packs them to 4 bytes (#include &lt;pshpack4.h&gt;): with
+/// the usual 8-byte packing RASCONNW came out 4 bytes longer and Windows refused it (error 632).
 /// </summary>
 public static class WindowsVpn
 {
+    /// <summary>Where notes for the log go (the app sets it).</summary>
+    public static Action<string>? Trace { get; set; }
+
+    private const int ErrorInvalidSize = 632;
+
     private const int MaxEntryName = 256;
     private const int MaxDeviceType = 16;
     private const int MaxDeviceName = 128;
@@ -43,7 +50,7 @@ public static class WindowsVpn
         Error,
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
     private struct RasEntryName
     {
         public int dwSize;
@@ -52,7 +59,7 @@ public static class WindowsVpn
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = MaxPath + 1)] public string szPhonebookPath;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
     private struct RasConn
     {
         public int dwSize;
@@ -64,11 +71,12 @@ public static class WindowsVpn
         public int dwSubEntry;
         public Guid guidEntry;
         public int dwFlags;
-        public long luid;
+        public int luidLow;
+        public int luidHigh;
         public Guid guidCorrelationId;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
     private struct RasConnStatus
     {
         public int dwSize;
@@ -85,8 +93,8 @@ public static class WindowsVpn
         public int rasconnsubstate;
     }
 
-    /// <summary>RASDIALPARAMSW as of Windows 2000 (Windows takes the older sizes too).</summary>
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    /// <summary>RASDIALPARAMSW as of Windows 7 (Windows takes the older sizes too).</summary>
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode, Pack = 4)]
     private struct RasDialParams
     {
         public int dwSize;
@@ -98,6 +106,7 @@ public static class WindowsVpn
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = DomainLength + 1)] public string szDomain;
         public int dwSubEntry;
         public UIntPtr dwCallbackId;
+        public int dwIfIndex;
     }
 
     [DllImport("rasapi32.dll", CharSet = CharSet.Unicode)]
@@ -141,7 +150,7 @@ public static class WindowsVpn
         }
         catch (Exception e)
         {
-            Log.Error("vpn list", e);
+            Trace?.Invoke($"list: {e.Message}");
         }
         return result;
     }
@@ -186,7 +195,7 @@ public static class WindowsVpn
         }
         catch (Exception e)
         {
-            Log.Error("rasphone", e);
+            Trace?.Invoke($"rasphone: {e.Message}");
         }
     }
 
@@ -196,7 +205,7 @@ public static class WindowsVpn
         foreach (var c in Connections().Where(c => string.Equals(c.szEntryName, name, StringComparison.OrdinalIgnoreCase)))
         {
             var r = RasHangUpW(c.hrasconn);
-            Log.Info($"vpn hang up ({r})");
+            Trace?.Invoke($"hang up ({r})");
             for (var i = 0; i < 30; i++)
             {
                 var st = NewStatus();
@@ -251,7 +260,7 @@ public static class WindowsVpn
             if (r != 0)
             {
                 // A size this Windows does not know: a listed connection counts as up.
-                return r == 632 ? VpnState.Connected : VpnState.Connecting;
+                return r == ErrorInvalidSize ? VpnState.Connected : VpnState.Connecting;
             }
             return st.rasconnstate switch
             {
@@ -294,6 +303,49 @@ public static class WindowsVpn
         return names;
     }
 
+    private static int _lastConnectionsError;
+
+    /// <summary>
+    /// For the tests on Windows: what Windows answers to the calls that check a structure's size
+    /// (632 = wrong size). <paramref name="connectionSize"/>: a size to try instead of ours.
+    /// </summary>
+    public static (int Connections, int Entries, int DialParams) Probe(int? connectionSize = null)
+    {
+        var item = Marshal.SizeOf<RasConn>();
+        var size = connectionSize ?? item;
+        var buffer = Marshal.AllocHGlobal(Math.Max(size, item) + 16);
+        int connections;
+        try
+        {
+            Marshal.WriteInt32(buffer, size);
+            connections = RasEnumConnectionsW(buffer, ref size, out _);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+        var entry = Marshal.SizeOf<RasEntryName>();
+        var esize = entry;
+        var ebuffer = Marshal.AllocHGlobal(entry);
+        int entries;
+        try
+        {
+            Marshal.WriteInt32(ebuffer, entry);
+            entries = RasEnumEntriesW(IntPtr.Zero, null, ebuffer, ref esize, out _);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(ebuffer);
+        }
+        var p = new RasDialParams { dwSize = Marshal.SizeOf<RasDialParams>(), szEntryName = "Orkestro test (no such entry)" };
+        var dial = RasGetEntryDialParamsW(null, ref p, out _);
+        return (connections, entries, dial);
+    }
+
+    /// <summary>Sizes of the structures as this program passes them (ras.h on 64-bit Windows: 1388, 1048, 2112, 608).</summary>
+    public static (int Conn, int EntryName, int DialParams, int Status) Sizes =>
+        (Marshal.SizeOf<RasConn>(), Marshal.SizeOf<RasEntryName>(), Marshal.SizeOf<RasDialParams>(), Marshal.SizeOf<RasConnStatus>());
+
     private static List<RasConn> Connections()
     {
         var list = new List<RasConn>();
@@ -313,7 +365,8 @@ public static class WindowsVpn
             }
             if (r != 0)
             {
-                Log.Info($"vpn connections ({r})");
+                if (r != _lastConnectionsError) Trace?.Invoke($"connections ({r})");
+                _lastConnectionsError = r;
                 return list;
             }
             for (var i = 0; i < count; i++) list.Add(Marshal.PtrToStructure<RasConn>(buffer + i * item));

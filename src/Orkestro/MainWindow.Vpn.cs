@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Orkestro.Core.Vpn;
 using Orkestro.Services;
 using Orkestro.Views;
 

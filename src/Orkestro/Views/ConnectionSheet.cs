@@ -432,7 +432,7 @@ internal sealed class ConnectionSheet : Sheet
     /// </summary>
     private static (ComboBox Box, Func<string?> Selected, int Count) VpnServiceBox(string? current, string empty)
     {
-        var names = Services.WindowsVpn.List().Select(v => v.Name).ToList();
+        var names = Core.Vpn.WindowsVpn.List().Select(v => v.Name).ToList();
         var count = names.Count;
         var box = new ComboBox();
         box.Items.Add(empty);
