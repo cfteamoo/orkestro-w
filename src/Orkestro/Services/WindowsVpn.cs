@@ -77,8 +77,11 @@ public static class WindowsVpn
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = MaxDeviceType + 1)] public string szDeviceType;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = MaxDeviceName + 1)] public string szDeviceName;
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = MaxPhoneNumber + 1)] public string szPhoneNumber;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 20)] public byte[] localEndPoint;
-        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 20)] public byte[] remoteEndPoint;
+        // RASTUNNELENDPOINT ×2: a DWORD type (it keeps the native 4-byte alignment) and 16 bytes of address.
+        public int localType;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)] public byte[] localAddress;
+        public int remoteType;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 16)] public byte[] remoteAddress;
         public int rasconnsubstate;
     }
 
@@ -234,8 +237,8 @@ public static class WindowsVpn
     private static RasConnStatus NewStatus() => new()
     {
         dwSize = Marshal.SizeOf<RasConnStatus>(),
-        localEndPoint = new byte[20],
-        remoteEndPoint = new byte[20],
+        localAddress = new byte[16],
+        remoteAddress = new byte[16],
     };
 
     private static VpnState StateOf(string name, List<RasConn> conns)
