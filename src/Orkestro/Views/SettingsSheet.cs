@@ -3,11 +3,11 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Orkestro.Views;
 
-/// <summary>The settings, drawn as a window inside the main window (as in Orkestro Classic): sections at the left, "Done" at the bottom.</summary>
+/// <summary>The settings, drawn as a window inside the main window, in Orkestro Classic's size (780×650): sections at the left, "Done" at the bottom.</summary>
 public sealed class SettingsSheet : Sheet
 {
     public SettingsSheet(MainWindow owner)
-        : base(owner, 860, owner.Settings.CompactView ? 560 : 640)
+        : base(owner, 780, 650)
     {
         View = new SettingsView(owner) { Padding = new Thickness(0, 16, 0, 0) };
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });

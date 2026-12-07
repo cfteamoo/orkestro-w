@@ -1,5 +1,16 @@
 # Release notes
 
+## 0.15
+
+- The picture shown in place of a Remote Desktop session (under the settings, the connection
+  window and dialogs) is taken from the session's window itself: a menu closing over it, or a
+  tooltip, is no longer in it.
+- Settings and connection window in Orkestro Classic's sizes: settings 780×650 (sections column
+  190 px, sections 34 px high), connection window 600×540, the same in the compact view (it makes
+  the rows lower only). A folder's window stays small, 480×240: it has the name only.
+- Rows with an on/off switch are as high as rows with a list (Windows' switch kept 10 px free
+  above and below it).
+
 ## 0.14
 
 - Fix: right-click menus (on the connection list and on tabs) no longer go under a Remote

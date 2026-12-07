@@ -38,14 +38,13 @@ internal sealed class ConnectionSheet : Sheet
     private bool _saved;
 
     public ConnectionSheet(MainWindow owner, Node node, bool isNew)
-        : base(owner,
-            node.IsFolder ? (owner.Settings.CompactView ? 440 : 480) : (owner.Settings.CompactView ? 600 : 640),
-            node.IsFolder ? (owner.Settings.CompactView ? 210 : 240) : (owner.Settings.CompactView ? 460 : 620))
+        : base(owner, node.IsFolder ? 480 : 600, node.IsFolder ? 240 : 540) // Orkestro Classic's size; a folder has its name only
     {
         _w = owner;
         _node = node;
         _isNew = isNew;
         _compact = owner.Settings.CompactView;
+        Switches.Fit(Resources, _compact);
         _title = TitleOf(node, isNew);
         _error.Foreground = Dialogs.ErrorBrush();
 

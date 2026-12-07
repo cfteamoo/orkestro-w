@@ -41,7 +41,7 @@ public sealed partial class SettingsView : Grid
     public SettingsView(MainWindow window)
     {
         _window = window;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(220) });
+        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
@@ -79,7 +79,7 @@ public sealed partial class SettingsView : Grid
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 40 });
+        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 });
     }
 
     private void Build()
@@ -88,6 +88,7 @@ public sealed partial class SettingsView : Grid
         _panel.Children.Clear();
         _group = null;
         _compact = _window.Store.IsOpen && S.CompactView;
+        Switches.Fit(Resources, _compact);
         _panel.Spacing = 0;
         if (!_window.Store.IsOpen)
         {
