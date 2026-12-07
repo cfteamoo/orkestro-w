@@ -895,8 +895,6 @@ public sealed partial class SettingsView : Grid
     private static Border GroupCard(StackPanel rows) => FormLook.Card(rows);
 
     private static void AddRow(StackPanel rows, Border row) => FormLook.AddRow(rows, row);
-        rows.Children.Add(row);
-    }
 
     private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
     {
