@@ -1,5 +1,24 @@
 # Release notes
 
+## 0.17
+
+- Fix: the dark theme of the settings and the connection window (the cards and hints took the
+  colours of Windows' theme, not of the theme chosen in Orkestro).
+- Settings → General as in Orkestro Classic: language, theme, and Updates — check at start
+  (on/off) and Check now.
+- Settings → Appearance grouped as in Orkestro Classic: Colours, Connection list, Text, Icons,
+  Tabs, Toolbar. New: Accent colour (as in Windows, eight colours or a custom one; after a
+  restart), a colour for icons in one colour, and a custom colour for icons by type.
+  "Compact view" is now "Compact menus".
+- A setting's hint runs under the whole row (name and box), as in Orkestro Classic.
+- VPN, as in Orkestro Classic for Windows, with the VPN connections of Windows (Settings →
+  Network → VPN): a folder chooses its VPN (its window), a connection follows its folder, goes
+  without VPN or chooses another (VPN tab). Before a session connects, its VPN comes up with the
+  sign-in Windows keeps (else Windows' own window asks for it) and Orkestro waits until the route
+  to the server goes through it. Settings → VPN: disconnect after the last session, disconnect when
+  Orkestro closes, show on the tab bar, disconnect another company's VPN, ask before switching.
+  The connected VPNs show at the right of the tab bar; a click disconnects.
+
 ## 0.16
 
 - Settings and connection window look as in Orkestro Classic: text 14 px, rows 40 px, a grey hint

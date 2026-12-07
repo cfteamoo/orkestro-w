@@ -116,6 +116,20 @@ public sealed class VaultFile
         }
     }
 
+    /// <summary>The settings of a file, read before it is unlocked (they are not encrypted), or null.</summary>
+    public static AppSettings? TryReadSettings(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            return Parse(File.ReadAllText(path)).Settings;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     public string Serialize() => Json.Write(Root);
 
     public VaultFile Clone() => new((JsonObject)Root.DeepClone());

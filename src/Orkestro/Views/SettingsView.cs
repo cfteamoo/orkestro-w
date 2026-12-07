@@ -23,6 +23,7 @@ public sealed partial class SettingsView : Grid
         Appearance,
         Rdp,
         Ssh,
+        Vpn,
         Security,
         Backups,
         About,
@@ -56,6 +57,7 @@ public sealed partial class SettingsView : Grid
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
         AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
         AddNav(Section.Ssh, "", L.T("Settings_Ssh"));
+        AddNav(Section.Vpn, "\uE705", L.T("Settings_Vpn"));
         AddNav(Section.Security, "", L.T("Settings_Security"));
         AddNav(Section.Backups, "", L.T("Backup_Title"));
         AddNav(Section.About, "", L.T("Settings_NavAbout"));
@@ -102,6 +104,9 @@ public sealed partial class SettingsView : Grid
             case Section.Appearance:
                 BuildAppearance();
                 break;
+            case Section.Vpn:
+                BuildVpn();
+                break;
             case Section.Rdp:
                 BuildRdp();
                 break;
@@ -126,33 +131,69 @@ public sealed partial class SettingsView : Grid
     private void BuildGeneral()
     {
         Title(L.T("Settings_General"));
-        Combo(L.T("Settings_Language"), "", new[] { ("en", "English"), ("ru", "Русский") }, S.Language, async v =>
+        Combo(L.T("Settings_Language"), L.T("Settings_LanguageHint"), new[] { ("en", "English"), ("ru", "Русский") }, S.Language, async v =>
         {
             S.Language = v;
             if (!await _window.SaveAsync()) return;
             if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
         });
-    }
-
-    /// <summary>Settings → Appearance: the settings of Orkestro Classic that fit a Windows app.</summary>
-    private void BuildAppearance()
-    {
-        Title(L.T("Settings_Appearance"));
-        Hint(L.T("Appearance_Hint"));
-
-        // Colours.
         Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
         {
             S.Theme = v;
             await SaveAndApply();
         });
-        Toggle(L.T("Appearance_Compact"), L.T("Appearance_CompactHint"), S.CompactView, async v =>
+
+        Group(L.T("Settings_Updates"));
+        Hint(L.T("Settings_UpdatesHint"));
+        Toggle(L.T("Settings_CheckOnLaunch"), "", S.CheckUpdates, async v =>
         {
-            S.CompactView = v;
-            await SaveAndApply();
-            Build();
+            S.CheckUpdates = v;
+            await _window.SaveAsync();
         });
-        ColorCombo(L.T("Appearance_SidebarColor"), L.T("Appearance_SidebarColorHint"), Look.SidebarColors, Look.SidebarSample,
+        Row(L.T("Settings_CheckNow"), "", MakeButton(L.T("Settings_CheckButton"), true, () => _window.CheckUpdatesAsync(manual: true)));
+    }
+
+    /// <summary>Settings → VPN: what to do with the VPNs sessions go through (a folder chooses its VPN).</summary>
+    private void BuildVpn()
+    {
+        Title(L.T("Settings_Vpn"));
+        Hint(L.T("Vpn_SettingsHint"));
+        Toggle(L.T("Vpn_AfterLast"), "", S.VpnDisconnectAfterLast, async v =>
+        {
+            S.VpnDisconnectAfterLast = v;
+            await _window.SaveAsync();
+        });
+        Toggle(L.T("Vpn_OnQuit"), "", S.VpnDisconnectOnQuit, async v =>
+        {
+            S.VpnDisconnectOnQuit = v;
+            await _window.SaveAsync();
+        });
+        Toggle(L.T("Vpn_ShowInTabBar"), "", S.VpnShowInTabBar, async v =>
+        {
+            S.VpnShowInTabBar = v;
+            await SaveAndApply();
+        });
+        Toggle(L.T("Vpn_SwitchOthers"), L.T("Vpn_SwitchOthersHint"), S.VpnSwitchOthers, async v =>
+        {
+            S.VpnSwitchOthers = v;
+            await _window.SaveAsync();
+        });
+        Toggle(L.T("Vpn_AskSwitch"), "", S.VpnAskSwitch, async v =>
+        {
+            S.VpnAskSwitch = v;
+            await _window.SaveAsync();
+        });
+    }
+
+    /// <summary>Settings → Appearance, grouped as in Orkestro Classic: colours, the connection list, its text and icons, tabs, toolbar.</summary>
+    private void BuildAppearance()
+    {
+        Title(L.T("Settings_Appearance"));
+
+        Group(L.T("Appearance_Colors"));
+        Hint(L.T("Appearance_ColorsHint"));
+        AccentCombo();
+        ColorCombo(L.T("Appearance_SidebarColor"), "", Look.SidebarColors, Look.SidebarSample,
             S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
             {
                 S.SidebarColor = choice;
@@ -171,10 +212,14 @@ public sealed partial class SettingsView : Grid
             S.TabBarFullWidth = v;
             await SaveAndApply();
         });
+        Toggle(L.T("Appearance_Compact"), L.T("Appearance_CompactHint"), S.CompactView, async v =>
+        {
+            S.CompactView = v;
+            await SaveAndApply();
+        });
 
-        // The connection list.
         Group(L.T("Appearance_List"));
-        Combo(L.T("Settings_Sort"), "", new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>
+        Combo(L.T("Settings_Sort"), L.T("Appearance_SortHint"), new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>
         {
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
@@ -184,6 +229,8 @@ public sealed partial class SettingsView : Grid
             S.LockTreeDrag = v;
             await SaveAndApply();
         });
+
+        Group(L.T("Appearance_Text"));
         Combo(L.T("Appearance_TextSize"), "", Enumerable.Range(11, 7).Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListFontSize), async v =>
         {
             S.ListFontSize = int.Parse(v, CultureInfo.InvariantCulture);
@@ -211,6 +258,9 @@ public sealed partial class SettingsView : Grid
             S.ListRowHeight = int.Parse(v, CultureInfo.InvariantCulture);
             await SaveAndApply();
         });
+
+        Group(L.T("Appearance_Icons"));
+        Hint(L.T("Appearance_IconsHint"));
         Combo(L.T("Appearance_IconSize"), "", new[] { 14, 16, 18, 20 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListIconSize), async v =>
         {
             S.ListIconSize = int.Parse(v, CultureInfo.InvariantCulture);
@@ -226,15 +276,24 @@ public sealed partial class SettingsView : Grid
         {
             foreach (var (kind, name) in new[] { ("folder", "Type_Folders"), ("rdp", "Type_Rdp"), ("ssh", "Type_Ssh"), ("ftp", "Type_Ftp") })
             {
-                PaletteCombo(L.T(name), S.TypeColor(kind), async index =>
+                PaletteCombo(L.T(name), S.TypeColor(kind), S.TypeCustomColor(kind), standard: false, async (index, custom) =>
                 {
                     S.SetTypeColor(kind, index);
+                    if (custom is not null) S.SetTypeCustomColor(kind, custom);
                     await SaveAndApply();
                 });
             }
         }
+        else
+        {
+            PaletteCombo(L.T("Appearance_SingleColor"), S.IconColor, S.IconCustomColor, standard: true, async (index, custom) =>
+            {
+                S.IconColor = index;
+                if (custom is not null) S.IconCustomColor = custom;
+                await SaveAndApply();
+            });
+        }
 
-        // Tabs.
         Group(L.T("Appearance_Tabs"));
         Combo(L.T("Settings_TabWidth"), "", new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, async v =>
         {
@@ -260,7 +319,6 @@ public sealed partial class SettingsView : Grid
             await SaveAndApply();
         });
 
-        // Toolbar.
         Group(L.T("Appearance_Toolbar"));
         Combo(L.T("Appearance_ToolbarSize"), "", new[] { ("medium", L.T("ToolbarSize_Medium")), ("large", L.T("ToolbarSize_Large")) }, S.ToolbarSize, async v =>
         {
@@ -275,6 +333,21 @@ public sealed partial class SettingsView : Grid
         ToolbarButtonsCard();
     }
 
+    /// <summary>Accent colour: Windows' own, one of the palette or a custom one; Windows takes it at start, so a restart follows.</summary>
+    private void AccentCombo()
+    {
+        var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
+        var system = $"#{accent.R:x2}{accent.G:x2}{accent.B:x2}";
+        ColorCombo(L.T("Appearance_Accent"), "", Look.AccentColors, c => Look.AccentHex(c, "") ?? system,
+            S.AccentColor, S.AccentCustomColor, async (choice, custom) =>
+            {
+                S.AccentColor = choice;
+                if (custom is not null) S.AccentCustomColor = custom;
+                if (!await _window.SaveAsync()) return;
+                if (await Dialogs.ConfirmAsync(L.T("Appearance_Accent"), L.T("Appearance_AccentRestart"), L.T("Settings_RestartNow"))) App.Restart();
+            });
+    }
+
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);
 
     private async Task SaveAndApply()
@@ -287,10 +360,8 @@ public sealed partial class SettingsView : Grid
     {
         Width = 16,
         Height = 16,
-        CornerRadius = new CornerRadius(4),
+        Style = FormLook.Styled("OrkSwatch"),
         Background = new SolidColorBrush(color),
-        BorderBrush = Res("ControlStrokeColorDefaultBrush"),
-        BorderThickness = new Thickness(1),
         VerticalAlignment = VerticalAlignment.Center,
     };
 
@@ -366,19 +437,54 @@ public sealed partial class SettingsView : Grid
         return $"#{c.R:x2}{c.G:x2}{c.B:x2}";
     }
 
-    /// <summary>A kind's icon colour: Windows' accent colour or one of the eight of Orkestro Classic.</summary>
-    private void PaletteCombo(string title, int current, Func<int, Task> changed)
+    /// <summary>
+    /// An icon colour: (the standard grey,) Windows' accent colour, one of the eight of Orkestro
+    /// Classic or a custom one (index -3, -1, 0–7, -2, as in Orkestro Classic's fields).
+    /// </summary>
+    private void PaletteCombo(string title, int current, string custom, bool standard, Func<int, string?, Task> changed)
     {
         var names = new[] { "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "Green", "Graphite" };
+        var values = new List<int>();
         var box = new ComboBox();
+        if (standard)
+        {
+            box.Items.Add(SwatchItem(Windows.UI.Color.FromArgb(0xff, 0x8a, 0x8a, 0x8a), L.T("Palette_Standard")));
+            values.Add(-3);
+        }
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         box.Items.Add(SwatchItem(accent, L.T("Palette_Accent")));
-        for (var i = 0; i < names.Length; i++) box.Items.Add(SwatchItem(ColorOf(Look.Palette[i]), L.T(string.Concat("Palette_", names[i]))));
-        box.SelectedIndex = current >= 0 && current < names.Length ? current + 1 : 0;
+        values.Add(-1);
+        for (var i = 0; i < names.Length; i++)
+        {
+            box.Items.Add(SwatchItem(ColorOf(Look.Palette[i]), L.T(string.Concat("Palette_", names[i]))));
+            values.Add(i);
+        }
+        box.Items.Add(SwatchItem(Look.IsHex(custom) ? ColorOf(custom) : null,
+            Look.IsHex(custom) ? L.F("Color_CustomValue", custom.ToUpperInvariant()) : L.T("Color_Custom"), "\uE790"));
+        values.Add(-2);
+        var index = values.IndexOf(current);
+        box.SelectedIndex = index >= 0 ? index : 0;
+        var last = box.SelectedIndex;
         box.SelectionChanged += async (_, _) =>
         {
             if (_building || box.SelectedIndex < 0) return;
-            await changed(box.SelectedIndex - 1);
+            var value = values[box.SelectedIndex];
+            if (value != -2)
+            {
+                last = box.SelectedIndex;
+                await changed(value, null);
+                return;
+            }
+            var picked = await PickColorAsync(title, Look.IsHex(custom) ? custom : Look.Palette[0]);
+            if (picked is null)
+            {
+                _building = true;
+                box.SelectedIndex = last;
+                _building = false;
+                return;
+            }
+            await changed(-2, picked);
+            Build();
         };
         Row(title, "", box);
     }
@@ -422,7 +528,7 @@ public sealed partial class SettingsView : Grid
             var text = new TextBlock { Text = L.T(string.Concat("Toolbar_Name_", name)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             SetColumn(text, 2);
             grid.Children.Add(text);
-            var grip = new FontIcon { Glyph = "", FontSize = 14, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
+            var grip = new FontIcon { Glyph = "", FontSize = 14, Style = FormLook.Styled("OrkSecondaryIcon"), VerticalAlignment = VerticalAlignment.Center };
             SetColumn(grip, 3);
             grid.Children.Add(grip);
             list.Items.Add(new ListViewItem { Content = grid, Tag = key, HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36 });
@@ -430,15 +536,12 @@ public sealed partial class SettingsView : Grid
         list.DragItemsCompleted += async (_, _) => await Save();
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtons") });
-        panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtonsHint"), TextWrapping = TextWrapping.Wrap, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() });
+        panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtonsHint"), Style = FormLook.Styled("OrkHint") });
         panel.Children.Add(list);
         Add(new Border
         {
             Child = panel,
-            Background = Res("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = Res("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(6),
+            Style = FormLook.Styled("OrkCard"),
             Padding = new Thickness(16, 12, 16, 12),
         });
     }
@@ -696,7 +799,7 @@ public sealed partial class SettingsView : Grid
         _backups.Children.Clear();
         if (list.Count == 0)
         {
-            _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Foreground = Secondary(), Margin = new Thickness(16, 12, 16, 12) });
+            _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Style = FormLook.Styled("OrkSecondaryText"), Margin = new Thickness(16, 12, 16, 12) });
             return;
         }
         foreach (var b in list)
@@ -734,9 +837,7 @@ public sealed partial class SettingsView : Grid
 
     private static Style St(string key) => (Style)Application.Current.Resources[key];
 
-    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
-    private static Brush Secondary() => Res("TextFillColorSecondaryBrush");
 
     /// <summary>Width of every list and box at the right of a row (Orkestro Classic: 250 px).</summary>
     private const double BoxWidth = 250;
@@ -759,35 +860,19 @@ public sealed partial class SettingsView : Grid
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Secondary(), Margin = new Thickness(2, 0, 0, 8) });
+        Add(new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) });
     }
 
     /// <summary>
-    /// One setting: its name, and its hint in grey under it, at the left; its list, box or switch
-    /// at the right, every list and box of one width (as in Orkestro Classic).
+    /// One setting: its name at the left and its list, box or switch at the right on one line, the
+    /// hint under them across the row; every list and box of one width (as in Orkestro Classic).
     /// </summary>
     private Border Card(string title, string hint, FrameworkElement control, bool hintIsDetail = false)
     {
         _ = hintIsDetail;
-        var grid = new Grid { ColumnSpacing = 16 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
-        if (hint.Length > 0)
-            text.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 12, Foreground = Secondary() });
-        grid.Children.Add(text);
-        control.VerticalAlignment = VerticalAlignment.Center;
         control.HorizontalAlignment = HorizontalAlignment.Right;
         FormLook.Prepare(control, BoxWidth);
-        SetColumn(control, 1);
-        grid.Children.Add(control);
-        return new Border
-        {
-            Child = grid,
-            Padding = new Thickness(16, 6, 16, 6),
-            MinHeight = FormLook.RowHeight,
-        };
+        return FormLook.Row(title, hint, control, null, null);
     }
 
     private void Row(string title, string hint, FrameworkElement control)
@@ -807,25 +892,9 @@ public sealed partial class SettingsView : Grid
         _panel.Children.Add(element);
     }
 
-    /// <summary>A card holding rows.</summary>
-    private Border GroupCard(StackPanel rows) => new()
-    {
-        Child = rows,
-        Background = Res("CardBackgroundFillColorDefaultBrush"),
-        BorderBrush = Res("CardStrokeColorDefaultBrush"),
-        BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(FormLook.CardRadius),
-        Margin = new Thickness(0, 0, 0, 10),
-    };
+    private static Border GroupCard(StackPanel rows) => FormLook.Card(rows);
 
-    /// <summary>A row of a card, with a thin line above it unless it is the first.</summary>
-    private static void AddRow(StackPanel rows, Border row)
-    {
-        if (rows.Children.OfType<Border>().Any())
-        {
-            row.BorderThickness = new Thickness(0, 1, 0, 0);
-            row.BorderBrush = Res("CardStrokeColorDefaultBrush");
-        }
+    private static void AddRow(StackPanel rows, Border row) => FormLook.AddRow(rows, row);
         rows.Children.Add(row);
     }
 

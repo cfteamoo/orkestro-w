@@ -39,7 +39,7 @@ internal sealed class ConnectionSheet : Sheet
     private bool _saved;
 
     public ConnectionSheet(MainWindow owner, Node node, bool isNew)
-        : base(owner, node.IsFolder ? 480 : 600, node.IsFolder ? 240 : 540) // Orkestro Classic's size; a folder has its name only
+        : base(owner, node.IsFolder ? 520 : 600, node.IsFolder ? 340 : 540) // Orkestro Classic's size for a connection; a folder has its name and VPN
     {
         _w = owner;
         _node = node;
@@ -62,7 +62,7 @@ internal sealed class ConnectionSheet : Sheet
         {
             Glyph = node.Kind switch { NodeKind.Folder => "", NodeKind.Ssh => "", _ => "" },
             FontSize = 32,
-            Foreground = Res("AccentTextFillColorPrimaryBrush"),
+            Style = FormLook.Styled("OrkAccentIcon"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -77,7 +77,7 @@ internal sealed class ConnectionSheet : Sheet
                 _ => L.T("Editor_TypeFtp"),
             },
             FontSize = 12,
-            Foreground = Secondary(),
+            Style = FormLook.Styled("OrkSecondaryText"),
         });
         Grid.SetColumn(names, 1);
         header.Children.Add(names);
@@ -93,9 +93,7 @@ internal sealed class ConnectionSheet : Sheet
             var tabs = new Border
             {
                 Child = strip,
-                Background = Res("SubtleFillColorSecondaryBrush"),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(3),
+                Style = FormLook.Styled("OrkTabStrip"),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Margin = new Thickness(0, 0, 0, 14),
             };
@@ -170,6 +168,9 @@ internal sealed class ConnectionSheet : Sheet
         if (_node.IsFolder)
         {
             Row(rows, L.T("Editor_Name"), "", _name);
+            var service = VpnServiceBox(_node.Get("vpn"), L.T("Editor_VpnNone"));
+            Row(rows, L.T("Editor_VpnService"), L.T("Editor_FolderVpnHint"), service.Box);
+            _choices.Add(() => _node.Set("vpn", service.Selected()));
             return;
         }
         _name.PlaceholderText = L.T("Editor_NamePlaceholder");
@@ -245,6 +246,39 @@ internal sealed class ConnectionSheet : Sheet
                 new[] { ("dark", L.T("Terminal_Dark")), ("light", L.T("Terminal_Light")), ("app", L.T("Terminal_App")) }, ConnectionEditor.TerminalThemeText(s.TerminalTheme));
             OnOff(rows, "hostKeyCheck", L.T("Settings_HostKeyCheck"), L.T("Settings_HostKeyCheckHint"), s.SshHostKeyCheck);
         }
+
+        // VPN: the folder's (default), none, or its own (the fields of Orkestro Classic).
+        var vpnPage = Page(L.T("EditorTab_Vpn"));
+        rows = Card(vpnPage);
+        var folderVpn = Core.Vpn.VpnPlan.FolderVpn(_w.Store.File, _node.ParentId);
+        var mode = new ComboBox();
+        mode.Items.Add(L.F("Editor_VpnFolder", folderVpn ?? L.T("Editor_VpnNoneName")));
+        mode.Items.Add(L.T("Editor_VpnNone"));
+        mode.Items.Add(L.T("Editor_VpnCustom"));
+        mode.SelectedIndex = _node.Get("vpnMode") switch { "none" => 1, "custom" => 2, _ => 0 };
+        Row(rows, L.T("Editor_VpnMode"), L.T("Editor_VpnHint"), mode);
+        var own = VpnServiceBox(_node.Get("vpnMode") == "custom" ? _node.Get("vpn") : null, L.T("Editor_VpnChoose"));
+        own.Box.IsEnabled = mode.SelectedIndex == 2;
+        mode.SelectionChanged += (_, _) => own.Box.IsEnabled = mode.SelectedIndex == 2;
+        Row(rows, L.T("Editor_VpnService"), own.Count == 0 ? L.T("Editor_NoVpns") : "", own.Box);
+        _choices.Add(() =>
+        {
+            switch (mode.SelectedIndex)
+            {
+                case 1:
+                    _node.Set("vpnMode", "none");
+                    _node.Set("vpn", null);
+                    break;
+                case 2 when own.Selected() is { } name:
+                    _node.Set("vpnMode", "custom");
+                    _node.Set("vpn", name);
+                    break;
+                default:
+                    _node.Set("vpnMode", null);
+                    _node.Set("vpn", null);
+                    break;
+            }
+        });
     }
 
     /// <summary>"Saved (encrypted). Forget" under the password; "Removed on Save. Undo" after Forget.</summary>
@@ -252,7 +286,7 @@ internal sealed class ConnectionSheet : Sheet
     {
         if (_node.Password is null) return null;
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        var text = new TextBlock { FontSize = 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = 12, Style = FormLook.Styled("OrkSecondaryText"), VerticalAlignment = VerticalAlignment.Center };
         var link = new HyperlinkButton { Padding = new Thickness(0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         void Show()
         {
@@ -295,8 +329,7 @@ internal sealed class ConnectionSheet : Sheet
             var (tab, page) = _tabs[i];
             var on = i == index;
             page.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-            tab.Background = on ? Res("ControlFillColorDefaultBrush") : Res("SubtleFillColorTransparentBrush");
-            tab.BorderBrush = Res("SubtleFillColorTransparentBrush"); // the chosen tab is white, without a frame (as in Orkestro Classic)
+            tab.Style = FormLook.Styled(on ? "OrkTabOn" : "OrkTabOff"); // the chosen tab is white, without a frame (as in Orkestro Classic)
         }
         _scroll.ChangeView(null, 0, null, true);
     }
@@ -309,53 +342,25 @@ internal sealed class ConnectionSheet : Sheet
     });
 
     /// <summary>A card of rows, divided by thin lines.</summary>
-    private StackPanel Card(StackPanel page)
+    private static StackPanel Card(StackPanel page)
     {
         var rows = new StackPanel();
-        page.Children.Add(new Border
-        {
-            Child = rows,
-            Background = Res("CardBackgroundFillColorDefaultBrush"),
-            BorderBrush = Res("CardStrokeColorDefaultBrush"),
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(FormLook.CardRadius),
-            Margin = new Thickness(0, 0, 0, 12),
-        });
+        var card = FormLook.Card(rows);
+        card.Margin = new Thickness(0, 0, 0, 12);
+        page.Children.Add(card);
         return rows;
     }
 
     /// <summary>
-    /// One setting: its name, and its hint in grey under it, at the left; its box at the right,
-    /// every box of one width (as in Orkestro Classic); <paramref name="status"/> under the name.
+    /// One setting: its name at the left and its box at the right on one line (every box of one
+    /// width, as in Orkestro Classic), the hint and <paramref name="status"/> under them across the row.
     /// </summary>
-    private void Row(StackPanel rows, string label, string hint, FrameworkElement control, FrameworkElement? status = null, bool stretch = true)
+    private static void Row(StackPanel rows, string label, string hint, FrameworkElement control, FrameworkElement? status = null, bool stretch = true)
     {
-        var grid = new Grid { ColumnSpacing = 12 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(BoxWidth) });
-        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
-        left.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
-        if (hint.Length > 0) left.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Secondary() });
-        if (status is not null) left.Children.Add(status);
-        grid.Children.Add(left);
-        control.VerticalAlignment = VerticalAlignment.Center;
         if (!stretch) control.HorizontalAlignment = HorizontalAlignment.Right;
         else if (control is not NumberBox) control.HorizontalAlignment = HorizontalAlignment.Stretch;
         FormLook.Prepare(control, double.NaN);
-        Grid.SetColumn(control, 1);
-        grid.Children.Add(control);
-        var row = new Border
-        {
-            Child = grid,
-            Padding = new Thickness(16, 6, 16, 6),
-            MinHeight = FormLook.RowHeight,
-        };
-        if (rows.Children.Count > 0)
-        {
-            row.BorderThickness = new Thickness(0, 1, 0, 0);
-            row.BorderBrush = Res("CardStrokeColorDefaultBrush");
-        }
-        rows.Children.Add(row);
+        FormLook.AddRow(rows, FormLook.Row(label, hint, control, status, BoxWidth));
     }
 
     private Button IconButton(string glyph, string tip, Action click)
@@ -364,8 +369,7 @@ internal sealed class ConnectionSheet : Sheet
         {
             Content = new FontIcon { Glyph = glyph, FontSize = 14 },
             Padding = new Thickness(0),
-            Background = Res("SubtleFillColorTransparentBrush"),
-            BorderThickness = new Thickness(0),
+            Style = FormLook.Styled("OrkIconButton"),
             VerticalAlignment = VerticalAlignment.Center,
         };
         ToolTipService.SetToolTip(b, tip);
@@ -422,6 +426,26 @@ internal sealed class ConnectionSheet : Sheet
         });
     }
 
+    /// <summary>
+    /// A list of Windows' VPN connections, with <paramref name="empty"/> first (no VPN / choose);
+    /// a VPN chosen before that Windows no longer has stays in the list as "(not found)".
+    /// </summary>
+    private static (ComboBox Box, Func<string?> Selected, int Count) VpnServiceBox(string? current, string empty)
+    {
+        var names = Services.WindowsVpn.List().Select(v => v.Name).ToList();
+        var count = names.Count;
+        var box = new ComboBox();
+        box.Items.Add(empty);
+        foreach (var n in names) box.Items.Add(n);
+        if (!string.IsNullOrEmpty(current) && !names.Contains(current, StringComparer.OrdinalIgnoreCase))
+        {
+            names.Add(current);
+            box.Items.Add(L.F("Editor_VpnNotFound", current));
+        }
+        box.SelectedIndex = string.IsNullOrEmpty(current) ? 0 : names.FindIndex(n => string.Equals(n, current, StringComparison.OrdinalIgnoreCase)) + 1;
+        return (box, () => box.SelectedIndex > 0 ? names[box.SelectedIndex - 1] : null, count);
+    }
+
     private void UpdateHeader()
     {
         var name = _name.Text.Trim();
@@ -453,8 +477,8 @@ internal sealed class ConnectionSheet : Sheet
             if (_domain is not null) _node.Domain = _domain.Text.Trim();
             if (_password!.Password.Length > 0) _node.Password = _w.Store.Encrypt(_password.Password);
             else if (_forget) _node.Password = null;
-            foreach (var apply in _choices) apply();
         }
+        foreach (var apply in _choices) apply();
         _saved = true;
         CloseSheet();
     }
@@ -465,8 +489,4 @@ internal sealed class ConnectionSheet : Sheet
         SelectTab(0);
         focus.Focus(FocusState.Programmatic);
     }
-
-    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
-
-    private static Brush Secondary() => Res("TextFillColorSecondaryBrush");
 }

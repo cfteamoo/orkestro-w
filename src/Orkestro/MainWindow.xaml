@@ -117,7 +117,25 @@
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
             <TabView.TabStripFooter>
-                <Grid x:Name="DragRegion" Background="Transparent" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid x:Name="DragRegion" Background="Transparent" MinWidth="48" />
+                    <!-- The connected VPNs (Settings → VPN → Show on the tab bar); a click offers to disconnect. -->
+                    <Button x:Name="VpnButton" Grid.Column="1" Visibility="Collapsed" Click="VpnButton_Click"
+                            Padding="8,3,10,4" Margin="4,0,8,0" VerticalAlignment="Center" BorderThickness="0"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon Glyph="&#xE705;" FontSize="13" />
+                            <TextBlock x:Name="VpnText" FontSize="12" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </Button>
+                    <!-- Room for Windows' own window buttons. -->
+                    <Border x:Name="CaptionSpace" Grid.Column="2" />
+                </Grid>
             </TabView.TabStripFooter>
         </TabView>
 

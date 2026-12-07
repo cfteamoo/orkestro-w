@@ -26,8 +26,7 @@ public sealed class SettingsSheet : Sheet
         {
             Child = _done,
             Padding = new Thickness(16, 12, 16, 12),
-            BorderThickness = new Thickness(0, 1, 0, 0),
-            BorderBrush = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["DividerStrokeColorDefaultBrush"],
+            Style = FormLook.Styled("OrkDivider"),
         };
         SetRow(footer, 1);
         Children.Add(footer);

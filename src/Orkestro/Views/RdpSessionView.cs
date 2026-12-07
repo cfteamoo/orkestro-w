@@ -152,10 +152,23 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             (user, domain, password) = c.Value;
         }
         _credentials = (user, domain, password);
-        Connect(node);
+        await ConnectAsync(node);
     }
 
     private (string User, string Domain, string Password)? _credentials;
+
+    /// <summary>Its VPN first (the folder's or its own, Settings → VPN), then the session.</summary>
+    private async Task ConnectAsync(Node node)
+    {
+        var error = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
+        if (_closing) return;
+        if (error is not null)
+        {
+            ShowStatus(L.T("Vpn_Failed"), busy: false, details: error, canReconnect: true);
+            return;
+        }
+        Connect(node);
+    }
 
     private void Connect(Node node)
     {
@@ -268,7 +281,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     public void Reconnect()
     {
         if (_closing || !_started) return;
-        if (_window.FindNode(NodeId) is { } node) Connect(node);
+        if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
     }
 
     /// <summary>The session's window while it is up (null: none, or hidden).</summary>
@@ -353,7 +366,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 var again = new Button { Content = L.T("Session_Reconnect"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
                 again.Click += (_, _) =>
                 {
-                    if (_window.FindNode(NodeId) is { } node) Connect(node);
+                    if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
                 };
                 _buttons.Children.Add(again);
             }
@@ -499,6 +512,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     public void Close()
     {
         _closing = true;
+        _window.Vpn.Release(this);
         _resizeTimer.Stop();
         _hideTimer.Stop();
         _scaleTimer.Stop();

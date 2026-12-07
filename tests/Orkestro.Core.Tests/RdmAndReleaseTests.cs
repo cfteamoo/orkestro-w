@@ -189,3 +189,40 @@ public class RdpPerfTests
         Assert.True(s.RdpPerf("wallpaper"));
     }
 }
+
+public class VpnPlanTests
+{
+    [Fact]
+    public void A_connection_follows_its_folders_vpn_or_its_own_choice()
+    {
+        var file = Orkestro.Core.Vault.VaultFile.CreateNew(Orkestro.Core.Vault.VaultCrypto.NewKey());
+        var company = Orkestro.Core.Model.Node.NewFolder("Ромашка", null, 0);
+        company.Set("vpn", "Ромашка VPN");
+        var inner = Orkestro.Core.Model.Node.NewFolder("Склад", company.Id, 0);
+        var server = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Rdp, "Сервер 1", inner.Id, 0);
+        var top = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Ssh, "Без папки", null, 1);
+        foreach (var n in new[] { company, inner, server, top }) file.AddNode(n);
+
+        Assert.Equal("Ромашка VPN", Orkestro.Core.Vpn.VpnPlan.Resolve(file, server));
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.Resolve(file, top));
+        server.Set("vpnMode", "none");
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.Resolve(file, server));
+        server.Set("vpnMode", "custom");
+        server.Set("vpn", "Другой VPN");
+        Assert.Equal("Другой VPN", Orkestro.Core.Vpn.VpnPlan.Resolve(file, server));
+        Assert.Equal(new[] { "Другой VPN", "Ромашка VPN" }, Orkestro.Core.Vpn.VpnPlan.CompanyVpns(file.Nodes).OrderBy(x => x));
+    }
+}
+
+public class AccentTests
+{
+    [Fact]
+    public void Accent_choices_and_shades()
+    {
+        Assert.Null(Orkestro.Core.Model.Look.AccentHex("system", ""));
+        Assert.Equal("#007aff", Orkestro.Core.Model.Look.AccentHex("blue", ""));
+        Assert.Equal("#123456", Orkestro.Core.Model.Look.AccentHex("custom", "#123456"));
+        Assert.Equal("#ffffff", Orkestro.Core.Model.Look.Shade("#000000", 1));
+        Assert.Equal("#000000", Orkestro.Core.Model.Look.Shade("#808080", -1));
+    }
+}

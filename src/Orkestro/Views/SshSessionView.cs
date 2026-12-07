@@ -235,6 +235,13 @@ public sealed partial class SshSessionView : Grid, ITabContent
             }
 
             _bar.IsOpen = false;
+            var vpnError = await _window.Vpn.EnsureAsync(node, this, name => WriteLine(L.F("Vpn_Step", name)));
+            if (_closing) return;
+            if (vpnError is not null)
+            {
+                ShowBar(L.T("Vpn_Failed"), vpnError, InfoBarSeverity.Error, reconnect: true);
+                return;
+            }
             WriteLine(L.F("Session_ConnectingTo", node.Port == 22 ? node.Host : $"{node.Host}:{node.Port}"));
             var conn = new SshConnection();
             conn.Data += OnData;
@@ -407,6 +414,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
     public void Close()
     {
         _closing = true;
+        _window.Vpn.Release(this);
         _conn?.Dispose();
         _conn = null;
         try

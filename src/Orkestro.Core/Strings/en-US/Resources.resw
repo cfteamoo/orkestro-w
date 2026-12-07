@@ -353,8 +353,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Collapse</value></data>
   <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Order</value></data>
   <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Appearance_Compact" xml:space="preserve"><value>Compact view</value></data>
-  <data name="Appearance_CompactHint" xml:space="preserve"><value>Smaller menus.</value></data>
+  <data name="Appearance_Compact" xml:space="preserve"><value>Compact menus</value></data>
+  <data name="Appearance_CompactHint" xml:space="preserve"><value>Lower rows in the right-click menus and ☰.</value></data>
   <data name="Editor_Advanced" xml:space="preserve"><value>Advanced settings</value></data>
   <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Advanced settings (changed: {0})</value></data>
   <data name="Settings_Done" xml:space="preserve"><value>Done</value></data>
@@ -385,4 +385,52 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Perf_fulldrag" xml:space="preserve"><value>Show window contents while dragging</value></data>
   <data name="Editor_DomainHint" xml:space="preserve"><value>Or write DOMAIN\user</value></data>
   <data name="Editor_ConsoleHint" xml:space="preserve"><value>Like mstsc /admin: the server’s console session, not a new one.</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Changes after a restart.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="Settings_UpdatesHint" xml:space="preserve"><value>New versions are published on GitHub.</value></data>
+  <data name="Settings_CheckOnLaunch" xml:space="preserve"><value>Check at start</value></data>
+  <data name="Settings_CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="Settings_CheckButton" xml:space="preserve"><value>Check</value></data>
+  <data name="Settings_Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Vpn_SettingsHint" xml:space="preserve"><value>A folder chooses its VPN (the folder's window). Here: what to do with a VPN sessions go through, even one connected by hand.</value></data>
+  <data name="Vpn_AfterLast" xml:space="preserve"><value>Disconnect after the last session</value></data>
+  <data name="Vpn_OnQuit" xml:space="preserve"><value>Disconnect when Orkestro closes</value></data>
+  <data name="Vpn_ShowInTabBar" xml:space="preserve"><value>Show on the tab bar</value></data>
+  <data name="Vpn_SwitchOthers" xml:space="preserve"><value>Disconnect another company's VPN</value></data>
+  <data name="Vpn_SwitchOthersHint" xml:space="preserve"><value>Before a company's VPN connects. Off: Orkestro only connects the VPN it needs.</value></data>
+  <data name="Vpn_AskSwitch" xml:space="preserve"><value>Ask before switching</value></data>
+  <data name="Vpn_Step" xml:space="preserve"><value>VPN «{0}»…</value></data>
+  <data name="Vpn_Failed" xml:space="preserve"><value>The VPN did not connect</value></data>
+  <data name="Vpn_NotFound" xml:space="preserve"><value>Windows has no VPN named «{0}» (Settings → Network → VPN).</value></data>
+  <data name="Vpn_NotConnected" xml:space="preserve"><value>The VPN «{0}» was not connected.</value></data>
+  <data name="Vpn_Error" xml:space="preserve"><value>Windows error {0}: {1}</value></data>
+  <data name="Vpn_SwitchTitle" xml:space="preserve"><value>Switch VPN</value></data>
+  <data name="Vpn_SwitchText" xml:space="preserve"><value>«{0}» will be disconnected so that «{1}» can connect.</value></data>
+  <data name="Vpn_Switch" xml:space="preserve"><value>Switch</value></data>
+  <data name="Vpn_TabBar" xml:space="preserve"><value>VPN: {0}</value></data>
+  <data name="Vpn_Disconnect" xml:space="preserve"><value>Disconnect «{0}»</value></data>
+  <data name="EditorTab_Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Editor_VpnMode" xml:space="preserve"><value>VPN</value></data>
+  <data name="Editor_VpnHint" xml:space="preserve"><value>Before connecting, Orkestro brings this VPN up and waits for it. A folder chooses the VPN; here the connection can go without it or choose another.</value></data>
+  <data name="Editor_FolderVpnHint" xml:space="preserve"><value>Connections in this folder and its folders bring this VPN up first. A connection can go without it or choose another.</value></data>
+  <data name="Editor_VpnFolder" xml:space="preserve"><value>As the folder ({0})</value></data>
+  <data name="Editor_VpnNoneName" xml:space="preserve"><value>none</value></data>
+  <data name="Editor_VpnNone" xml:space="preserve"><value>No VPN</value></data>
+  <data name="Editor_VpnCustom" xml:space="preserve"><value>Another VPN</value></data>
+  <data name="Editor_VpnService" xml:space="preserve"><value>VPN service</value></data>
+  <data name="Editor_VpnChoose" xml:space="preserve"><value>Choose…</value></data>
+  <data name="Editor_VpnNotFound" xml:space="preserve"><value>{0} (not found)</value></data>
+  <data name="Editor_NoVpns" xml:space="preserve"><value>Windows has no VPN connections (Settings → Network → VPN).</value></data>
+  <data name="Appearance_Colors" xml:space="preserve"><value>Colours</value></data>
+  <data name="Appearance_ColorsHint" xml:space="preserve"><value>In the dark theme the sidebar stays dark, and a coloured tab bar takes a darker shade.</value></data>
+  <data name="Appearance_Accent" xml:space="preserve"><value>Accent colour</value></data>
+  <data name="Appearance_AccentRestart" xml:space="preserve"><value>Switches, check boxes, the selection and the main buttons take the new colour after a restart.</value></data>
+  <data name="Color_system" xml:space="preserve"><value>As in Windows</value></data>
+  <data name="Color_graphite" xml:space="preserve"><value>Graphite</value></data>
+  <data name="Appearance_Text" xml:space="preserve"><value>Text</value></data>
+  <data name="Appearance_Icons" xml:space="preserve"><value>Icons</value></data>
+  <data name="Appearance_IconsHint" xml:space="preserve"><value>Colour and size of the icons in the connection list.</value></data>
+  <data name="Appearance_SortHint" xml:space="preserve"><value>Manual: by dragging.</value></data>
+  <data name="Appearance_SingleColor" xml:space="preserve"><value>Colour</value></data>
+  <data name="Palette_Standard" xml:space="preserve"><value>Standard (grey)</value></data>
 </root>

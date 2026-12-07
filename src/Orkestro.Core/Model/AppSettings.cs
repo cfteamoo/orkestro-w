@@ -153,6 +153,88 @@ public sealed class AppSettings(JsonObject json)
 
     // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
 
+    // ---- Accent, icon colours, updates (this app's own fields unless said) ----
+
+    /// <summary>The accent colour: system (Windows' own), a colour of the palette (blue … graphite) or custom.</summary>
+    public string AccentColor
+    {
+        get => S("accentColor", "system");
+        set => Json["accentColor"] = value;
+    }
+
+    public string AccentCustomColor
+    {
+        get => S("accentCustomColor", "");
+        set => Json["accentCustomColor"] = value;
+    }
+
+    /// <summary>Icon colour of the list in one colour (Orkestro Classic's field): a palette index, -1 the accent, -2 the custom colour, -3 the standard grey (this app's default).</summary>
+    public int IconColor
+    {
+        get => I("iconColor", -3);
+        set => Json["iconColor"] = value;
+    }
+
+    public string IconCustomColor
+    {
+        get => S("iconCustomColor", "");
+        set => Json["iconCustomColor"] = value;
+    }
+
+    /// <summary>A kind's own colour (index -2 in typeColors; Orkestro Classic's field).</summary>
+    public string TypeCustomColor(string kind) => Json["typeCustomColors"] is JsonObject o ? (string?)o[kind] ?? "" : "";
+
+    public void SetTypeCustomColor(string kind, string hex)
+    {
+        if (Json["typeCustomColors"] is not JsonObject o)
+        {
+            o = new JsonObject();
+            Json["typeCustomColors"] = o;
+        }
+        o[kind] = hex;
+    }
+
+    /// <summary>Look for a newer version at start.</summary>
+    public bool CheckUpdates
+    {
+        get => B("checkUpdates", true);
+        set => Json["checkUpdates"] = value;
+    }
+
+    // ---- VPN (the fields of Orkestro Classic) ----
+
+    /// <summary>Disconnect a VPN when its last session closes (one Orkestro connected, or one a session went through).</summary>
+    public bool VpnDisconnectAfterLast
+    {
+        get => B("vpnDisconnectAfterLast", true);
+        set => Json["vpnDisconnectAfterLast"] = value;
+    }
+
+    public bool VpnDisconnectOnQuit
+    {
+        get => B("vpnDisconnectOnQuit", true);
+        set => Json["vpnDisconnectOnQuit"] = value;
+    }
+
+    public bool VpnShowInTabBar
+    {
+        get => B("vpnShowInTabBar", true);
+        set => Json["vpnShowInTabBar"] = value;
+    }
+
+    /// <summary>Before a company's VPN connects, disconnect another company's VPN.</summary>
+    public bool VpnSwitchOthers
+    {
+        get => B("vpnSwitchOthers", true);
+        set => Json["vpnSwitchOthers"] = value;
+    }
+
+    public bool VpnAskSwitch
+    {
+        get => B("vpnAskSwitch", false);
+        set => Json["vpnAskSwitch"] = value;
+    }
+
     /// <summary>What a Remote Desktop server draws (the fields of Orkestro Classic, "rdpPerf"): font smoothing, desktop composition, visual styles, desktop background, menu animations, window contents while dragging.</summary>
     public static readonly string[] RdpPerfKeys = ["font", "comp", "themes", "wallpaper", "menuanim", "fulldrag"];
 

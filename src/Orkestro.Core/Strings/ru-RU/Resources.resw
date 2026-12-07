@@ -361,8 +361,8 @@
   <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Свернуть</value></data>
   <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Порядок</value></data>
   <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Настройки</value></data>
-  <data name="Appearance_Compact" xml:space="preserve"><value>Компактный вид</value></data>
-  <data name="Appearance_CompactHint" xml:space="preserve"><value>Меньше меню.</value></data>
+  <data name="Appearance_Compact" xml:space="preserve"><value>Компактные меню</value></data>
+  <data name="Appearance_CompactHint" xml:space="preserve"><value>Пункты меню по правому клику и ☰ ниже.</value></data>
   <data name="Editor_Advanced" xml:space="preserve"><value>Дополнительные настройки</value></data>
   <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Дополнительные настройки (изменено: {0})</value></data>
   <data name="Settings_Done" xml:space="preserve"><value>Готово</value></data>
@@ -393,4 +393,52 @@
   <data name="Perf_fulldrag" xml:space="preserve"><value>Содержимое окна при перетаскивании</value></data>
   <data name="Editor_DomainHint" xml:space="preserve"><value>Или пишите DOMAIN\user</value></data>
   <data name="Editor_ConsoleHint" xml:space="preserve"><value>Как mstsc /admin: консольный сеанс сервера, а не новый.</value></data>
+  <data name="Settings_LanguageHint" xml:space="preserve"><value>Меняется после перезапуска.</value></data>
+  <data name="Settings_Updates" xml:space="preserve"><value>Обновления</value></data>
+  <data name="Settings_UpdatesHint" xml:space="preserve"><value>Новые версии публикуются на GitHub.</value></data>
+  <data name="Settings_CheckOnLaunch" xml:space="preserve"><value>Проверять при запуске</value></data>
+  <data name="Settings_CheckNow" xml:space="preserve"><value>Проверить сейчас</value></data>
+  <data name="Settings_CheckButton" xml:space="preserve"><value>Проверить</value></data>
+  <data name="Settings_Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Vpn_SettingsHint" xml:space="preserve"><value>VPN задаётся у папки (окно папки). Здесь — что делать с VPN, через который работают сессии, даже если он подключён вручную.</value></data>
+  <data name="Vpn_AfterLast" xml:space="preserve"><value>Отключать после последней сессии</value></data>
+  <data name="Vpn_OnQuit" xml:space="preserve"><value>Отключать при выходе из Orkestro</value></data>
+  <data name="Vpn_ShowInTabBar" xml:space="preserve"><value>Показывать на панели вкладок</value></data>
+  <data name="Vpn_SwitchOthers" xml:space="preserve"><value>Отключать VPN другой компании</value></data>
+  <data name="Vpn_SwitchOthersHint" xml:space="preserve"><value>Перед подключением VPN компании. Выключено: Orkestro только подключает нужный VPN.</value></data>
+  <data name="Vpn_AskSwitch" xml:space="preserve"><value>Спрашивать перед переключением</value></data>
+  <data name="Vpn_Step" xml:space="preserve"><value>VPN «{0}»…</value></data>
+  <data name="Vpn_Failed" xml:space="preserve"><value>VPN не подключился</value></data>
+  <data name="Vpn_NotFound" xml:space="preserve"><value>В Windows нет VPN «{0}» (Параметры → Сеть → VPN).</value></data>
+  <data name="Vpn_NotConnected" xml:space="preserve"><value>VPN «{0}» не подключён.</value></data>
+  <data name="Vpn_Error" xml:space="preserve"><value>Ошибка Windows {0}: {1}</value></data>
+  <data name="Vpn_SwitchTitle" xml:space="preserve"><value>Переключить VPN</value></data>
+  <data name="Vpn_SwitchText" xml:space="preserve"><value>«{0}» будет отключён, чтобы подключить «{1}».</value></data>
+  <data name="Vpn_Switch" xml:space="preserve"><value>Переключить</value></data>
+  <data name="Vpn_TabBar" xml:space="preserve"><value>VPN: {0}</value></data>
+  <data name="Vpn_Disconnect" xml:space="preserve"><value>Отключить «{0}»</value></data>
+  <data name="EditorTab_Vpn" xml:space="preserve"><value>VPN</value></data>
+  <data name="Editor_VpnMode" xml:space="preserve"><value>VPN</value></data>
+  <data name="Editor_VpnHint" xml:space="preserve"><value>Перед подключением Orkestro поднимет этот VPN и дождётся соединения. VPN задаётся у папки; здесь можно отказаться от него или выбрать другой.</value></data>
+  <data name="Editor_FolderVpnHint" xml:space="preserve"><value>Подключения в этой папке и во вложенных папках сначала поднимают этот VPN. Подключение может обойтись без VPN или выбрать другой.</value></data>
+  <data name="Editor_VpnFolder" xml:space="preserve"><value>Как у папки ({0})</value></data>
+  <data name="Editor_VpnNoneName" xml:space="preserve"><value>нет</value></data>
+  <data name="Editor_VpnNone" xml:space="preserve"><value>Без VPN</value></data>
+  <data name="Editor_VpnCustom" xml:space="preserve"><value>Другой VPN</value></data>
+  <data name="Editor_VpnService" xml:space="preserve"><value>Служба VPN</value></data>
+  <data name="Editor_VpnChoose" xml:space="preserve"><value>Выберите…</value></data>
+  <data name="Editor_VpnNotFound" xml:space="preserve"><value>{0} (не найден)</value></data>
+  <data name="Editor_NoVpns" xml:space="preserve"><value>В Windows нет VPN (Параметры → Сеть → VPN).</value></data>
+  <data name="Appearance_Colors" xml:space="preserve"><value>Цвета</value></data>
+  <data name="Appearance_ColorsHint" xml:space="preserve"><value>В тёмной теме боковая панель остаётся тёмной, а цветная панель вкладок берёт более тёмный оттенок.</value></data>
+  <data name="Appearance_Accent" xml:space="preserve"><value>Цвет акцента</value></data>
+  <data name="Appearance_AccentRestart" xml:space="preserve"><value>Переключатели, флажки, выделение и главные кнопки сменят цвет после перезапуска программы.</value></data>
+  <data name="Color_system" xml:space="preserve"><value>Как в Windows</value></data>
+  <data name="Color_graphite" xml:space="preserve"><value>Графит</value></data>
+  <data name="Appearance_Text" xml:space="preserve"><value>Текст</value></data>
+  <data name="Appearance_Icons" xml:space="preserve"><value>Иконки</value></data>
+  <data name="Appearance_IconsHint" xml:space="preserve"><value>Цвет и размер иконок в списке подключений.</value></data>
+  <data name="Appearance_SortHint" xml:space="preserve"><value>Вручную — перетаскиванием.</value></data>
+  <data name="Appearance_SingleColor" xml:space="preserve"><value>Цвет</value></data>
+  <data name="Palette_Standard" xml:space="preserve"><value>Стандартный (серый)</value></data>
 </root>

@@ -160,9 +160,9 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("backup on start", e);
         }
-        // Settings → Check for updates (on by default, as in Orkestro Classic).
-        if (Settings.Json["checkUpdates"] is not System.Text.Json.Nodes.JsonValue v || !v.TryGetValue<bool>(out var check) || check)
-            _ = CheckUpdatesAsync(manual: false);
+        StartVpnWatch();
+        // Settings → General → Check at start (on by default, as in Orkestro Classic).
+        if (Settings.CheckUpdates) _ = CheckUpdatesAsync(manual: false);
     }
 
     /// <summary>Ctrl+Shift shortcuts, so the terminal and Remote Desktop keep every Ctrl+letter.</summary>
@@ -299,7 +299,7 @@ public sealed partial class MainWindow : Window
     private void UpdateDragRegion()
     {
         var scale = Root.XamlRoot?.RasterizationScale ?? 1.0;
-        DragRegion.MinWidth = AppWindow.TitleBar.RightInset / scale + 48;
+        CaptionSpace.Width = AppWindow.TitleBar.RightInset / scale;
     }
 
     private void UpdateEmptyState()
@@ -386,11 +386,14 @@ public sealed partial class MainWindow : Window
     private void OnClosed(object sender, WindowEventArgs args)
     {
         CloseSheets();
+        _vpnTimer?.Stop();
+        var disconnectVpns = _store.IsOpen && _store.Status == VaultStatus.Unlocked && Settings.VpnDisconnectOnQuit;
         _watcher?.Dispose();
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
         {
             if (tab.Tag is ITabContent content) content.Close();
         }
+        _vpn?.Quit(disconnectVpns);
         WindowPlacement.Save(AppWindow);
         Log.Info("closed");
     }

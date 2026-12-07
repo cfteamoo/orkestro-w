@@ -50,7 +50,10 @@ public partial class App : Application
         // The terminal's WebView2 keeps its data with this app's own files, not next to the program.
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppPaths.OwnLocalData, "WebView2"));
         // The language is in the connections file's settings, which can be read before it is unlocked.
-        Strings.Language = VaultFile.TryReadLanguage(AppPaths.VaultFile) ?? "en";
+        var settings = VaultFile.TryReadSettings(AppPaths.VaultFile);
+        Strings.Language = settings?.Language ?? "en";
+        // Settings → Appearance → Accent colour: Windows takes it before the first window is made.
+        if (settings is not null) ApplyAccent(Orkestro.Core.Model.Look.AccentHex(settings.AccentColor, settings.AccentCustomColor));
 
         _window = new MainWindow();
         _window.Activate();
@@ -71,6 +74,34 @@ public partial class App : Application
             Log.Error("restart", e);
         }
         Current.Exit();
+    }
+
+    /// <summary>
+    /// The accent colour and its shades (Windows' controls take the lighter ones in the dark theme,
+    /// the darker ones in the light theme). Null: Windows' own.
+    /// </summary>
+    private static void ApplyAccent(string? hex)
+    {
+        if (hex is null) return;
+        try
+        {
+            Windows.UI.Color C(string h)
+            {
+                var (r, g, b) = Orkestro.Core.Model.Look.Rgb(h);
+                return Windows.UI.Color.FromArgb(0xff, r, g, b);
+            }
+            var shades = new (string Key, double Amount)[]
+            {
+                ("SystemAccentColor", 0), ("SystemAccentColorLight1", 0.25), ("SystemAccentColorLight2", 0.45), ("SystemAccentColorLight3", 0.62),
+                ("SystemAccentColorDark1", -0.25), ("SystemAccentColorDark2", -0.45), ("SystemAccentColorDark3", -0.68),
+            };
+            foreach (var (key, amount) in shades) Current.Resources[key] = C(Orkestro.Core.Model.Look.Shade(hex, amount));
+            Log.Info("accent colour set");
+        }
+        catch (Exception e)
+        {
+            Log.Error("accent", e);
+        }
     }
 
     [DllImport("user32.dll")]

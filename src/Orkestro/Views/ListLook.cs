@@ -37,7 +37,14 @@ public sealed class ListLook
             var (r, g, b) = Look.Rgb(hex);
             return Color.FromArgb(0xff, r, g, b);
         }
-        Brush Palette(int index) => B(index >= 0 && index < Look.Palette.Length ? Hex(Look.Palette[index]) : accent);
+        // A palette index, -1 the accent, -2 the custom colour (as in Orkestro Classic's fields).
+        Brush Palette(int index, string custom) => B(index switch
+        {
+            >= 0 when index < Look.Palette.Length => Hex(Look.Palette[index]),
+            -2 when Look.IsHex(custom) => Hex(custom),
+            _ => accent,
+        });
+        var grey = B(dark ? Color.FromArgb(0xc5, 0xff, 0xff, 0xff) : Color.FromArgb(0x9e, 0, 0, 0));
         Current = new ListLook
         {
             FontSize = s.ListFontSize,
@@ -58,14 +65,14 @@ public sealed class ListLook
             Text = s.Contrast == "normal"
                 ? B(dark ? Color.FromArgb(0xff, 0xd1, 0xd1, 0xd6) : Color.FromArgb(0xff, 0x3a, 0x3a, 0x3c))
                 : B(dark ? Colors.White : Color.FromArgb(0xe4, 0, 0, 0)),
-            SingleIcon = B(dark ? Color.FromArgb(0xc5, 0xff, 0xff, 0xff) : Color.FromArgb(0x9e, 0, 0, 0)),
+            SingleIcon = s.IconColor == -3 ? grey : Palette(s.IconColor, s.IconCustomColor),
             ByKind = s.IconColorMode == "type"
                 ? new Dictionary<NodeKind, Brush>
                 {
-                    [NodeKind.Folder] = Palette(s.TypeColor("folder")),
-                    [NodeKind.Rdp] = Palette(s.TypeColor("rdp")),
-                    [NodeKind.Ssh] = Palette(s.TypeColor("ssh")),
-                    [NodeKind.Ftp] = Palette(s.TypeColor("ftp")),
+                    [NodeKind.Folder] = Palette(s.TypeColor("folder"), s.TypeCustomColor("folder")),
+                    [NodeKind.Rdp] = Palette(s.TypeColor("rdp"), s.TypeCustomColor("rdp")),
+                    [NodeKind.Ssh] = Palette(s.TypeColor("ssh"), s.TypeCustomColor("ssh")),
+                    [NodeKind.Ftp] = Palette(s.TypeColor("ftp"), s.TypeCustomColor("ftp")),
                 }
                 : null,
         };

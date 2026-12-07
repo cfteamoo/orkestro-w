@@ -15,18 +15,92 @@ public static class FormLook
     public const double BoxHeight = 28;
     public const double CardRadius = 8;
 
+    /// <summary>A style of App.xaml (colours that follow the theme of the element, not of Windows).</summary>
+    public static Style Styled(string key) => (Style)Application.Current.Resources[key];
+
     /// <summary>Resources for the element holding the rows (theme resources of Windows' own templates).</summary>
     public static void Apply(ResourceDictionary resources)
     {
         // Windows' switch keeps 10 px free above and below it (room for a finger): 28 px in all, as a box.
         resources["ToggleSwitchPreContentMargin"] = 4.0;
         resources["ToggleSwitchPostContentMargin"] = 4.0;
-        // Text boxes under the mouse keep the even border of the lists.
-        if (Application.Current.Resources.TryGetValue("ControlElevationBorderBrush", out var even))
-        {
-            resources["TextControlBorderBrushPointerOver"] = even;
-        }
+        // Text boxes (number boxes too) with the even border of the lists: Windows draws them with a
+        // dark line at the bottom. Per theme: the light theme's border is dark, the dark theme's light.
+        resources.ThemeDictionaries["Light"] = EvenBorder(Windows.UI.Color.FromArgb(0x0f, 0, 0, 0), Windows.UI.Color.FromArgb(0x29, 0, 0, 0));
+        resources.ThemeDictionaries["Default"] = EvenBorder(Windows.UI.Color.FromArgb(0x12, 0xff, 0xff, 0xff), Windows.UI.Color.FromArgb(0x18, 0xff, 0xff, 0xff));
+        resources.ThemeDictionaries["Dark"] = EvenBorder(Windows.UI.Color.FromArgb(0x12, 0xff, 0xff, 0xff), Windows.UI.Color.FromArgb(0x18, 0xff, 0xff, 0xff));
     }
+
+    /// <summary>The lists' border (ControlElevationBorderBrush): even, a little stronger at the very bottom.</summary>
+    private static ResourceDictionary EvenBorder(Windows.UI.Color stroke, Windows.UI.Color bottom)
+    {
+        Brush Make()
+        {
+            var b = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(0, 1) };
+            b.GradientStops.Add(new GradientStop { Color = stroke, Offset = 0 });
+            b.GradientStops.Add(new GradientStop { Color = stroke, Offset = 0.94 });
+            b.GradientStops.Add(new GradientStop { Color = bottom, Offset = 0.95 });
+            b.GradientStops.Add(new GradientStop { Color = bottom, Offset = 1 });
+            return b;
+        }
+        return new ResourceDictionary
+        {
+            ["TextControlBorderBrush"] = Make(),
+            ["TextControlBorderBrushPointerOver"] = Make(),
+        };
+    }
+
+    /// <summary>
+    /// A row: the name at the left and the box at the right on one line, the hint (and a status
+    /// line) under them across the whole row, as in Orkestro Classic. <paramref name="column"/>:
+    /// a fixed width for the box column (null: as wide as the box).
+    /// </summary>
+    public static Border Row(string label, string hint, FrameworkElement control, FrameworkElement? status, double? column)
+    {
+        var grid = new Grid { ColumnSpacing = 16, RowSpacing = 2 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = column is { } w ? new GridLength(w) : GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        grid.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+        control.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(control, 1);
+        grid.Children.Add(control);
+        if (hint.Length > 0 || status is not null)
+        {
+            var under = new StackPanel { Spacing = 2 };
+            if (hint.Length > 0) under.Children.Add(new TextBlock { Text = hint, Style = Styled("OrkHint"), IsTextSelectionEnabled = true });
+            if (status is not null) under.Children.Add(status);
+            Grid.SetRow(under, 1);
+            Grid.SetColumnSpan(under, 2);
+            grid.Children.Add(under);
+        }
+        return new Border
+        {
+            Child = grid,
+            Padding = new Thickness(16, 6, 16, 7),
+            MinHeight = RowHeight,
+        };
+    }
+
+    /// <summary>A row of a card, with a thin line above it unless it is the first.</summary>
+    public static void AddRow(Panel rows, Border row)
+    {
+        if (rows.Children.OfType<Border>().Any())
+        {
+            row.Style = Styled("OrkRowLine");
+            row.BorderThickness = new Thickness(0, 1, 0, 0);
+        }
+        rows.Children.Add(row);
+    }
+
+    /// <summary>A card holding rows.</summary>
+    public static Border Card(Panel rows) => new()
+    {
+        Child = rows,
+        Style = Styled("OrkCard"),
+        Margin = new Thickness(0, 0, 0, 10),
+    };
 
     /// <summary>A box of a row: its height, text size and width (NaN: as wide as its column).</summary>
     public static void Prepare(FrameworkElement control, double width)
@@ -41,49 +115,21 @@ public static class FormLook
             case NumberBox n:
                 n.MinHeight = BoxHeight;
                 if (double.IsNaN(n.Width)) n.Width = width;
-                Even(n);
                 break;
             case TextBox t:
                 t.MinHeight = BoxHeight;
                 t.Padding = new Thickness(10, 3, t.Padding.Right > 10 ? t.Padding.Right : 10, 3);
                 t.Width = width;
-                Even(t);
                 break;
             case PasswordBox p:
                 p.MinHeight = BoxHeight;
                 p.Padding = new Thickness(10, 3, p.Padding.Right > 10 ? p.Padding.Right : 10, 3);
                 p.Width = width;
-                Even(p);
                 break;
             case Grid { Tag: "field" } g:
                 g.Width = width;
                 foreach (var child in g.Children.OfType<FrameworkElement>()) Prepare(child, double.NaN);
                 break;
-        }
-    }
-
-    /// <summary>
-    /// The even border of the lists for a text box (Windows draws text boxes with a dark line at
-    /// the bottom); a number box's text box too, once it is made.
-    /// </summary>
-    private static void Even(Control control)
-    {
-        if (!Application.Current.Resources.TryGetValue("ControlElevationBorderBrush", out var b) || b is not Brush even) return;
-        if (control is TextBox or PasswordBox) control.BorderBrush = even;
-        control.Loaded += (_, _) =>
-        {
-            foreach (var inner in Descendants(control).OfType<TextBox>()) inner.BorderBrush = even;
-        };
-    }
-
-    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
-    {
-        var n = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < n; i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            yield return child;
-            foreach (var d in Descendants(child)) yield return d;
         }
     }
 
@@ -123,7 +169,7 @@ public static class FormLook
     /// <summary>An on/off switch with "On" / "Off" before it (Windows puts the word after it).</summary>
     public static StackPanel Switch(bool on, Action<bool> changed)
     {
-        var word = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
+        var word = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Style = Styled("OrkSecondaryText") };
         var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center }; // the knob only (no word after it)
         void Word() => word.Text = toggle.IsOn ? L.T("Common_On") : L.T("Common_Off");
         Word();

@@ -90,7 +90,7 @@ public sealed partial class MainWindow
     /// A newer version in this repository's releases? At start it speaks only when there is one
     /// (once); from the menu it always answers.
     /// </summary>
-    private async Task CheckUpdatesAsync(bool manual)
+    public async Task CheckUpdatesAsync(bool manual)
     {
         ReleaseInfo? newest;
         try

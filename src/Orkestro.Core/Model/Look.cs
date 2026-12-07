@@ -37,6 +37,25 @@ public static class Look
     /// <summary>Icon colours: Blue, Purple, Pink, Red, Orange, Yellow, Green, Graphite (index 0–7).</summary>
     public static readonly string[] Palette = ["#007aff", "#a550a7", "#f74f9e", "#ff5257", "#f7821b", "#ffc600", "#62ba46", "#8c8c8c"];
 
+    /// <summary>Accent colours to choose (names of the palette, in its order).</summary>
+    public static readonly string[] AccentColors = ["system", "blue", "purple", "pink", "red", "orange", "yellow", "green", "graphite"];
+
+    /// <summary>The chosen accent colour, or null for Windows' own.</summary>
+    public static string? AccentHex(string choice, string custom)
+    {
+        if (choice == "custom") return IsHex(custom) ? custom.ToLowerInvariant() : null;
+        var i = Array.IndexOf(AccentColors, choice);
+        return i >= 1 ? Palette[i - 1] : null;
+    }
+
+    /// <summary>Lighter (+) or darker (−) shades of a colour, for Windows' accent shades (Light1–3, Dark1–3).</summary>
+    public static string Shade(string hex, double amount)
+    {
+        var (r, g, b) = Rgb(hex);
+        byte M(byte v) => (byte)Math.Round(amount >= 0 ? v + (255 - v) * amount : v * (1 + amount));
+        return $"#{M(r):x2}{M(g):x2}{M(b):x2}";
+    }
+
     public static bool IsHex(string s) => s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
 
     /// <summary>A sample colour for a choice of the list (for the settings' colour squares).</summary>
