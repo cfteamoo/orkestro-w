@@ -59,7 +59,7 @@ public sealed partial class MainWindow
         var suggested = "Orkestro";
         if (folderId is not null && FindNode(folderId) is { } folder)
         {
-            folders = Orkestro.Core.Model.TreeOps.DescendantIds(nodes, folderId).Where(id => nodes.First(n => n.Id == id).IsFolder).ToHashSet();
+            folders = Orkestro.Core.Model.Tree.DescendantIds(nodes, folderId).Where(id => nodes.First(n => n.Id == id).IsFolder).ToHashSet();
             folders.Add(folderId);
             suggested = folder.Name;
         }
