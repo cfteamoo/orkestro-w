@@ -271,7 +271,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_window.FindNode(NodeId) is { } node) Connect(node);
     }
 
-    /// <summary>Tab menu → Send Ctrl+Alt+Del.</summary>
     /// <summary>The session's window while it is up (null: none, or hidden).</summary>
     public IntPtr? VisibleWindow => _client is { Visible: true } c && !_closing ? c.Handle : null;
 

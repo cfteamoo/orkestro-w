@@ -53,7 +53,7 @@
   <data name="Common_PasswordsDiffer" xml:space="preserve"><value>Пароли не совпадают</value></data>
   <data name="Common_Save" xml:space="preserve"><value>Сохранить</value></data>
   <data name="Common_Unnamed" xml:space="preserve"><value>Без имени</value></data>
-  <data name="Editor_Console" xml:space="preserve"><value>Консольная сессия (как mstsc /admin)</value></data>
+  <data name="Editor_Console" xml:space="preserve"><value>Подключаться к консоли (/admin)</value></data>
   <data name="Editor_Domain" xml:space="preserve"><value>Домен</value></data>
   <data name="Editor_Folder" xml:space="preserve"><value>Папка</value></data>
   <data name="Editor_ForgetPassword" xml:space="preserve"><value>Забыть сохранённый пароль</value></data>
@@ -135,8 +135,8 @@
   <data name="Settings_RdpHighDpi" xml:space="preserve"><value>Высокое разрешение (High DPI)</value></data>
   <data name="Settings_RdpHighDpiHint" xml:space="preserve"><value>Сервер получает полное разрешение экрана и его масштаб — текст чёткий.</value></data>
   <data name="Settings_RdpHint" xml:space="preserve"><value>Подключения идут через клиент удалённого рабочего стола самой Windows. В свойствах подключения эти настройки можно переопределить.</value></data>
-  <data name="Settings_RdpNla" xml:space="preserve"><value>Проверка подлинности на уровне сети (NLA)</value></data>
-  <data name="Settings_RdpNlaHint" xml:space="preserve"><value>Её требует большинство серверов.</value></data>
+  <data name="Settings_RdpNla" xml:space="preserve"><value>NLA (проверка входа)</value></data>
+  <data name="Settings_RdpNlaHint" xml:space="preserve"><value>Вход проверяется до открытия рабочего стола. Выключите для старых серверов.</value></data>
   <data name="Settings_RdpResolution" xml:space="preserve"><value>Размер рабочего стола</value></data>
   <data name="Settings_RdpSound" xml:space="preserve"><value>Звук</value></data>
   <data name="Settings_RdpZoom" xml:space="preserve"><value>Масштаб изображения</value></data>
@@ -362,7 +362,7 @@
   <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Порядок</value></data>
   <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Настройки</value></data>
   <data name="Appearance_Compact" xml:space="preserve"><value>Компактный вид</value></data>
-  <data name="Appearance_CompactHint" xml:space="preserve"><value>Меньше меню, настройки и окно подключения.</value></data>
+  <data name="Appearance_CompactHint" xml:space="preserve"><value>Меньше меню.</value></data>
   <data name="Editor_Advanced" xml:space="preserve"><value>Дополнительные настройки</value></data>
   <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Дополнительные настройки (изменено: {0})</value></data>
   <data name="Settings_Done" xml:space="preserve"><value>Готово</value></data>
@@ -383,4 +383,14 @@
   <data name="Editor_Undo" xml:space="preserve"><value>Вернуть</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Запретить перетаскивание в списке</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Серверы и папки не сдвинуть мышью случайно.</value></data>
+  <data name="Perf_Title" xml:space="preserve"><value>Производительность</value></data>
+  <data name="Perf_Hint" xml:space="preserve"><value>Что сервер рисует в сеансе. У подключения можно задать своё.</value></data>
+  <data name="Perf_font" xml:space="preserve"><value>Сглаживание шрифтов</value></data>
+  <data name="Perf_comp" xml:space="preserve"><value>Композиция рабочего стола</value></data>
+  <data name="Perf_themes" xml:space="preserve"><value>Визуальные стили</value></data>
+  <data name="Perf_wallpaper" xml:space="preserve"><value>Фон рабочего стола</value></data>
+  <data name="Perf_menuanim" xml:space="preserve"><value>Анимация меню</value></data>
+  <data name="Perf_fulldrag" xml:space="preserve"><value>Содержимое окна при перетаскивании</value></data>
+  <data name="Editor_DomainHint" xml:space="preserve"><value>Или пишите DOMAIN\user</value></data>
+  <data name="Editor_ConsoleHint" xml:space="preserve"><value>Как mstsc /admin: консольный сеанс сервера, а не новый.</value></data>
 </root>

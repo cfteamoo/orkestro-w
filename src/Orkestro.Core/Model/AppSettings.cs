@@ -153,6 +153,25 @@ public sealed class AppSettings(JsonObject json)
 
     // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
 
+    /// <summary>What a Remote Desktop server draws (the fields of Orkestro Classic, "rdpPerf"): font smoothing, desktop composition, visual styles, desktop background, menu animations, window contents while dragging.</summary>
+    public static readonly string[] RdpPerfKeys = ["font", "comp", "themes", "wallpaper", "menuanim", "fulldrag"];
+
+    /// <summary>Out of the box: font smoothing on, the rest off (as in Orkestro Classic).</summary>
+    public static bool RdpPerfDefault(string key) => key == "font";
+
+    public bool RdpPerf(string key) =>
+        Json["rdpPerf"] is JsonObject o && o[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : RdpPerfDefault(key);
+
+    public void SetRdpPerf(string key, bool on)
+    {
+        if (Json["rdpPerf"] is not JsonObject o)
+        {
+            o = new JsonObject();
+            Json["rdpPerf"] = o;
+        }
+        o[key] = on;
+    }
+
     /// <summary>Servers and folders cannot be dragged in the list (this app's own field; off: they can).</summary>
     public bool LockTreeDrag
     {

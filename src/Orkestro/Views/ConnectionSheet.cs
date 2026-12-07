@@ -21,7 +21,8 @@ internal sealed class ConnectionSheet : Sheet
     private readonly MainWindow _w;
     private readonly Node _node;
     private readonly bool _isNew;
-    private readonly bool _compact;
+    /// <summary>Width of every box at the right of a row (Orkestro Classic: 310 px).</summary>
+    private const double BoxWidth = 310;
     private readonly List<Action> _choices = [];
     private readonly List<(Button Tab, StackPanel Page)> _tabs = [];
     private readonly TextBlock _error = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
@@ -43,8 +44,7 @@ internal sealed class ConnectionSheet : Sheet
         _w = owner;
         _node = node;
         _isNew = isNew;
-        _compact = owner.Settings.CompactView;
-        Switches.Fit(Resources, _compact);
+        FormLook.Apply(Resources);
         _title = TitleOf(node, isNew);
         _error.Foreground = Dialogs.ErrorBrush();
 
@@ -55,18 +55,17 @@ internal sealed class ConnectionSheet : Sheet
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // The connection's icon, name and kind.
-        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, _compact ? 14 : 20, 24, _compact ? 8 : 12) };
+        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.Children.Add(new FontIcon
         {
             Glyph = node.Kind switch { NodeKind.Folder => "", NodeKind.Ssh => "", _ => "" },
-            FontSize = _compact ? 26 : 32,
+            FontSize = 32,
             Foreground = Res("AccentTextFillColorPrimaryBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        if (_compact) _headerName.FontSize = 16;
         names.Children.Add(_headerName);
         names.Children.Add(new TextBlock
         {
@@ -98,7 +97,7 @@ internal sealed class ConnectionSheet : Sheet
                 CornerRadius = new CornerRadius(6),
                 Padding = new Thickness(3),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, _compact ? 10 : 14),
+                Margin = new Thickness(0, 0, 0, 14),
             };
             Grid.SetRow(tabs, 1);
             layout.Children.Add(tabs);
@@ -193,13 +192,13 @@ internal sealed class ConnectionSheet : Sheet
         var login = Page(L.T("EditorTab_SignIn"));
         rows = Card(login);
         _user = new TextBox { Text = _node.Username };
-        Row(rows, L.T("Editor_Username"), "", WithButtons(_user, IconButton("", L.T("Tree_CopyUsername"), () => _w.CopyUsernameText(_user.Text.Trim()))));
+        Row(rows, L.T("Editor_Username"), "", FormLook.FieldWithButtons(_user, IconButton("", L.T("Tree_CopyUsername"), () => _w.CopyUsernameText(_user.Text.Trim()))));
         if (_node.Kind == NodeKind.Rdp)
         {
             _domain = new TextBox { Text = _node.Domain };
-            Row(rows, L.T("Editor_Domain"), "", _domain);
+            Row(rows, L.T("Editor_Domain"), L.T("Editor_DomainHint"), _domain);
         }
-        _password = new PasswordBox();
+        _password = new PasswordBox { PasswordRevealMode = PasswordRevealMode.Hidden }; // our own "show" button only
         var reveal = IconButton("", L.T("Editor_ShowPassword"), () =>
         {
             if (_password.Password.Length == 0 && !_forget && _w.DecryptPassword(_node) is { } saved) _password.Password = saved;
@@ -210,7 +209,7 @@ internal sealed class ConnectionSheet : Sheet
             var text = _password.Password.Length > 0 ? _password.Password : _forget ? null : _w.DecryptPassword(_node);
             _w.CopyPasswordText(text);
         });
-        Row(rows, L.T("Editor_Password"), "", WithButtons(_password, reveal, copy), PasswordStatus());
+        Row(rows, L.T("Editor_Password"), "", FormLook.FieldWithButtons(_password, reveal, copy), PasswordStatus());
 
         if (_node.Kind == NodeKind.Rdp)
         {
@@ -218,9 +217,9 @@ internal sealed class ConnectionSheet : Sheet
             rows = Card(login);
             OnOff(rows, "certCheck", L.T("Settings_RdpCertCheck"), L.T("Settings_RdpCertCheckHint"), s.RdpCertCheck);
             OnOff(rows, "nla", L.T("Settings_RdpNla"), L.T("Settings_RdpNlaHint"), s.RdpNla);
-            var console = new ToggleSwitch { IsOn = _node.GetBool("console") == true, OnContent = L.T("Common_On"), OffContent = L.T("Common_Off"), MinWidth = 0 };
-            Row(rows, L.T("Editor_Console"), "", console, stretch: false);
-            _choices.Add(() => _node.SetBool("console", console.IsOn ? true : null));
+            var consoleOn = _node.GetBool("console") == true;
+            Row(rows, L.T("Editor_Console"), L.T("Editor_ConsoleHint"), FormLook.Switch(consoleOn, on => consoleOn = on), stretch: false);
+            _choices.Add(() => _node.SetBool("console", consoleOn ? true : null));
 
             var display = Page(L.T("EditorTab_Display"));
             rows = Card(display);
@@ -234,6 +233,9 @@ internal sealed class ConnectionSheet : Sheet
             OnOff(rows, "clipboard", L.T("Settings_RdpClipboard"), "", s.RdpClipboard);
             Choice(rows, "sound", L.T("Settings_RdpSound"), "",
                 new[] { ("local", L.T("Sound_Local")), ("remote", L.T("Sound_Remote")), ("off", L.T("Sound_Off")) }, ConnectionEditor.SoundText(s.RdpSound));
+            Heading(display, L.T("Perf_Title"));
+            rows = Card(display);
+            foreach (var key in AppSettings.RdpPerfKeys) PerfChoice(rows, key, s.RdpPerf(key));
         }
         else if (_node.Kind == NodeKind.Ssh)
         {
@@ -250,8 +252,8 @@ internal sealed class ConnectionSheet : Sheet
     {
         if (_node.Password is null) return null;
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        var text = new TextBlock { FontSize = _compact ? 11 : 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
-        var link = new HyperlinkButton { Padding = new Thickness(0), FontSize = _compact ? 11 : 12, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
+        var link = new HyperlinkButton { Padding = new Thickness(0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
         void Show()
         {
             text.Text = _forget ? L.T("Editor_PasswordWillGo") : L.T("Editor_PasswordSaved");
@@ -276,7 +278,7 @@ internal sealed class ConnectionSheet : Sheet
         {
             Content = title,
             Padding = new Thickness(14, 4, 14, 5),
-            FontSize = _compact ? 13 : 14,
+            FontSize = 14,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
         };
@@ -294,7 +296,7 @@ internal sealed class ConnectionSheet : Sheet
             var on = i == index;
             page.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             tab.Background = on ? Res("ControlFillColorDefaultBrush") : Res("SubtleFillColorTransparentBrush");
-            tab.BorderBrush = on ? Res("ControlStrokeColorDefaultBrush") : Res("SubtleFillColorTransparentBrush");
+            tab.BorderBrush = Res("SubtleFillColorTransparentBrush"); // the chosen tab is white, without a frame (as in Orkestro Classic)
         }
         _scroll.ChangeView(null, 0, null, true);
     }
@@ -303,7 +305,7 @@ internal sealed class ConnectionSheet : Sheet
     {
         Text = text,
         Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-        Margin = new Thickness(4, _compact ? 4 : 8, 0, _compact ? 4 : 6),
+        Margin = new Thickness(4, 8, 0, 6),
     });
 
     /// <summary>A card of rows, divided by thin lines.</summary>
@@ -316,53 +318,37 @@ internal sealed class ConnectionSheet : Sheet
             Background = Res("CardBackgroundFillColorDefaultBrush"),
             BorderBrush = Res("CardStrokeColorDefaultBrush"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(_compact ? 4 : 6),
-            Margin = new Thickness(0, 0, 0, _compact ? 8 : 12),
+            CornerRadius = new CornerRadius(FormLook.CardRadius),
+            Margin = new Thickness(0, 0, 0, 12),
         });
         return rows;
     }
 
     /// <summary>
-    /// One setting: its name (and hint) at the left, its box at the right. Compact: a lower row,
-    /// the hint in the tooltip of an ⓘ; <paramref name="status"/> stays under the name anyway.
+    /// One setting: its name, and its hint in grey under it, at the left; its box at the right,
+    /// every box of one width (as in Orkestro Classic); <paramref name="status"/> under the name.
     /// </summary>
     private void Row(StackPanel rows, string label, string hint, FrameworkElement control, FrameworkElement? status = null, bool stretch = true)
     {
         var grid = new Grid { ColumnSpacing = 12 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
-        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = _compact ? 0 : 2 };
-        var name = new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        if (_compact) name.FontSize = 13;
-        if (_compact && hint.Length > 0)
-        {
-            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            line.Children.Add(name);
-            var info = new FontIcon { Glyph = "", FontSize = 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
-            ToolTipService.SetToolTip(info, hint);
-            ToolTipService.SetToolTip(name, hint);
-            line.Children.Add(info);
-            left.Children.Add(line);
-        }
-        else
-        {
-            left.Children.Add(name);
-            if (hint.Length > 0)
-                left.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Secondary() });
-        }
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(BoxWidth) });
+        var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        left.Children.Add(new TextBlock { Text = label, TextWrapping = TextWrapping.Wrap });
+        if (hint.Length > 0) left.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Secondary() });
         if (status is not null) left.Children.Add(status);
         grid.Children.Add(left);
         control.VerticalAlignment = VerticalAlignment.Center;
-        if (stretch && control is not NumberBox) control.HorizontalAlignment = HorizontalAlignment.Stretch;
         if (!stretch) control.HorizontalAlignment = HorizontalAlignment.Right;
-        if (_compact) Shrink(control);
+        else if (control is not NumberBox) control.HorizontalAlignment = HorizontalAlignment.Stretch;
+        FormLook.Prepare(control, double.NaN);
         Grid.SetColumn(control, 1);
         grid.Children.Add(control);
         var row = new Border
         {
             Child = grid,
-            Padding = _compact ? new Thickness(12, 3, 12, 3) : new Thickness(16, 8, 16, 8),
-            MinHeight = _compact ? 36 : 52,
+            Padding = new Thickness(16, 6, 16, 6),
+            MinHeight = FormLook.RowHeight,
         };
         if (rows.Children.Count > 0)
         {
@@ -372,27 +358,12 @@ internal sealed class ConnectionSheet : Sheet
         rows.Children.Add(row);
     }
 
-    /// <summary>A box with small buttons after it (copy, show).</summary>
-    private static Grid WithButtons(FrameworkElement box, params Button[] buttons)
-    {
-        var grid = new Grid { ColumnSpacing = 4 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        grid.Children.Add(box);
-        for (var i = 0; i < buttons.Length; i++)
-        {
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Grid.SetColumn(buttons[i], i + 1);
-            grid.Children.Add(buttons[i]);
-        }
-        return grid;
-    }
-
     private Button IconButton(string glyph, string tip, Action click)
     {
         var b = new Button
         {
             Content = new FontIcon { Glyph = glyph, FontSize = 14 },
-            Padding = _compact ? new Thickness(6, 4, 6, 4) : new Thickness(8, 6, 8, 6),
+            Padding = new Thickness(0),
             Background = Res("SubtleFillColorTransparentBrush"),
             BorderThickness = new Thickness(0),
             VerticalAlignment = VerticalAlignment.Center,
@@ -400,36 +371,6 @@ internal sealed class ConnectionSheet : Sheet
         ToolTipService.SetToolTip(b, tip);
         b.Click += (_, _) => click();
         return b;
-    }
-
-    /// <summary>Lower boxes and lists for the compact view.</summary>
-    private static void Shrink(FrameworkElement control)
-    {
-        switch (control)
-        {
-            case TextBox t:
-                t.FontSize = 13;
-                t.MinHeight = 28;
-                t.Padding = new Thickness(8, 4, 8, 4);
-                break;
-            case PasswordBox p:
-                p.FontSize = 13;
-                p.MinHeight = 28;
-                p.Padding = new Thickness(8, 4, 8, 4);
-                break;
-            case NumberBox n:
-                n.FontSize = 13;
-                n.MinHeight = 28;
-                break;
-            case ComboBox c:
-                c.FontSize = 13;
-                c.MinHeight = 28;
-                c.Padding = new Thickness(10, 3, 0, 4);
-                break;
-            case Panel panel:
-                foreach (var child in panel.Children.OfType<FrameworkElement>()) Shrink(child);
-                break;
-        }
     }
 
     /// <summary>A setting the connection can take from the global one: "Default (…)" first.</summary>
@@ -452,6 +393,34 @@ internal sealed class ConnectionSheet : Sheet
 
     private void OnOff(StackPanel rows, string key, string label, string hint, bool global) =>
         Choice(rows, key, label, hint, new[] { ("on", L.T("Common_On")), ("off", L.T("Common_Off")) }, global ? L.T("Common_On") : L.T("Common_Off"));
+
+    /// <summary>A performance setting of the connection: "Default (…)", On or Off (field "perf", as in Orkestro Classic).</summary>
+    private void PerfChoice(StackPanel rows, string key, bool global)
+    {
+        var box = new ComboBox();
+        box.Items.Add(L.F("Common_Default", global ? L.T("Common_On") : L.T("Common_Off")));
+        box.Items.Add(L.T("Common_On"));
+        box.Items.Add(L.T("Common_Off"));
+        var current = (_node.Json["perf"] as System.Text.Json.Nodes.JsonObject)?[key]?.ToString();
+        box.SelectedIndex = current switch { "on" => 1, "off" => 2, _ => 0 };
+        Row(rows, L.T(string.Concat("Perf_", key)), "", box);
+        _choices.Add(() =>
+        {
+            var perf = _node.Json["perf"] as System.Text.Json.Nodes.JsonObject;
+            if (box.SelectedIndex == 0)
+            {
+                perf?.Remove(key);
+                if (perf is { Count: 0 }) _node.Json.Remove("perf");
+                return;
+            }
+            if (perf is null)
+            {
+                perf = new System.Text.Json.Nodes.JsonObject();
+                _node.Json["perf"] = perf;
+            }
+            perf[key] = box.SelectedIndex == 1 ? "on" : "off";
+        });
+    }
 
     private void UpdateHeader()
     {

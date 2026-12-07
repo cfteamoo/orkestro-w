@@ -87,8 +87,7 @@ public sealed partial class SettingsView : Grid
         _building = true;
         _panel.Children.Clear();
         _group = null;
-        _compact = _window.Store.IsOpen && S.CompactView;
-        Switches.Fit(Resources, _compact);
+        FormLook.Apply(Resources);
         _panel.Spacing = 0;
         if (!_window.Store.IsOpen)
         {
@@ -314,7 +313,7 @@ public sealed partial class SettingsView : Grid
     private void ColorCombo(string title, string hint, string[] choices, Func<string, string> sample, string current, string custom,
         Func<string, string?, Task> changed)
     {
-        var box = new ComboBox { MinWidth = 220 };
+        var box = new ComboBox();
         foreach (var c in choices) box.Items.Add(SwatchItem(ColorOf(sample(c)), L.T(string.Concat("Color_", c))));
         var customText = Look.IsHex(custom) ? L.F("Color_CustomValue", custom.ToUpperInvariant()) : L.T("Color_Custom");
         box.Items.Add(SwatchItem(Look.IsHex(custom) ? ColorOf(custom) : null, customText, ""));
@@ -371,7 +370,7 @@ public sealed partial class SettingsView : Grid
     private void PaletteCombo(string title, int current, Func<int, Task> changed)
     {
         var names = new[] { "Blue", "Purple", "Pink", "Red", "Orange", "Yellow", "Green", "Graphite" };
-        var box = new ComboBox { MinWidth = 220 };
+        var box = new ComboBox();
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         box.Items.Add(SwatchItem(accent, L.T("Palette_Accent")));
         for (var i = 0; i < names.Length; i++) box.Items.Add(SwatchItem(ColorOf(Look.Palette[i]), L.T(string.Concat("Palette_", names[i]))));
@@ -490,6 +489,17 @@ public sealed partial class SettingsView : Grid
             S.RdpCertCheck = v;
             await _window.SaveAsync();
         });
+
+        Group(L.T("Perf_Title"));
+        Hint(L.T("Perf_Hint"));
+        foreach (var key in AppSettings.RdpPerfKeys)
+        {
+            Toggle(L.T(string.Concat("Perf_", key)), "", S.RdpPerf(key), async v =>
+            {
+                S.SetRdpPerf(key, v);
+                await _window.SaveAsync();
+            });
+        }
     }
 
     private void BuildSsh()
@@ -728,14 +738,14 @@ public sealed partial class SettingsView : Grid
 
     private static Brush Secondary() => Res("TextFillColorSecondaryBrush");
 
-    /// <summary>Settings → Appearance → Compact view: lower cards, hints in a tooltip, smaller controls.</summary>
-    private bool _compact;
+    /// <summary>Width of every list and box at the right of a row (Orkestro Classic: 250 px).</summary>
+    private const double BoxWidth = 250;
 
     private void Title(string text) => Add(new TextBlock
         {
             Text = text,
-            Style = St(_compact ? "SubtitleTextBlockStyle" : "TitleTextBlockStyle"),
-            Margin = new Thickness(0, 0, 0, _compact ? 4 : 8),
+            Style = St("TitleTextBlockStyle"),
+            Margin = new Thickness(0, 0, 0, 8),
         });
 
     /// <summary>A heading inside a section.</summary>
@@ -743,93 +753,40 @@ public sealed partial class SettingsView : Grid
         {
             Text = text,
             Style = St("BodyStrongTextBlockStyle"),
-            Margin = _compact ? new Thickness(0, 12, 0, 3) : new Thickness(0, 18, 0, 4),
+            Margin = new Thickness(2, 14, 0, 6),
         });
 
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        var hint = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, Foreground = Secondary(), Margin = new Thickness(0, 0, 0, _compact ? 6 : 8) };
-        if (_compact) hint.FontSize = 12;
-        Add(hint);
-    }
-
-    /// <summary>Smaller lists, boxes and buttons for the compact view.</summary>
-    private static void Shrink(FrameworkElement control)
-    {
-        switch (control)
-        {
-            case ComboBox c:
-                c.FontSize = 13;
-                c.MinHeight = 28;
-                c.Padding = new Thickness(10, 3, 0, 4);
-                break;
-            case NumberBox n:
-                n.FontSize = 13;
-                n.MinHeight = 28;
-                break;
-            case TextBox t:
-                t.FontSize = 13;
-                t.MinHeight = 28;
-                t.Padding = new Thickness(8, 4, 8, 4);
-                break;
-            case PasswordBox p:
-                p.FontSize = 13;
-                p.MinHeight = 28;
-                p.Padding = new Thickness(8, 4, 8, 4);
-                break;
-            case Button b:
-                b.FontSize = 13;
-                b.Padding = new Thickness(10, 3, 10, 4);
-                break;
-            case Panel panel:
-                foreach (var child in panel.Children.OfType<FrameworkElement>()) Shrink(child);
-                break;
-        }
+        Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = Secondary(), Margin = new Thickness(2, 0, 0, 8) });
     }
 
     /// <summary>
-    /// One setting: name and hint at the left, its control at the right. Compact: one low line, the
-    /// hint in the tooltip of an ⓘ after the name (unless it says what the row is, as for backups).
+    /// One setting: its name, and its hint in grey under it, at the left; its list, box or switch
+    /// at the right, every list and box of one width (as in Orkestro Classic).
     /// </summary>
     private Border Card(string title, string hint, FrameworkElement control, bool hintIsDetail = false)
     {
-        var grid = new Grid { ColumnSpacing = _compact ? 12 : 16 };
+        _ = hintIsDetail;
+        var grid = new Grid { ColumnSpacing = 16 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = _compact ? 0 : 2 };
-        var name = new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-        if (_compact) name.FontSize = 13;
-        if (_compact && hint.Length > 0 && !hintIsDetail)
-        {
-            var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            line.Children.Add(name);
-            var info = new FontIcon { Glyph = "\uE946", FontSize = 12, Foreground = Secondary(), VerticalAlignment = VerticalAlignment.Center };
-            ToolTipService.SetToolTip(info, hint);
-            ToolTipService.SetToolTip(name, hint);
-            line.Children.Add(info);
-            text.Children.Add(line);
-        }
-        else
-        {
-            text.Children.Add(name);
-            if (hint.Length > 0)
-            {
-                var small = new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, Style = St("CaptionTextBlockStyle"), Foreground = Secondary() };
-                if (_compact) small.FontSize = 11;
-                text.Children.Add(small);
-            }
-        }
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 2 };
+        text.Children.Add(new TextBlock { Text = title, TextWrapping = TextWrapping.Wrap });
+        if (hint.Length > 0)
+            text.Children.Add(new TextBlock { Text = hint, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 12, Foreground = Secondary() });
         grid.Children.Add(text);
         control.VerticalAlignment = VerticalAlignment.Center;
-        if (_compact) Shrink(control);
+        control.HorizontalAlignment = HorizontalAlignment.Right;
+        FormLook.Prepare(control, BoxWidth);
         SetColumn(control, 1);
         grid.Children.Add(control);
         return new Border
         {
             Child = grid,
-            Padding = _compact ? new Thickness(12, 3, 12, 3) : new Thickness(16, 8, 16, 8),
-            MinHeight = _compact ? 36 : 56,
+            Padding = new Thickness(16, 6, 16, 6),
+            MinHeight = FormLook.RowHeight,
         };
     }
 
@@ -857,8 +814,8 @@ public sealed partial class SettingsView : Grid
         Background = Res("CardBackgroundFillColorDefaultBrush"),
         BorderBrush = Res("CardStrokeColorDefaultBrush"),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(_compact ? 4 : 6),
-        Margin = new Thickness(0, 0, 0, _compact ? 6 : 10),
+        CornerRadius = new CornerRadius(FormLook.CardRadius),
+        Margin = new Thickness(0, 0, 0, 10),
     };
 
     /// <summary>A row of a card, with a thin line above it unless it is the first.</summary>
@@ -874,7 +831,7 @@ public sealed partial class SettingsView : Grid
 
     private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
     {
-        var box = new ComboBox { MinWidth = 220 };
+        var box = new ComboBox();
         foreach (var (_, text) in items) box.Items.Add(text);
         box.SelectedIndex = Math.Max(0, items.ToList().FindIndex(i => i.Value == current));
         box.SelectionChanged += async (_, _) =>
@@ -885,16 +842,11 @@ public sealed partial class SettingsView : Grid
         Row(title, hint, box);
     }
 
-    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed)
-    {
-        var toggle = new ToggleSwitch { IsOn = value, OnContent = L.T("Common_On"), OffContent = L.T("Common_Off"), MinWidth = 0 };
-        toggle.Toggled += async (_, _) =>
+    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed) =>
+        Row(title, hint, FormLook.Switch(value, async on =>
         {
-            if (_building) return;
-            await changed(toggle.IsOn);
-        };
-        Row(title, hint, toggle);
-    }
+            if (!_building) await changed(on);
+        }));
 
     private void Number(string title, int value, int min, int max, int step, Func<int, Task> changed)
     {
@@ -906,7 +858,6 @@ public sealed partial class SettingsView : Grid
             SmallChange = step,
             LargeChange = step * 10,
             SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline,
-            MinWidth = 160,
         };
         box.ValueChanged += async (_, args) =>
         {

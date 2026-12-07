@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.16
+
+- Settings and connection window look as in Orkestro Classic: text 14 px, rows 40 px, a grey hint
+  under a setting's name, every list and box at the right of one width (settings 250 px, connection
+  window 310 px), text boxes with the even border of the lists (no dark line under them), copy and
+  show buttons inside the box, cards with 8 px corners, the chosen tab without a frame, and "On" /
+  "Off" before a switch. Shorter names: "NLA (Network Level Authentication)", "Connect to the console (/admin)".
+  Compact view now makes the menus smaller only.
+- Remote Desktop performance settings: Settings → RDP → Performance (font smoothing on; desktop
+  composition, visual styles, desktop background, menu animations and window contents while
+  dragging off), and a connection's own choice on the Display tab of its window.
+
 ## 0.15
 
 - The picture shown in place of a Remote Desktop session (under the settings, the connection
