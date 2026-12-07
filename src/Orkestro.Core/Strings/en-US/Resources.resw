@@ -373,4 +373,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>
+  <data name="Appearance_LockDragHint" xml:space="preserve"><value>Servers and folders can't be moved with the mouse by accident.</value></data>
 </root>

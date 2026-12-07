@@ -24,6 +24,8 @@ public class ToolWindow : Window
     private readonly bool _modal;
     private readonly Border _titleBar = new() { Height = 32, Background = new SolidColorBrush(Colors.Transparent) };
     private bool _closed;
+    private bool _ownerDisabled;
+    private bool _sizeSaved;
 
     /// <summary>Open tool windows (the main window keeps them above the Remote Desktop windows).</summary>
     public static List<ToolWindow> Open { get; } = [];
@@ -60,7 +62,7 @@ public class ToolWindow : Window
         {
             Log.Error("icon", e);
         }
-        SetWindowLongPtr(Hwnd, GwlpHwndParent, owner.Hwnd);
+        SetOwner("created");
 
         // The size it was left at, in the middle of the main window.
         var saved = owner.Store.IsOpen ? owner.Settings.WindowSize(sizeKey) : null;
@@ -84,14 +86,15 @@ public class ToolWindow : Window
         {
             if (e.WindowActivationState != WindowActivationState.Deactivated) Front = this;
         };
+        // Closed by its own close button (the system); CloseWindow does the same for buttons and Esc.
         AppWindow.Closing += (_, _) =>
         {
-            // The owner comes back before this window goes: otherwise Windows activates another program.
-            if (_modal) EnableWindow(Owner.Hwnd, true);
             SaveSize();
+            ReleaseOwner();
         };
         Closed += (_, _) =>
         {
+            ReleaseOwner();
             _closed = true;
             Open.Remove(this);
             if (Front == this) Front = null;
@@ -109,14 +112,60 @@ public class ToolWindow : Window
 
     public bool IsClosed => _closed;
 
+    /// <summary>The main window waits while it is open.</summary>
+    public bool IsModal => _modal;
+
     private double Scale => GetDpiForWindow(Owner.Hwnd) / 96.0;
 
-    /// <summary>Show it; a modal one keeps the main window closed for clicks meanwhile.</summary>
+    /// <summary>
+    /// Show it; a modal one keeps the main window closed for clicks meanwhile. A moment later: a
+    /// menu it was chosen in has to close first (closing, it gives the main window the focus back,
+    /// and that brought the main window over this one).
+    /// </summary>
     public void ShowWindow()
     {
         Open.Add(this);
-        if (_modal) EnableWindow(Owner.Hwnd, false);
-        Activate();
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(120);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            if (_closed) return;
+            SetOwner("shown");
+            if (_modal && !_ownerDisabled)
+            {
+                _ownerDisabled = true;
+                EnableWindow(Owner.Hwnd, false);
+            }
+            Activate();
+        };
+        timer.Start();
+    }
+
+    /// <summary>Close it from a button or Esc: the main window comes back first, the size is kept.</summary>
+    public void CloseWindow()
+    {
+        if (_closed) return;
+        SaveSize();
+        ReleaseOwner();
+        Close();
+    }
+
+    /// <summary>The main window can be clicked again (before this window goes: otherwise Windows activates another program).</summary>
+    private void ReleaseOwner()
+    {
+        if (!_ownerDisabled) return;
+        _ownerDisabled = false;
+        EnableWindow(Owner.Hwnd, true);
+    }
+
+    /// <summary>Owned by the main window: always above it. The log says whether Windows took it.</summary>
+    private void SetOwner(string when)
+    {
+        SetWindowLongPtr(Hwnd, GwlpHwndParent, Owner.Hwnd);
+        var owner = GetWindow(Hwnd, GwOwner);
+        if (owner == Owner.Hwnd) Log.Info($"tool window {_sizeKey} owned ({when})");
+        else Log.Info($"tool window {_sizeKey} NOT owned ({when})");
     }
 
     /// <summary>Follow the main window's theme (Settings → Appearance → Theme).</summary>
@@ -141,7 +190,7 @@ public class ToolWindow : Window
         if (!_closed) SetWindowPos(Hwnd, IntPtr.Zero, 0, 0, 0, 0, SwpNoActivate | SwpNoMove | SwpNoSize);
     }
 
-    protected virtual void OnEscape() => Close();
+    protected virtual void OnEscape() => CloseWindow();
 
     protected virtual void OnClosed()
     {
@@ -153,7 +202,8 @@ public class ToolWindow : Window
 
     private void SaveSize()
     {
-        if (!Owner.Store.IsOpen) return;
+        if (_sizeSaved || !Owner.Store.IsOpen) return;
+        _sizeSaved = true;
         var scale = Scale;
         var w = (int)Math.Round(AppWindow.Size.Width / scale);
         var h = (int)Math.Round(AppWindow.Size.Height / scale);
@@ -163,6 +213,7 @@ public class ToolWindow : Window
     }
 
     private const int GwlpHwndParent = -8;
+    private const uint GwOwner = 4;
     private const uint SwpNoSize = 0x0001;
     private const uint SwpNoMove = 0x0002;
     private const uint SwpNoActivate = 0x0010;
@@ -172,6 +223,9 @@ public class ToolWindow : Window
 
     [DllImport("user32.dll")]
     private static extern bool EnableWindow(IntPtr hWnd, bool enable);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hWnd, uint cmd);
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(IntPtr hWnd);

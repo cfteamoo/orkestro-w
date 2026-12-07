@@ -179,6 +179,13 @@ public sealed class AppSettings(JsonObject json)
         o[window] = new JsonArray(width, height);
     }
 
+    /// <summary>Servers and folders cannot be dragged in the list (this app's own field; off: they can).</summary>
+    public bool LockTreeDrag
+    {
+        get => B("lockTreeDrag", false);
+        set => Json["lockTreeDrag"] = value;
+    }
+
     /// <summary>Compact menus, settings and connection window (this app's own field).</summary>
     public bool CompactView
     {

@@ -90,7 +90,17 @@ public sealed partial class MainWindow : Window
         // Dialogs open where the user works: here, unless a settings or connection window is in front.
         Activated += (_, e) =>
         {
-            if (e.WindowActivationState != WindowActivationState.Deactivated) ToolWindow.Front = null;
+            if (e.WindowActivationState == WindowActivationState.Deactivated) return;
+            // A connection window is open (the main window waits): it comes back to the front, as a dialog does.
+            if (ToolWindow.Open.FirstOrDefault(w => w.IsModal && !w.IsClosed) is { } modal)
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (!modal.IsClosed) modal.Activate();
+                });
+                return;
+            }
+            ToolWindow.Front = null;
         };
     }
 
@@ -231,6 +241,10 @@ public sealed partial class MainWindow : Window
         SidebarColumn.Width = new GridLength(Settings.SidebarWidth);
         Tabs.TabWidthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
         Menus.Compact = Settings.CompactView;
+        var drag = !Settings.LockTreeDrag;
+        ConnectionTree.CanDragItems = drag;
+        ConnectionTree.AllowDrop = drag;
+        ConnectionTree.CanReorderItems = drag;
         foreach (var w in ToolWindow.Open) w.ApplyTheme();
         BuildToolbar();
         ApplyColors();

@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.12
+
+- Fix: the connection window (Edit in the right-click menu) no longer disappears behind the main
+  window or a session, and the program no longer locks up after it — the main window is usable
+  again however the connection window is closed (Cancel, Save, Esc or its close button).
+- The settings and connection windows open after the menu they were chosen in has closed; while
+  the connection window is open it comes back to the front if the main window is clicked.
+- Settings → Appearance → Connection list → "Lock dragging in the list": when on, servers and
+  folders cannot be moved with the mouse by accident. Off out of the box.
+
 ## 0.11
 
 - Settings open in a window of their own (as in Orkestro Classic), above the sessions: a Remote

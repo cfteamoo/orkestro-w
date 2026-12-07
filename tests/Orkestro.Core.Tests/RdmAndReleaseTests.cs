@@ -167,3 +167,15 @@ public class WindowSizeTests
         Assert.Null(s.WindowSize("settings"));
     }
 }
+
+public class LockTreeDragTests
+{
+    [Fact]
+    public void Dragging_is_allowed_out_of_the_box()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.False(s.LockTreeDrag);
+        s.LockTreeDrag = true;
+        Assert.True(s.LockTreeDrag);
+    }
+}

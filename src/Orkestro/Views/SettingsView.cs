@@ -179,6 +179,11 @@ public sealed partial class SettingsView : Grid
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
         });
+        Toggle(L.T("Appearance_LockDrag"), L.T("Appearance_LockDragHint"), S.LockTreeDrag, async v =>
+        {
+            S.LockTreeDrag = v;
+            await SaveAndApply();
+        });
         Combo(L.T("Appearance_TextSize"), "", Enumerable.Range(11, 7).Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListFontSize), async v =>
         {
             S.ListFontSize = int.Parse(v, CultureInfo.InvariantCulture);

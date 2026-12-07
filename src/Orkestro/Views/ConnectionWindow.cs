@@ -120,7 +120,7 @@ internal sealed class ConnectionWindow : ToolWindow
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(_error);
         var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = 100 };
-        cancel.Click += (_, _) => Close();
+        cancel.Click += (_, _) => CloseWindow();
         Grid.SetColumn(cancel, 1);
         footer.Children.Add(cancel);
         var save = new Button { Content = L.T("Common_Save"), MinWidth = 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
@@ -492,7 +492,7 @@ internal sealed class ConnectionWindow : ToolWindow
             foreach (var apply in _choices) apply();
         }
         _saved = true;
-        Close();
+        CloseWindow();
     }
 
     private void ShowError(string text, Control focus)

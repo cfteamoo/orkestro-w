@@ -22,7 +22,7 @@ public sealed class SettingsWindow : ToolWindow
             MinWidth = 100,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
-        done.Click += (_, _) => Close();
+        done.Click += (_, _) => CloseWindow();
         var footer = new Border
         {
             Child = done,

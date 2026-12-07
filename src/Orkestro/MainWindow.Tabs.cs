@@ -85,7 +85,7 @@ public sealed partial class MainWindow
     /// <summary>Close the settings and connection windows (locking, closing the program).</summary>
     private static void CloseToolWindows()
     {
-        foreach (var w in ToolWindow.Open.ToList()) w.Close();
+        foreach (var w in ToolWindow.Open.ToList()) w.CloseWindow();
     }
 
     /// <summary>
