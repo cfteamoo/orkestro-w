@@ -148,6 +148,28 @@ public sealed partial class MainWindow
 
     // ---- opening ----
 
+    private static bool _rowLogged;
+
+    /// <summary>Once a run: the padding a row of the list really got (it is set on the row in MainWindow.xaml).</summary>
+    private void TreeItem_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_rowLogged || sender is not TreeViewItem item) return;
+        if (Find(item, "ContentPresenterGrid") is not Grid grid) return;
+        _rowLogged = true;
+        Log.Info($"tree row {item.ActualHeight:0.#} px: padding {grid.Padding}, margin {grid.Margin}, content {grid.ActualHeight:0.#} px");
+    }
+
+    private static FrameworkElement? Find(DependencyObject parent, string name)
+    {
+        for (var i = 0; i < Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is FrameworkElement { Name: var n } element && n == name) return element;
+            if (Find(child, name) is { } found) return found;
+        }
+        return null;
+    }
+
     private void TreeItem_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;

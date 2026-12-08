@@ -66,17 +66,21 @@
                       DragItemsCompleted="ConnectionTree_DragItemsCompleted"
                       RightTapped="ConnectionTree_RightTapped" KeyDown="ConnectionTree_KeyDown"
                       ItemInvoked="ConnectionTree_ItemInvoked">
-                <TreeView.Resources>
-                    <!-- No padding of its own around a row: its height is the one of Settings → Appearance. -->
-                    <Thickness x:Key="TreeViewItemPresenterPadding">0</Thickness>
-                    <x:Double x:Key="TreeViewItemContentHeight">0</x:Double>
-                    <x:Double x:Key="TreeViewItemMinHeight">0</x:Double>
-                </TreeView.Resources>
                 <TreeView.ItemTemplate>
                     <DataTemplate x:DataType="local:TreeItem">
                         <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
                                       MinHeight="0" Height="{x:Bind RowHeight, Mode=OneWay}" Padding="0"
-                                      DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped">
+                                      DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped" Loaded="TreeItem_Loaded">
+                            <!-- No padding of its own inside a row (WinUI's is 3 above, 5 below): its height is the one of
+                                 Settings → Appearance, and the text stands in its middle. Set on the row itself: a row takes
+                                 these when it is made, and given to the whole tree they did not reach it (descenders were cut
+                                 at rows under 28 px). The 2 px around the row (TreeViewItemPresenterMargin) stay: the gap
+                                 between highlighted rows. -->
+                            <TreeViewItem.Resources>
+                                <Thickness x:Key="TreeViewItemPresenterPadding">0</Thickness>
+                                <x:Double x:Key="TreeViewItemContentHeight">0</x:Double>
+                                <x:Double x:Key="TreeViewItemMinHeight">0</x:Double>
+                            </TreeViewItem.Resources>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <!-- A connected server: a pale green inside the icon (TreeItem.IsLive). -->
                                 <Grid Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center">

@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.29
+
+- **Names in the list are no longer cut at the bottom** (g, p, q, y) with a row height under 28 px,
+  and the text stands in the middle of its row. Windows' own padding inside a row (3 px above,
+  5 px below) was still there and pushed the text down.
+
 ## 0.28
 
 - **Opening an SSH, SFTP or FTP tab no longer crashes the program** (0.27). Their icons were given
