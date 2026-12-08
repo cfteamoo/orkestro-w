@@ -199,20 +199,32 @@ public static class WindowsVpn
         }
     }
 
-    /// <summary>Disconnect, and wait (3 seconds at most) until Windows has let it go.</summary>
-    public static void HangUp(string name)
+    /// <summary>
+    /// Disconnect and make sure Windows has let the connection go: asked again (three times at
+    /// most) while it is still there after 3 seconds — a connection can be held more than once.
+    /// False: still connected.
+    /// </summary>
+    public static bool HangUp(string name)
     {
+        var allGone = true;
         foreach (var c in Connections().Where(c => string.Equals(c.szEntryName, name, StringComparison.OrdinalIgnoreCase)))
         {
-            var r = RasHangUpW(c.hrasconn);
-            Trace?.Invoke($"hang up ({r})");
-            for (var i = 0; i < 30; i++)
+            var gone = false;
+            for (var round = 1; round <= 3 && !gone; round++)
             {
-                var st = NewStatus();
-                if (RasGetConnectStatusW(c.hrasconn, ref st) == ErrorInvalidHandle) break;
-                Thread.Sleep(100);
+                var r = RasHangUpW(c.hrasconn);
+                Trace?.Invoke($"hang up ({r})");
+                for (var i = 0; i < 30 && !gone; i++)
+                {
+                    var st = NewStatus();
+                    if (RasGetConnectStatusW(c.hrasconn, ref st) == ErrorInvalidHandle) gone = true;
+                    else Thread.Sleep(100);
+                }
             }
+            Trace?.Invoke(gone ? "hang up: gone" : "hang up: still connected after three tries");
+            allGone &= gone;
         }
+        return allGone;
     }
 
     public static string ErrorText(int code)

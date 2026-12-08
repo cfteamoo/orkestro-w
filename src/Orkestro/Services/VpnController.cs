@@ -33,6 +33,7 @@ public sealed class VpnController(MainWindow window)
         var name = window.Store.IsOpen ? VpnPlan.Resolve(window.Store.File, node) : null;
         if (name is null)
         {
+            Log.Info("vpn: none for this connection");
             Release(session);
             return null;
         }
@@ -54,6 +55,7 @@ public sealed class VpnController(MainWindow window)
             if (_sessions.TryGetValue(session, out var before) && !Same(before, name)) Release(session);
             _sessions[session] = name;
             _used.Add(name);
+            Log.Info($"vpn held by {_sessions.Values.Count(v => Same(v, name))} tab(s)");
             Changed?.Invoke();
             return null;
         }
@@ -72,16 +74,64 @@ public sealed class VpnController(MainWindow window)
     public void Release(object session)
     {
         if (!_sessions.Remove(session, out var name)) return;
-        if (_sessions.Values.Any(v => Same(v, name))) return;
-        if (!window.Store.IsOpen || !window.Settings.VpnDisconnectAfterLast) return;
-        _used.Remove(name);
-        _ = Task.Run(() => WindowsVpn.HangUp(name)).ContinueWith(_ => window.DispatcherQueue.TryEnqueue(() => Changed?.Invoke()));
+        var left = _sessions.Values.Count(v => Same(v, name));
+        if (left > 0)
+        {
+            Log.Info($"vpn release: {left} tab(s) still hold it");
+            return;
+        }
+        // The program is closing: Quit disconnects (a disconnect begun here, in the background, ended with the program).
+        if (_quitting) return;
+        if (!window.Store.IsOpen || !window.Settings.VpnDisconnectAfterLast)
+        {
+            Log.Info("vpn release: last tab, kept (Settings → VPN)");
+            return;
+        }
+        Log.Info("vpn release: last tab, disconnecting");
+        _ = HangUpAndCheckAsync(name);
     }
 
-    /// <summary>The program closes: the VPNs sessions went through go down (Settings → VPN).</summary>
+    /// <summary>
+    /// Disconnect, then look again a little later: a VPN that Windows itself brings back (connect
+    /// automatically) is seen in the log.
+    /// </summary>
+    private async Task HangUpAndCheckAsync(string name)
+    {
+        try
+        {
+            await Task.Run(() => WindowsVpn.HangUp(name));
+            // Still on the list until it is down: closing the program meanwhile finishes the job.
+            if (!_sessions.Values.Any(v => Same(v, name))) _used.Remove(name);
+            Changed?.Invoke();
+            await Task.Delay(3000);
+            var state = await Task.Run(() => WindowsVpn.State(name));
+            Log.Info($"vpn 3 s after the disconnect: {state}");
+            Changed?.Invoke();
+        }
+        catch (Exception e)
+        {
+            Log.Error("vpn disconnect", e);
+        }
+    }
+
+    private bool _quitting;
+
+    /// <summary>The program is closing: from now on closed sessions leave their VPNs to <see cref="Quit"/>.</summary>
+    public void BeginQuit() => _quitting = true;
+
+    /// <summary>
+    /// The program closes: the VPNs sessions went through go down (Settings → VPN), here and now —
+    /// the program waits for it.
+    /// </summary>
     public void Quit(bool disconnect)
     {
-        if (!disconnect) return;
+        _quitting = true;
+        if (!disconnect)
+        {
+            Log.Info("vpn quit: kept (Settings → VPN)");
+            return;
+        }
+        Log.Info($"vpn quit: {_used.Count} to disconnect");
         foreach (var name in _used.ToList())
         {
             try
@@ -93,13 +143,12 @@ public sealed class VpnController(MainWindow window)
                 Log.Error("vpn quit", e);
             }
         }
+        _used.Clear();
     }
 
     public async Task DisconnectAsync(string name)
     {
-        _used.Remove(name);
-        await Task.Run(() => WindowsVpn.HangUp(name));
-        Changed?.Invoke();
+        await HangUpAndCheckAsync(name);
     }
 
     private async Task SwitchOthersAsync(List<VpnInfo> list, string name)

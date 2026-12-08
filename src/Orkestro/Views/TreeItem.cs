@@ -19,6 +19,22 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         Detail = detail ?? (node.IsFolder ? "" : node.Host);
     }
 
+    /// <summary>The row stays, what it shows follows its node (the tree is brought up to date in place).</summary>
+    public void Update(Node node)
+    {
+        Name = node.Name.Length > 0 ? node.Name : L.T("Common_Unnamed");
+        if (node.IsFolder) IsExpanded = !node.Collapsed;
+    }
+
+    /// <summary>Settings → Appearance changed: the row takes the new look (it is not made again).</summary>
+    public void RefreshLook()
+    {
+        foreach (var name in LookProperties) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    private static readonly string[] LookProperties =
+        [nameof(FontSize), nameof(FontWeight), nameof(CharacterSpacing), nameof(RowHeight), nameof(IconSize), nameof(TextBrush), nameof(IconBrush)];
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     public string Id { get; }
@@ -47,13 +63,13 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         _ => "",
     };
 
-    // How the row looks (Settings → Appearance), as it was when the row was made.
-    public double FontSize { get; } = ListLook.Current.FontSize;
-    public Windows.UI.Text.FontWeight FontWeight { get; } = ListLook.Current.FontWeight;
-    public int CharacterSpacing { get; } = ListLook.Current.CharacterSpacing;
-    public double RowHeight { get; } = ListLook.Current.RowHeight;
-    public double IconSize { get; } = ListLook.Current.IconSize;
-    public Microsoft.UI.Xaml.Media.Brush TextBrush { get; } = ListLook.Current.Text;
+    // How the row looks (Settings → Appearance), as it is now.
+    public double FontSize => ListLook.Current.FontSize;
+    public Windows.UI.Text.FontWeight FontWeight => ListLook.Current.FontWeight;
+    public int CharacterSpacing => ListLook.Current.CharacterSpacing;
+    public double RowHeight => ListLook.Current.RowHeight;
+    public double IconSize => ListLook.Current.IconSize;
+    public Microsoft.UI.Xaml.Media.Brush TextBrush => ListLook.Current.Text;
     public Microsoft.UI.Xaml.Media.Brush IconBrush => ListLook.Current.IconFor(Kind);
 
     public bool IsExpanded

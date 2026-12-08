@@ -22,7 +22,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
-            <RowDefinition x:Name="TopRow" Height="40" />
+            <RowDefinition x:Name="TopRow" Height="44" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -69,18 +69,18 @@
                 <TreeView.ItemTemplate>
                     <DataTemplate x:DataType="local:TreeItem">
                         <TreeViewItem ItemsSource="{x:Bind Children}" IsExpanded="{x:Bind IsExpanded, Mode=TwoWay}"
-                                      MinHeight="0" Height="{x:Bind RowHeight}" Padding="0"
+                                      MinHeight="0" Height="{x:Bind RowHeight, Mode=OneWay}" Padding="0"
                                       DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
+                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
                                 <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                           FontSize="{x:Bind FontSize}" FontWeight="{x:Bind FontWeight}"
-                                           CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}"
+                                           FontSize="{x:Bind FontSize, Mode=OneWay}" FontWeight="{x:Bind FontWeight, Mode=OneWay}"
+                                           CharacterSpacing="{x:Bind CharacterSpacing, Mode=OneWay}" Foreground="{x:Bind TextBrush, Mode=OneWay}"
                                            Visibility="{x:Bind NameVisibility, Mode=OneWay}" />
                                 <!-- Rename: the name is typed here, in the row. -->
                                 <TextBox Visibility="{x:Bind EditVisibility, Mode=OneWay}" MinWidth="140" MinHeight="0"
-                                         Height="{x:Bind RowHeight}" Padding="6,0,6,0" VerticalContentAlignment="Center"
-                                         FontSize="{x:Bind FontSize}" VerticalAlignment="Center"
+                                         Height="{x:Bind RowHeight, Mode=OneWay}" Padding="6,0,6,0" VerticalContentAlignment="Center"
+                                         FontSize="{x:Bind FontSize, Mode=OneWay}" VerticalAlignment="Center"
                                          KeyDown="RenameBox_KeyDown" LostFocus="RenameBox_LostFocus" />
                             </StackPanel>
                         </TreeViewItem>
@@ -122,6 +122,11 @@
                  TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
+            <TabView.Resources>
+                <!-- Tabs as high as in File Explorer: 40 with 4 above them (WinUI's own: 32 with 8). -->
+                <x:Double x:Key="TabViewItemMinHeight">40</x:Double>
+                <Thickness x:Key="TabViewHeaderPadding">0,4,0,0</Thickness>
+            </TabView.Resources>
             <TabView.TabStripHeader>
                 <!-- ☰ here while the sidebar is hidden. -->
                 <Button x:Name="TabMenuButton" Style="{StaticResource ToolButton}" Margin="6,0,2,0" VerticalAlignment="Center"

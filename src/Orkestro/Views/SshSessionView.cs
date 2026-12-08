@@ -40,6 +40,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
         // The whole tab has the terminal's colour, so no strip of another colour shows at any moment.
         Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(background);
         _web.DefaultBackgroundColor = background;
+        // Shown once the terminal is there: until its page is loaded WebView2 can draw a white frame.
+        _web.Opacity = 0;
         _web.HorizontalAlignment = HorizontalAlignment.Left;
         _web.VerticalAlignment = VerticalAlignment.Top;
         Children.Add(_web);
@@ -148,6 +150,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 _cols = Json.Int(m, "cols", 80);
                 _rows = Json.Int(m, "rows", 24);
                 _pageReady = true;
+                _web.Opacity = 1;
                 Log.Info($"ssh terminal {_cols}x{_rows}");
                 FocusTerminal();
                 Flush();

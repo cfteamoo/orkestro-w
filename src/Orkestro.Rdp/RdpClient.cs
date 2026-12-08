@@ -161,9 +161,29 @@ public sealed class RdpClient : IDisposable
         ns.AllowPromptingForCredentials = string.IsNullOrEmpty(o.Password);
         ns.DisableConnectionBar = true;
 
-        Trace?.Invoke($"connect {o.Width}x{o.Height} depth {o.ColorDepth} nla {o.Nla} scale {o.DesktopScale}");
+        // The scale goes with the connection itself (as Remote Desktop Connection does), so the first
+        // picture already has it: telling the server afterwards made it build its picture again.
+        ScaleWithConnection = false;
+        try
+        {
+            var extended = (MSTSCLib.IMsRdpExtendedSettings)_ax.Ocx!;
+            object desktop = (uint)Math.Clamp(o.DesktopScale, 100, 500);
+            object device = (uint)(o.DeviceScale is 140 or 180 ? o.DeviceScale : 100);
+            extended.set_Property("DesktopScaleFactor", ref desktop);
+            extended.set_Property("DeviceScaleFactor", ref device);
+            ScaleWithConnection = true;
+        }
+        catch (Exception e)
+        {
+            Trace?.Invoke($"scale with the connection refused ({e.GetType().Name}): sent after signing in");
+        }
+
+        Trace?.Invoke($"connect {o.Width}x{o.Height} depth {o.ColorDepth} nla {o.Nla} scale {o.DesktopScale}{(ScaleWithConnection ? " (with the connection)" : "")}");
         rdp.Connect();
     }
+
+    /// <summary>The client took the scale together with the connection (nothing to send after signing in).</summary>
+    public bool ScaleWithConnection { get; private set; }
 
     public void Disconnect()
     {
@@ -201,6 +221,8 @@ public sealed class RdpClient : IDisposable
             if (_disposed || _host.Visible == value) return;
             if (value) Cloak(!_onScreen);
             _host.Visible = value;
+            // Shown off the screen (a session that connected behind another tab): the keyboard stays where it was.
+            if (value && !_onScreen && GetForegroundWindow() == _host.Handle) SetForegroundWindow(_owner);
         }
     }
 

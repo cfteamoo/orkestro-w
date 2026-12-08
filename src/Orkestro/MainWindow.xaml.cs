@@ -114,6 +114,10 @@ public sealed partial class MainWindow : Window
             Tabs.TabItems.Add(tab);
             Tabs.SelectedItem = tab;
         };
+        // A press on a tab goes to the log: when a tab cannot be dragged, the log shows whether the
+        // press reached the tab at all (the part of the strip that moves the window takes presses for itself).
+        Tabs.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(TabStrip_PointerPressed), true);
+        Tabs.LayoutUpdated += (_, _) => QueueTitleBarRegion();
         // The Remote Desktop windows are separate windows: they follow this one when it moves.
         AppWindow.Changed += (_, e) =>
         {
@@ -309,7 +313,7 @@ public sealed partial class MainWindow : Window
         ApplySidebar();
     }
 
-    /// <summary>Settings → Appearance → connection list: text, rows, icons (the tree is made again).</summary>
+    /// <summary>Settings → Appearance → connection list: text, rows, icons (the rows take the new look in place).</summary>
     private void ApplyListLook()
     {
         if (!_store.IsOpen) return;
@@ -321,6 +325,7 @@ public sealed partial class MainWindow : Window
         if (look == _listLook) return;
         _listLook = look;
         ListLook.Update(s, dark, accent);
+        RefreshTreeLook();
         RebuildTree();
     }
 
@@ -379,6 +384,46 @@ public sealed partial class MainWindow : Window
     {
         var scale = Root.XamlRoot?.RasterizationScale ?? 1.0;
         CaptionSpace.Width = AppWindow.TitleBar.RightInset / scale;
+    }
+
+    private void TabStrip_PointerPressed(object sender, Microsoft.UI.Xaml.Input.PointerRoutedEventArgs e)
+    {
+        var at = e.OriginalSource as DependencyObject;
+        while (at is not null and not TabViewItem) at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
+        if (at is TabViewItem tab)
+            Log.Info($"tab press: tab {Tabs.TabItems.IndexOf(tab) + 1} of {Tabs.TabItems.Count}{(ReferenceEquals(tab, Tabs.SelectedItem) ? ", selected" : "")}");
+        else
+            Log.Info("tab press: beside the tabs");
+    }
+
+    private (double X, double Width) _titleBarAt;
+    private bool _titleBarQueued;
+
+    private void QueueTitleBarRegion()
+    {
+        if (_titleBarQueued) return;
+        if (DragRegion.XamlRoot is null || DragRegion.ActualWidth < 1) return;
+        var x = DragRegion.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
+        var at = (Math.Round(x), Math.Round(DragRegion.ActualWidth));
+        if (at == _titleBarAt) return;
+        var movedOnly = _titleBarAt.Width > 0 && at.Item2 == _titleBarAt.Width;
+        _titleBarAt = at;
+        _titleBarQueued = true;
+        // WinUI works out which part of the tab strip moves the window only when that part's size
+        // changes (or the window's). Told again whenever the part moved, so it never lies over a tab.
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            _titleBarQueued = false;
+            try
+            {
+                SetTitleBar(DragRegion);
+                if (movedOnly) Log.Info("title bar part moved without resizing: told again");
+            }
+            catch (Exception e)
+            {
+                Log.Error("title bar", e);
+            }
+        });
     }
 
     private void UpdateEmptyState()
@@ -468,6 +513,7 @@ public sealed partial class MainWindow : Window
         _vpnTimer?.Stop();
         var disconnectVpns = _store.IsOpen && _store.Status == VaultStatus.Unlocked && Settings.VpnDisconnectOnQuit;
         _watcher?.Dispose();
+        _vpn?.BeginQuit();
         foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
         {
             if (tab.Tag is ITabContent content) content.Close();

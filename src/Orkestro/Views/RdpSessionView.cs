@@ -65,14 +65,15 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             HideNow();
         };
 
-        // Just after signing in a server may not take the scale yet: it is sent again a little later.
+        // An older client does not take the scale with the connection: it is sent after signing in,
+        // again until the server takes it, and once only (every time it is told, the server builds
+        // its picture again: the picture came in pieces for a few seconds).
         _scaleTimer = DispatcherQueue.CreateTimer();
-        _scaleTimer.Interval = TimeSpan.FromSeconds(1.5);
+        _scaleTimer.Interval = TimeSpan.FromMilliseconds(500);
         _scaleTimer.IsRepeating = true;
         _scaleTimer.Tick += (_, _) =>
         {
-            if (++_scaleSends >= 3) _scaleTimer.Stop();
-            SendSize(force: true);
+            if (SendSize(force: true) || ++_scaleSends >= 20) _scaleTimer.Stop();
         };
 
         _resizeTimer = DispatcherQueue.CreateTimer();
@@ -320,9 +321,13 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_closing) return;
         _loginDone = true;
         _scaleSends = 0;
-        SendSize(force: true);
         _scaleTimer.Stop();
-        _scaleTimer.Start();
+        if (_client?.ScaleWithConnection == true)
+        {
+            SendSize(); // only if the tab's size changed while it was connecting
+            return;
+        }
+        if (!SendSize(force: true)) _scaleTimer.Start();
     }
 
     private void OnConnected()
@@ -380,11 +385,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     /// The tab's size and the screen's scale go to the server (Windows 8.1 / Server 2012 R2 and newer;
     /// older ones keep theirs). A fixed resolution keeps its size, the scale still goes.
     /// </summary>
-    private void SendSize(bool force = false)
+    private bool SendSize(bool force = false)
     {
-        if (_client is null || !_connected || !_loginDone) return;
+        if (_client is null || !_connected || !_loginDone) return false;
         var (w, h) = _fixedSize ? _sentSize : PhysicalSize();
-        if (!force && (w, h) == _sentSize) return;
+        if (!force && (w, h) == _sentSize) return true;
         var node = _window.FindNode(NodeId);
         var s = _window.Settings;
         var highDpi = (node?.Get("highDpi") ?? (s.RdpHighDpi ? "on" : "off")) == "on";
@@ -396,11 +401,10 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         {
             _sentSize = (w, h);
             Log.Info($"rdp size {w}x{h} scale {desktopScale}");
+            return true;
         }
-        else
-        {
-            Log.Info($"rdp size {w}x{h} scale {desktopScale}: not taken yet");
-        }
+        Log.Info($"rdp size {w}x{h} scale {desktopScale}: not taken yet");
+        return false;
     }
 
     public void SetSelected(bool selected)
@@ -443,6 +447,13 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         }
         bounds ??= _window.SessionBounds(); // not laid out yet (just selected): the tab fills that area
         if (bounds is { } b) _client.SetBounds(b.X, b.Y, b.W, b.H);
+        // The window is shown from the moment the session is there, also behind another tab (off the
+        // screen): a hidden window was drawn from nothing when its tab was first selected.
+        if (bounds is not null && !_client.Visible)
+        {
+            _client.Visible = true;
+            Log.Info($"rdp window {bounds.Value.W}x{bounds.Value.H}, desktop {_sentSize.W}x{_sentSize.H}, {(_selected ? "selected" : "behind another tab")}");
+        }
 
         if (_selected && _window.NativeAllowed)
         {
@@ -464,8 +475,20 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             }
             return;
         }
-        HideNow(); // another tab: its own content is there
+        // Another tab: WinUI draws it first, then this window leaves the screen (it left at once:
+        // for a frame or two the tab under it showed what was there before).
+        if (_leaving) return;
+        _leaving = true;
+        Frames.After(2, () =>
+        {
+            _leaving = false;
+            if (_closing || _client is null) return;
+            if (_selected) UpdateNative();
+            else HideNow();
+        });
     }
+
+    private bool _leaving;
 
     /// <summary>Odd while leaving the screen is under way (a snapshot being taken); a show makes it even again.</summary>
     private int _hiding;

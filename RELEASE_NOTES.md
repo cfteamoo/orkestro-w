@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.19
+
+- Remote Desktop: the screen's scale goes to the server together with the connection, as Remote
+  Desktop Connection does. It used to be sent after signing in, three times in the first seconds,
+  and each time the server built its picture again — a likely cause of the picture arriving in
+  black and white blocks for a couple of seconds. A session that connects behind another tab has
+  its window from the start (off the screen) instead of a hidden one drawn from nothing when its
+  tab is first selected. The log notes the window's and the desktop's size.
+- VPN: closing Orkestro disconnects the VPNs its sessions used (the disconnect was started in the
+  background and ended with the program). After the last tab the disconnect is checked: asked
+  again while the VPN is still there, and looked at once more three seconds later. The log says
+  how many tabs hold a VPN, and when a connection has none.
+- No blink when the selected tab is closed, or when another tab takes the place of a Remote
+  Desktop session: what comes instead is drawn first, the session's own window or terminal goes a
+  few frames later. An SSH tab shows its terminal once it is ready (no white frame before it).
+- The connection list is brought up to date in place: a setting of Settings → Appearance, a
+  rename, a move or a new connection no longer makes every row again (the whole list blinked).
+- Tabs are as high as in File Explorer: 40 with 4 above them (32 with 8 before).
+- Tab dragging: the part of the tab strip that moves the window is told to Windows again whenever
+  it moved (WinUI does it only when its size changes), and the log notes every press on a tab.
+
 ## 0.18
 
 - VPN fix: the connected VPNs are seen now (Windows refused the structure the list was asked

@@ -233,12 +233,14 @@ public sealed partial class MainWindow
     {
         var tab = Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => ReferenceEquals(t.Tag, content));
         if (tab is null) return;
-        // The next tab comes to the screen first, then this session's window goes.
+        // What comes instead (the next tab, or the empty window) is drawn first; the session itself
+        // (its Remote Desktop window, its terminal) ends a few frames later. Ending it at once showed,
+        // for a moment, what had been under it.
         Tabs.TabItems.Remove(tab);
-        content.Close();
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
+        Services.Frames.After(3, content.Close);
     }
 
     private void CloseAllTabs()

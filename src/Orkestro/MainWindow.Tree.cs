@@ -23,31 +23,52 @@ public sealed partial class MainWindow
 
     // ---- building ----
 
+    /// <summary>
+    /// Bring the tree up to date with the file, in place: rows that stay are kept (only what they
+    /// show changes), and only what was really added, removed or moved touches the list. Clearing
+    /// the list and making every row again made the whole tree blink.
+    /// </summary>
     public void RebuildTree()
     {
-        var selected = (ConnectionTree.SelectedItem as TreeItem)?.Id;
-        _rootItems.Clear();
         if (!_store.IsOpen || _store.Status == VaultStatus.Locked)
         {
+            _rootItems.Clear();
             EmptyTreeText.Visibility = Visibility.Collapsed;
             return;
         }
+        var selected = (ConnectionTree.SelectedItem as TreeItem)?.Id;
         var nodes = _store.File.Nodes;
         var sort = Settings.Sort;
-        TreeItem Build(Node n)
+        void Sync(ObservableCollection<TreeItem> rows, string? parentId)
         {
-            var item = new TreeItem(n);
-            if (n.IsFolder)
+            var wanted = TreeOps.ChildrenOf(nodes, parentId, sort);
+            ListSync.Apply(rows, wanted.Select(n => n.Id).ToList(), row => row.Id, i => new TreeItem(wanted[i]));
+            for (var i = 0; i < wanted.Count; i++)
             {
-                foreach (var c in TreeOps.ChildrenOf(nodes, n.Id, sort)) item.Children.Add(Build(c));
+                rows[i].Update(wanted[i]);
+                if (wanted[i].IsFolder) Sync(rows[i].Children, wanted[i].Id);
+                else if (rows[i].Children.Count > 0) rows[i].Children.Clear();
             }
-            return item;
         }
-        foreach (var n in TreeOps.ChildrenOf(nodes, null, sort)) _rootItems.Add(Build(n));
+        Sync(_rootItems, null);
         EmptyTreeText.Visibility = _rootItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (selected is not null && FindItem(_rootItems, selected) is { } again) Select(again);
+        if (selected is not null && (ConnectionTree.SelectedItem as TreeItem)?.Id != selected && FindItem(_rootItems, selected) is { } again) Select(again);
         if (SearchBox.Visibility == Visibility.Visible) RefreshSearch();
         UpdateTabTitles();
+    }
+
+    /// <summary>Every row takes the look of Settings → Appearance as it is now.</summary>
+    private void RefreshTreeLook()
+    {
+        void Each(IEnumerable<TreeItem> rows)
+        {
+            foreach (var row in rows)
+            {
+                row.RefreshLook();
+                Each(row.Children);
+            }
+        }
+        Each(_rootItems);
     }
 
     private static TreeItem? FindItem(IEnumerable<TreeItem> items, string id)
