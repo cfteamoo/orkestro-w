@@ -1,5 +1,31 @@
 # Release notes
 
+## 0.22
+
+As in Orkestro X 0.48–0.51.
+
+- **A VPN that cannot come up is not dialled over and over.** VPNs come up one at a time; before,
+  every attempt stayed in that line and dialled, whatever happened meanwhile.
+  - No network: the VPN is not dialled. The tab says "No network connection" at once. (A network
+    whose way to the internet is down still counts as a network: then the dial runs.)
+  - A cancelled attempt stops: closing the tab or pressing Reconnect takes its attempt out of the
+    line; one that is dialling stops at once.
+  - Tabs of one VPN share one dial: tabs waiting for a VPN that does not come up get its error
+    together, instead of dialling one after another.
+  - The wait ends when Windows gives the dialling up, and when Windows' sign-in window (a VPN
+    without a saved password) is closed without connecting. Before, the program waited up to a
+    minute or two, and the other tabs' VPNs waited with it.
+- **A connection without a saved username or password first checks that the address answers.**
+  Before, the window asking for them came first, even before the VPN, and only after typing did
+  the tab say that the server does not answer or the name is not found. Now the VPN comes up, the
+  address is checked, and only then are they asked for; a server that is not there fails at once.
+  With the username and password saved nothing changes. For RDP and SSH.
+- **Turning the master password off asks for it.** Before, a question was enough, so anyone at the
+  unlocked computer could put the key back on the disk. A wrong password changes nothing.
+- **Connection settings: ↺ next to a field with its own value.** A click puts the field back to
+  "Default (…)" (the VPN: "As the folder's (…)"). Fields that follow the default show it in grey.
+  Those fields are 22 narrower to make room for the arrow.
+
 ## 0.21
 
 - Colours as in Windows by default: the tab bar is Windows' own window material (Mica, as in File

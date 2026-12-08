@@ -12,11 +12,19 @@ namespace Orkestro.Services;
 /// sessions went through — also one connected by hand — is disconnected after its last session
 /// and when the program closes, if the settings say so.
 /// </summary>
-public sealed class VpnController(MainWindow window)
+public sealed class VpnController
 {
-    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly MainWindow window;
+    private readonly VpnEngine _engine;
     private readonly Dictionary<object, string> _sessions = [];
     private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
+
+    public VpnController(MainWindow window)
+    {
+        this.window = window;
+        _engine = new VpnEngine(new WindowsVpnOps());
+        _engine.SwitchedOff += other => _used.Remove(other);
+    }
 
     /// <summary>A VPN came up or went down because of the program.</summary>
     public event Action? Changed;
@@ -25,50 +33,49 @@ public sealed class VpnController(MainWindow window)
 
     /// <summary>
     /// Bring up the VPN a session's connection needs. <paramref name="step"/> gets the VPN's name
-    /// when there is one (for the session's "VPN …" line). Null: done (or no VPN needed); else what
-    /// went wrong, to show.
+    /// when there is one (for the session's "VPN …" line). Error null: done (or no VPN needed);
+    /// else what went wrong, to show (Cancelled: the tab closed or connects again — nothing to show).
+    /// Fresh: the VPN has just come up for it.
     /// </summary>
-    public async Task<string?> EnsureAsync(Node node, object session, Action<string> step)
+    public async Task<VpnResult> EnsureAsync(Node node, object session, Action<string> step)
     {
         var name = window.Store.IsOpen ? VpnPlan.Resolve(window.Store.File, node) : null;
         if (name is null)
         {
             Log.Info("vpn: none for this connection");
             Release(session);
-            return null;
+            return new VpnResult(null, false, false);
         }
         step(name);
-        await _gate.WaitAsync();
-        try
+        var s = window.Settings;
+        var outcome = await _engine.EnsureAsync(name, session, node.Host, new VpnSwitch(s.VpnSwitchOthers, s.VpnAskSwitch, VpnPlan.CompanyVpns(window.Nodes)));
+        switch (outcome.Kind)
         {
-            Log.Info("vpn ensure");
-            var list = await ListAsync();
-            var me = list.FirstOrDefault(v => Same(v.Name, name));
-            if (me is null) return L.F("Vpn_NotFound", name);
-            if (me.State != VpnState.Connected)
-            {
-                await SwitchOthersAsync(list, name);
-                var error = me.State == VpnState.Connecting ? await WaitUpAsync(name, TimeSpan.FromSeconds(60)) : await DialAsync(name);
-                if (error is not null) return error;
-            }
-            await WaitRouteAsync(node.Host, name);
-            if (_sessions.TryGetValue(session, out var before) && !Same(before, name)) Release(session);
-            _sessions[session] = name;
-            _used.Add(name);
-            Log.Info($"vpn held by {_sessions.Values.Count(v => Same(v, name))} tab(s)");
-            Changed?.Invoke();
-            return null;
-        }
-        catch (Exception e)
-        {
-            Log.Error("vpn", e);
-            return e.Message;
-        }
-        finally
-        {
-            _gate.Release();
+            case VpnOutcomeKind.Ready:
+                if (_sessions.TryGetValue(session, out var before) && !Same(before, name)) Release(session);
+                _sessions[session] = name;
+                _used.Add(name);
+                Log.Info($"vpn held by {_sessions.Values.Count(v => Same(v, name))} tab(s)");
+                Changed?.Invoke();
+                return new VpnResult(null, outcome.Fresh, false);
+            case VpnOutcomeKind.Cancelled:
+                return new VpnResult(L.T("Vpn_Canceled"), false, true);
+            default:
+                return new VpnResult(Text(outcome, name), false, false);
         }
     }
+
+    /// <summary>The session's VPN request is not needed any more (its tab closes or connects again).</summary>
+    public void Cancel(object session) => _engine.Cancel(session);
+
+    private static string Text(VpnOutcome outcome, string name) => outcome.Kind switch
+    {
+        VpnOutcomeKind.NotFound => L.F("Vpn_NotFound", name),
+        VpnOutcomeKind.Offline => L.F("Vpn_Offline", name),
+        VpnOutcomeKind.DialError => L.F("Vpn_Error", outcome.Code.ToString(System.Globalization.CultureInfo.InvariantCulture), WindowsVpn.ErrorText(outcome.Code)),
+        VpnOutcomeKind.NotConnected => L.F("Vpn_NotConnected", name),
+        _ => outcome.Detail ?? "",
+    };
 
     /// <summary>A session closed: its VPN goes down after its last session (Settings → VPN).</summary>
     public void Release(object session)
@@ -151,74 +158,59 @@ public sealed class VpnController(MainWindow window)
         await HangUpAndCheckAsync(name);
     }
 
-    private async Task SwitchOthersAsync(List<VpnInfo> list, string name)
+    /// <summary>Windows' VPN functions for the engine.</summary>
+    private sealed class WindowsVpnOps : IVpnOps
     {
-        if (!window.Settings.VpnSwitchOthers) return;
-        var company = VpnPlan.CompanyVpns(window.Nodes);
-        var others = list.Where(v => v.State != VpnState.Disconnected && !Same(v.Name, name) && company.Contains(v.Name)).Select(v => v.Name).ToList();
-        if (others.Count == 0) return;
-        if (window.Settings.VpnAskSwitch &&
-            !await Dialogs.ConfirmAsync(L.T("Vpn_SwitchTitle"), L.F("Vpn_SwitchText", string.Join(", ", others), name), L.T("Vpn_Switch")))
-        {
-            return;
-        }
-        foreach (var other in others)
-        {
-            _used.Remove(other);
-            await Task.Run(() => WindowsVpn.HangUp(other));
-        }
-    }
+        public Task<List<VpnInfo>> ListAsync() => Task.Run(WindowsVpn.List);
 
-    private async Task<string?> DialAsync(string name)
-    {
-        Log.Info("vpn dial");
-        var (result, code) = await Task.Run(() => WindowsVpn.Dial(name));
-        switch (result)
-        {
-            case WindowsVpn.DialResult.Ok:
-                return null;
-            case WindowsVpn.DialResult.NoPassword:
-                // No sign-in saved: Windows' own dialog asks for it and connects.
-                Log.Info("vpn: no saved sign-in, Windows dialog");
-                WindowsVpn.OpenDialog(name);
-                return await WaitUpAsync(name, TimeSpan.FromMinutes(2));
-            default:
-                Log.Info($"vpn dial error {code}");
-                var text = WindowsVpn.ErrorText(code);
-                return L.F("Vpn_Error", code.ToString(System.Globalization.CultureInfo.InvariantCulture), text);
-        }
-    }
+        public Task<VpnState> StateAsync(string name) => Task.Run(() => WindowsVpn.State(name));
 
-    private static async Task<string?> WaitUpAsync(string name, TimeSpan limit)
-    {
-        var until = DateTime.UtcNow + limit;
-        while (DateTime.UtcNow < until)
-        {
-            if (await Task.Run(() => WindowsVpn.State(name)) == VpnState.Connected) return null;
-            await Task.Delay(1000);
-        }
-        return L.F("Vpn_NotConnected", name);
-    }
+        public Task<(WindowsVpn.DialResult Result, int Code)> DialAsync(string name) => Task.Run(() => WindowsVpn.Dial(name));
 
-    /// <summary>Until the route to the server goes through the VPN (10 seconds at most: then on anyway).</summary>
-    private static async Task WaitRouteAsync(string host, string name)
-    {
-        var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
-        while (DateTime.UtcNow < until)
+        public Task? OpenSignIn(string name)
         {
-            try
+            var process = WindowsVpn.OpenDialog(name);
+            if (process is null) return null;
+            var started = DateTime.UtcNow;
+            return process.WaitForExitAsync().ContinueWith(_ =>
             {
-                var addresses = IPAddress.TryParse(host, out var ip) ? new[] { ip } : await Dns.GetHostAddressesAsync(host);
-                if (addresses.Length > 0 && await Task.Run(() => WindowsVpn.RouteInterface(addresses[0])) is { } via && Same(via, name)) return;
-            }
-            catch (Exception)
-            {
-                // the name does not resolve yet (its DNS may come with the VPN)
-            }
-            await Task.Delay(500);
+                Orkestro.Services.Log.Info($"vpn: Windows sign-in window closed after {(int)(DateTime.UtcNow - started).TotalSeconds} s");
+                process.Dispose();
+            }, TaskScheduler.Default);
         }
-        Log.Info("vpn: route not seen in 10 s, going on");
+
+        public Task HangUpAsync(string name) => Task.Run(() => WindowsVpn.HangUp(name));
+
+        public Task<bool> OnlineAsync() => Task.Run(WindowsVpn.Online);
+
+        /// <summary>Until the route to the server goes through the VPN (10 seconds at most: then on anyway).</summary>
+        public async Task WaitRouteAsync(string host, string name)
+        {
+            var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+            while (DateTime.UtcNow < until)
+            {
+                try
+                {
+                    var addresses = IPAddress.TryParse(host, out var ip) ? new[] { ip } : await Dns.GetHostAddressesAsync(host);
+                    if (addresses.Length > 0 && await Task.Run(() => WindowsVpn.RouteInterface(addresses[0])) is { } via && Same(via, name)) return;
+                }
+                catch (Exception)
+                {
+                    // the name does not resolve yet (its DNS may come with the VPN)
+                }
+                await Task.Delay(500);
+            }
+            Orkestro.Services.Log.Info("vpn: route not seen in 10 s, going on");
+        }
+
+        public async Task<bool> ConfirmSwitchAsync(IReadOnlyList<string> others, string name) =>
+            await Dialogs.ConfirmAsync(L.T("Vpn_SwitchTitle"), L.F("Vpn_SwitchText", string.Join(", ", others), name), L.T("Vpn_Switch"));
+
+        public void Log(string line) => Orkestro.Services.Log.Info(line);
     }
 
     private static bool Same(string a, string b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
 }
+
+/// <summary>What <see cref="VpnController.EnsureAsync"/> found.</summary>
+public sealed record VpnResult(string? Error, bool Fresh, bool Cancelled);

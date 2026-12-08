@@ -145,40 +145,58 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _window.CloseTab(this);
             return;
         }
-        var user = node.Username;
-        var domain = node.Domain;
-        var password = _window.DecryptPassword(node);
-        if (password is null)
-        {
-            var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, user, domain);
-            if (c is null)
-            {
-                _window.CloseTab(this);
-                return;
-            }
-            (user, domain, password) = c.Value;
-        }
-        _credentials = (user, domain, password);
+        // The saved sign-in; without a saved password it is asked for once the server is seen to answer.
+        if (_window.DecryptPassword(node) is { } password) _credentials = (node.Username, node.Domain, password);
         await ConnectAsync(node);
     }
 
+    /// <summary>The sign-in of this tab: the saved one, or the one typed for it.</summary>
     private (string User, string Domain, string Password)? _credentials;
 
-    /// <summary>Its VPN first (the folder's or its own, Settings → VPN), then the session.</summary>
+    /// <summary>Counts the attempts: an attempt that was followed by another (Reconnect) stops quietly.</summary>
+    private int _attempt;
+
+    /// <summary>
+    /// Its VPN first (the folder's or its own, Settings → VPN); without a saved password, the
+    /// server's address is checked before the password is asked for; then the session.
+    /// </summary>
     private async Task ConnectAsync(Node node)
     {
-        var error = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
-        if (_closing) return;
-        if (error is not null)
+        var attempt = ++_attempt;
+        bool Stale() => _closing || attempt != _attempt;
+        var vpn = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
+        if (Stale() || vpn.Cancelled) return;
+        if (vpn.Error is not null)
         {
-            ShowStatus(L.T("Vpn_Failed"), busy: false, details: error, canReconnect: true);
+            ShowStatus(L.T("Vpn_Failed"), busy: false, details: vpn.Error, canReconnect: true);
             return;
+        }
+        if (_credentials is null)
+        {
+            ShowStatus(L.F("Session_ConnectingTo", node.Host), busy: true);
+            var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
+            if (Stale()) return;
+            if (unreachable is not null)
+            {
+                ShowStatus(L.T("Session_Failed"), busy: false, details: unreachable, canReconnect: true);
+                return;
+            }
+            var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, node.Username, node.Domain);
+            if (Stale()) return;
+            if (c is null)
+            {
+                // Cancelled: a tab never connected closes, as before; otherwise it says the session ended.
+                if (!_everConnected) _window.CloseTab(this);
+                else ShowStatus(L.T("Session_Ended"), busy: false, canReconnect: true);
+                return;
+            }
+            _credentials = c.Value;
         }
         // The Remote Desktop control is made on the window's thread and takes a moment (the first one
         // up to a second): the new tab is drawn first. Made at once, it held up WinUI's own drawing of
         // the selected tab, which showed grey, with a frame and a white corner, until the control was there.
         await Frames.AfterAsync(2);
-        if (_closing) return;
+        if (Stale()) return;
         Connect(node);
     }
 
@@ -351,10 +369,13 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (!SendSize(force: true)) _scaleTimer.Start();
     }
 
+    private bool _everConnected;
+
     private void OnConnected()
     {
         if (_closing) return;
         _connected = true;
+        _everConnected = true;
         _overlay.Visibility = Visibility.Collapsed;
         UpdateNative();
         if (_selected) _client?.Focus();
@@ -557,6 +578,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     public void Close()
     {
         _closing = true;
+        _window.Vpn.Cancel(this);
         _window.Vpn.Release(this);
         _resizeTimer.Stop();
         _hideTimer.Stop();

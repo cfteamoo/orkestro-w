@@ -712,10 +712,30 @@ public sealed partial class SettingsView : Grid
         await RunAsync(() => _window.Store.EnableMasterPasswordAsync(pw), L.T("Settings_MasterEnabled"));
     }
 
+    /// <summary>
+    /// The master password is asked for (a question alone let anyone at the unlocked computer put
+    /// the key back on the disk); a wrong one changes nothing.
+    /// </summary>
     private async Task DisableMasterAsync()
     {
-        if (!await Dialogs.ConfirmAsync(L.T("Settings_MasterTurnOff"), L.T("Settings_MasterOffConfirm"), L.T("Settings_MasterTurnOff"))) return;
-        await RunAsync(() => _window.Store.DisableMasterPasswordAsync(), L.T("Settings_MasterDisabled"));
+        string? current = null;
+        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterTurnOff"), L.T("Settings_MasterOffAsk"), L.T("Settings_MasterTurnOff"), async pw =>
+        {
+            try
+            {
+                if (_window.Store.File.Kdf is not { } kdf) return null;
+                var key = await VaultCrypto.DeriveKeyAsync(pw, kdf);
+                if (!VaultCrypto.CheckKey(_window.Store.File.Sentinel, key)) return L.T("Lock_Wrong");
+                current = pw;
+                return null;
+            }
+            catch (Exception e)
+            {
+                return e.Message;
+            }
+        });
+        if (!ok || current is null) return;
+        await RunAsync(() => _window.Store.DisableMasterPasswordAsync(current), L.T("Settings_MasterDisabled"));
     }
 
     private async Task ChangeMasterAsync()

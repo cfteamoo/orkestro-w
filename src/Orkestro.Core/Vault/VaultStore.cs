@@ -225,11 +225,17 @@ public sealed class VaultStore(VaultPaths paths)
     /// <summary>
     /// Turn the master password off: one new key for this computer; the file and every backup the
     /// password opens are re-encrypted with it. A key file that is there anyway joins the old keys.
+    /// The master password is asked for and checked first: an open file alone is not enough, or
+    /// anyone at the unlocked computer could put the key back on the disk (as in Orkestro X 0.49).
+    /// A wrong password changes nothing.
     /// </summary>
-    public async Task DisableMasterPasswordAsync()
+    public async Task DisableMasterPasswordAsync(string current)
     {
         var oldKey = RequireKey();
         RequireWritable();
+        var kdf = File.Kdf ?? throw new VaultException("Vault_MasterNotOn");
+        var check = await VaultCrypto.DeriveKeyAsync(current, kdf);
+        if (!VaultCrypto.CheckKey(File.Sentinel, check)) throw new WrongPasswordException();
         var newKey = VaultCrypto.NewKey();
         var backups = await PrepareBackupsAsync([oldKey], newKey, null);
         if (await ReadKeyFileAsync() is { } prev) await RetireKeyAsync(prev);

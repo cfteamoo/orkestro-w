@@ -223,11 +223,30 @@ public sealed partial class SshSessionView : Grid, ITabContent
         _connecting = true;
         try
         {
+            _bar.IsOpen = false;
+            // Its VPN first; without a saved username or password, the server's address is checked
+            // before they are asked for (a server that is not there fails at once, nothing typed).
+            var vpn = await _window.Vpn.EnsureAsync(node, this, name => WriteLine(L.F("Vpn_Step", name)));
+            if (_closing || vpn.Cancelled) return;
+            if (vpn.Error is not null)
+            {
+                ShowBar(L.T("Vpn_Failed"), vpn.Error, InfoBarSeverity.Error, reconnect: true);
+                return;
+            }
+            WriteLine(L.F("Session_ConnectingTo", node.Port == 22 ? node.Host : $"{node.Host}:{node.Port}"));
             var user = node.Username;
             var password = _window.DecryptPassword(node);
             if (user.Length == 0 || password is null)
             {
+                var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
+                if (_closing) return;
+                if (unreachable is not null)
+                {
+                    ShowBar(L.T("Session_Failed"), unreachable, InfoBarSeverity.Error, reconnect: true);
+                    return;
+                }
                 var c = await Dialogs.CredentialsAsync(node.Host, withDomain: false, user, "");
+                if (_closing) return;
                 if (c is null)
                 {
                     ShowBar(L.T("Session_Ended"), "", InfoBarSeverity.Informational, reconnect: true);
@@ -236,16 +255,6 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 user = c.Value.User;
                 password = c.Value.Password;
             }
-
-            _bar.IsOpen = false;
-            var vpnError = await _window.Vpn.EnsureAsync(node, this, name => WriteLine(L.F("Vpn_Step", name)));
-            if (_closing) return;
-            if (vpnError is not null)
-            {
-                ShowBar(L.T("Vpn_Failed"), vpnError, InfoBarSeverity.Error, reconnect: true);
-                return;
-            }
-            WriteLine(L.F("Session_ConnectingTo", node.Port == 22 ? node.Host : $"{node.Host}:{node.Port}"));
             var conn = new SshConnection();
             conn.Data += OnData;
             conn.Closed += e => DispatcherQueue.TryEnqueue(() => OnClosed(conn, e));
@@ -417,6 +426,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
     public void Close()
     {
         _closing = true;
+        _window.Vpn.Cancel(this);
         _window.Vpn.Release(this);
         _conn?.Dispose();
         _conn = null;

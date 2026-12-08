@@ -187,7 +187,12 @@ public class VaultStoreTests
         var reopened = new VaultStore(t.Paths);
         await reopened.OpenAsync();
         await reopened.UnlockAsync("Next-2");
-        await reopened.DisableMasterPasswordAsync();
+        // Turning it off asks for it: a wrong one changes nothing (the open file alone is not enough).
+        await Assert.ThrowsAsync<WrongPasswordException>(() => reopened.DisableMasterPasswordAsync("wrong"));
+        Assert.True(reopened.HasMasterPassword);
+        Assert.False(File.Exists(t.Paths.KeyFile));
+        Assert.Equal(VaultStatus.Locked, await new VaultStore(t.Paths).OpenAsync());
+        await reopened.DisableMasterPasswordAsync("Next-2");
         Assert.False(reopened.HasMasterPassword);
         Assert.True(File.Exists(t.Paths.KeyFile));
 

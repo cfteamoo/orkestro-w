@@ -256,7 +256,7 @@ internal sealed class ConnectionSheet : Sheet
         mode.Items.Add(L.T("Editor_VpnNone"));
         mode.Items.Add(L.T("Editor_VpnCustom"));
         mode.SelectedIndex = _node.Get("vpnMode") switch { "none" => 1, "custom" => 2, _ => 0 };
-        Row(rows, L.T("Editor_VpnMode"), L.T("Editor_VpnHint"), mode);
+        Row(rows, L.T("Editor_VpnMode"), L.T("Editor_VpnHint"), WithReset(mode));
         var own = VpnServiceBox(_node.Get("vpnMode") == "custom" ? _node.Get("vpn") : null, L.T("Editor_VpnChoose"));
         own.Box.IsEnabled = mode.SelectedIndex == 2;
         mode.SelectionChanged += (_, _) => own.Box.IsEnabled = mode.SelectedIndex == 2;
@@ -377,6 +377,62 @@ internal sealed class ConnectionSheet : Sheet
         return b;
     }
 
+    /// <summary>The space the ↺ takes at the left of a box that can follow the default (the box is that much narrower).</summary>
+    private const double ResetWidth = 22;
+
+    /// <summary>
+    /// A box whose first choice follows the default ("Default (…)", "As the folder's (…)"): a ↺ at
+    /// its left while it has a value of its own puts the default back; the default shows in grey.
+    /// The space for the ↺ is kept also while it is hidden: the right edges of all boxes stay in
+    /// one line (as in Orkestro X, version 0.48).
+    /// </summary>
+    private static FrameworkElement WithReset(ComboBox box)
+    {
+        var reset = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE7A7", FontSize = 12 },
+            Width = ResetWidth,
+            Height = FormLook.BoxHeight,
+            Padding = new Thickness(0),
+            Style = FormLook.Styled("OrkIconButton"),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        ToolTipService.SetToolTip(reset, L.T("Editor_ResetToDefault"));
+        reset.Click += (_, _) => box.SelectedIndex = 0;
+        FormLook.Prepare(box, double.NaN);
+        box.HorizontalAlignment = HorizontalAlignment.Stretch;
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ResetWidth) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(box, 1);
+        grid.Children.Add(reset);
+        grid.Children.Add(box);
+        void Update()
+        {
+            var own = box.SelectedIndex > 0;
+            reset.Visibility = own ? Visibility.Visible : Visibility.Collapsed;
+            // Only the text of the chosen item: the box itself (its frame, its arrow) stays as it is.
+            if (SelectedText(box) is { } text) text.Opacity = own ? 1 : 0.6;
+        }
+        box.SelectionChanged += (_, _) => Update();
+        box.Loaded += (_, _) => Update();
+        Update();
+        return grid;
+    }
+
+    /// <summary>The part of a ComboBox that shows the chosen item (WinUI's template part "ContentPresenter").</summary>
+    private static ContentPresenter? SelectedText(DependencyObject root)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is ContentPresenter { Name: "ContentPresenter" } p) return p;
+            if (SelectedText(child) is { } found) return found;
+        }
+        return null;
+    }
+
     /// <summary>A setting the connection can take from the global one: "Default (…)" first.</summary>
     private void Choice(StackPanel rows, string key, string label, string hint, IReadOnlyList<(string Value, string Text)> items, string defaultText, bool numeric = false)
     {
@@ -385,7 +441,7 @@ internal sealed class ConnectionSheet : Sheet
         foreach (var (_, text) in items) box.Items.Add(text);
         var current = numeric ? _node.GetInt(key)?.ToString(CultureInfo.InvariantCulture) : _node.Get(key);
         box.SelectedIndex = items.ToList().FindIndex(i => i.Value == current) + 1;
-        Row(rows, label, hint, box);
+        Row(rows, label, hint, WithReset(box));
         _choices.Add(() =>
         {
             var i = box.SelectedIndex - 1;
@@ -407,7 +463,7 @@ internal sealed class ConnectionSheet : Sheet
         box.Items.Add(L.T("Common_Off"));
         var current = (_node.Json["perf"] as System.Text.Json.Nodes.JsonObject)?[key]?.ToString();
         box.SelectedIndex = current switch { "on" => 1, "off" => 2, _ => 0 };
-        Row(rows, L.T(string.Concat("Perf_", key)), "", box);
+        Row(rows, L.T(string.Concat("Perf_", key)), "", WithReset(box));
         _choices.Add(() =>
         {
             var perf = _node.Json["perf"] as System.Text.Json.Nodes.JsonObject;

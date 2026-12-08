@@ -182,12 +182,12 @@ public static class WindowsVpn
         return (DialResult.Error, 623); // ERROR_CANNOT_FIND_PHONEBOOK_ENTRY
     }
 
-    /// <summary>Windows' own dialog for the entry (asks for the sign-in and connects).</summary>
-    public static void OpenDialog(string name)
+    /// <summary>Windows' own dialog for the entry (asks for the sign-in and connects); null if it did not start.</summary>
+    public static System.Diagnostics.Process? OpenDialog(string name)
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rasphone.exe")
+            return System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("rasphone.exe")
             {
                 ArgumentList = { "-d", name },
                 UseShellExecute = false,
@@ -196,7 +196,31 @@ public static class WindowsVpn
         catch (Exception e)
         {
             Trace?.Invoke($"rasphone: {e.Message}");
+            return null;
         }
+    }
+
+    /// <summary>
+    /// Does the computer have a network: a route out (a default route), as Orkestro X asks macOS.
+    /// Wi-Fi off, cable out, no address: there is none. A network whose way to the internet is
+    /// down still counts as one. No packet is sent.
+    /// </summary>
+    public static bool Online()
+    {
+        foreach (var address in new[] { IPAddress.Parse("192.0.2.1"), IPAddress.Parse("2001:db8::1") })
+        {
+            try
+            {
+                using var socket = new Socket(address.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+                socket.Connect(new IPEndPoint(address, 9)); // only the route is chosen
+                if (socket.LocalEndPoint is IPEndPoint local && !IPAddress.IsLoopback(local.Address) && !local.Address.Equals(IPAddress.Any)) return true;
+            }
+            catch (SocketException)
+            {
+                // no route for this kind of address
+            }
+        }
+        return false;
     }
 
     /// <summary>
