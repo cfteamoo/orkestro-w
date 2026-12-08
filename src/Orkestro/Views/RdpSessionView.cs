@@ -163,6 +163,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private async Task ConnectAsync(Node node)
     {
         var attempt = ++_attempt;
+        _endPending = false;
+        _endTicket++;
         SetLive(true);
         bool Stale() => _closing || attempt != _attempt;
         var vpn = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
@@ -375,6 +377,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private void OnConnected()
     {
         if (_closing) return;
+        if (_endPending)
+        {
+            _endPending = false;
+            _endTicket++;
+            Log.Info("rdp connected after a disconnect while connecting: the server sent the connection on");
+        }
         _connected = true;
         _everConnected = true;
         _overlay.Visibility = Visibility.Collapsed;
@@ -392,6 +400,40 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         UpdateNative();
         if (_closing) return;
         Log.Info($"rdp disconnected {reason}");
+        if (wasConnected)
+        {
+            ShowEnd(wasConnected, reason, text);
+            return;
+        }
+        // Before the session is there, the server may send the connection on (to another server of
+        // its farm, as a connection broker does): the client reports a disconnect and is connected a
+        // moment later by itself, with no new connect. So the end is shown only if nothing comes
+        // within a second; shown at once, "Session ended" flashed for a moment.
+        _endPending = true;
+        _ = ShowEndLaterAsync(_client, ++_endTicket, _attempt, reason, text);
+    }
+
+    private bool _endPending;
+
+    /// <summary>A pending end is called off by every newer event (connected, a new attempt).</summary>
+    private int _endTicket;
+
+    private async Task ShowEndLaterAsync(RdpClient? client, int ticket, int attempt, int reason, string text)
+    {
+        await Task.Delay(1000);
+        if (_closing || ticket != _endTicket || attempt != _attempt || !ReferenceEquals(client, _client)) return;
+        _endPending = false;
+        var state = client?.State ?? 0;
+        if (state != 0)
+        {
+            Log.Info($"rdp disconnected {reason} while connecting, the client goes on ({(state == 1 ? "connected" : "connecting")}): not an end");
+            return;
+        }
+        ShowEnd(false, reason, text);
+    }
+
+    private void ShowEnd(bool wasConnected, int reason, string text)
+    {
         // 1: closed here, 2: by the user on the server, 3: by the server.
         if (wasConnected || reason is 1 or 2 or 3)
             ShowStatus(L.T("Session_Ended"), busy: false, details: reason is 1 or 2 or 3 ? "" : text, canReconnect: true);
@@ -599,6 +641,14 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _hideTimer.Stop();
         _scaleTimer.Stop();
         var client = _client;
+        if (client is not null)
+        {
+            // Off the screen before the session ends: ending, the client draws its window once more,
+            // and over the tab shown instead (a newer window lies over the older ones) that flashed.
+            var on = client.OnScreen;
+            HideNow();
+            Log.Info($"rdp end, the window {(on ? "taken off the screen first" : "already off the screen")}");
+        }
         _client = null;
         client?.Dispose();
     }

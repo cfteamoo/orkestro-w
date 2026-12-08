@@ -297,6 +297,9 @@ public sealed partial class MainWindow
         // (its Remote Desktop window, its terminal) ends a few frames later. Ending it at once showed,
         // for a moment, what had been under it.
         Tabs.TabItems.Remove(tab);
+        // No longer the shown tab: its Remote Desktop window leaves the screen once what comes instead
+        // is drawn (it stayed on it until the session ended, over the tab shown instead).
+        content.SetSelected(false);
         content.LiveChanged -= UpdateLiveTree;
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
@@ -349,8 +352,11 @@ public sealed partial class MainWindow
         {
             if (t.Tag is not ITabContent c) continue;
             var selected = ReferenceEquals(t, Tabs.SelectedItem);
-            // Only the selected session shows; the others stay as they are, hidden.
-            if (c is UIElement view) view.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+            // Only the selected session shows; the others stay as they are, hidden. A terminal is only
+            // made transparent: hidden for good, WebView2 dropped its picture after half a minute or so
+            // and drew it again when shown, the text flickered.
+            if (c is SshSessionView terminal) terminal.SetShown(selected);
+            else if (c is UIElement view) view.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
             c.SetSelected(selected);
         }
         UpdateNativeViews();
@@ -382,4 +388,7 @@ public sealed partial class MainWindow
     }
 
     public bool IsLocked => _locked || _store.Status == VaultStatus.Locked;
+
+    /// <summary>The keyboard to the selected tab (out of a terminal that is no longer shown).</summary>
+    public void FocusSelectedTab() => (Tabs.SelectedItem as Control)?.Focus(FocusState.Programmatic);
 }

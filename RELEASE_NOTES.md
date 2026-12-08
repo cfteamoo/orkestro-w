@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.24
+
+- **Closing the shown Remote Desktop tab no longer flickers.** The closed session's window stayed on
+  the screen until the session ended and was drawn once more while ending; over the tab shown
+  instead (usually the last tab: the newest window lies over the others) that showed as a flicker,
+  now and then. Now the window leaves the screen first, then the session ends.
+- **No "Session ended" flash when the server sends the connection on.** A server of a farm (with a
+  connection broker) may hand the connection to another server while connecting: the client
+  reports a disconnect and is connected a moment later by itself. The end is now shown only if
+  nothing comes within a second.
+- **Terminal text no longer flickers when you come back to an SSH tab after a while.** A hidden
+  terminal tab was hidden for good, and after half a minute or so its picture was dropped and drawn
+  again when shown. Hidden terminals are now kept drawn, out of sight.
+
 ## 0.23
 
 - **Updating no longer asks where to install.** An update goes into the folder of the installed

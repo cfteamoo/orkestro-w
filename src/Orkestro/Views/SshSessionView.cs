@@ -417,6 +417,22 @@ public sealed partial class SshSessionView : Grid, ITabContent
         }
     }
 
+    /// <summary>
+    /// Shown or hidden as a tab, by transparency only: WebView2 keeps drawing (a hidden one drops its
+    /// picture after a while and draws it again when shown: the text flickered). A hidden one takes
+    /// no clicks and no keyboard.
+    /// </summary>
+    public void SetShown(bool shown)
+    {
+        // A hidden terminal keeps no keyboard (hidden for good, it lost it by itself).
+        if (!shown && _web.FocusState != FocusState.Unfocused) _window.FocusSelectedTab();
+        Visibility = Visibility.Visible;
+        Opacity = shown ? 1 : 0;
+        IsHitTestVisible = shown;
+        _web.IsTabStop = shown;
+        Canvas.SetZIndex(this, shown ? 1 : 0);
+    }
+
     public void SetSelected(bool selected)
     {
         if (selected && _pageReady) DispatcherQueue.TryEnqueue(FocusTerminal);
