@@ -82,6 +82,18 @@ public static class Dialogs
         return await ShowAsync(d) == ContentDialogResult.Primary;
     }
 
+    /// <summary>Two answers and Cancel: Primary, Secondary, or None (cancelled).</summary>
+    public static Task<ContentDialogResult> ChoiceAsync(string title, string text, string primary, string secondary) =>
+        ShowAsync(new ContentDialog
+        {
+            Title = title,
+            Content = Text(text),
+            PrimaryButtonText = primary,
+            SecondaryButtonText = secondary,
+            CloseButtonText = L.T("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        });
+
     /// <summary>
     /// Ask for a password; <paramref name="check"/> returns an error to show (the dialog stays
     /// open), or null when the password is right.

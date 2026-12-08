@@ -519,4 +519,33 @@ Valid until: {2}</value></data>
   <data name="Settings_FtpsCertCheck" xml:space="preserve"><value>Check FTPS certificates</value></data>
   <data name="Settings_FtpsCertCheckHint" xml:space="preserve"><value>Remember the certificate at the first connection and warn when it changes. Off: any certificate is accepted.</value></data>
   <data name="Tree_AddFtp" xml:space="preserve"><value>FTP/SFTP connection</value></data>
+  <data name="Settings_Files" xml:space="preserve"><value>FTP/SFTP</value></data>
+  <data name="Settings_FilesHint" xml:space="preserve"><value>Files open in a tab of their own: an FTP/SFTP connection, or an SSH connection's right-click → Open SFTP.</value></data>
+  <data name="Settings_FilesDownloads" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Settings_FilesDownloadTo" xml:space="preserve"><value>Save downloads to</value></data>
+  <data name="FilesDownload_Downloads" xml:space="preserve"><value>The Downloads folder</value></data>
+  <data name="FilesDownload_Ask" xml:space="preserve"><value>Ask every time</value></data>
+  <data name="FilesDownload_Custom" xml:space="preserve"><value>Another folder</value></data>
+  <data name="Settings_FilesFolder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Settings_Choose" xml:space="preserve"><value>Choose…</value></data>
+  <data name="Settings_FilesUploads" xml:space="preserve"><value>Uploads</value></data>
+  <data name="Settings_FilesConflict" xml:space="preserve"><value>When the name is taken</value></data>
+  <data name="Settings_FilesConflictHint" xml:space="preserve"><value>Files inside an uploaded folder are always replaced.</value></data>
+  <data name="FilesConflict_Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="FilesConflict_Ask" xml:space="preserve"><value>Ask</value></data>
+  <data name="FilesConflict_Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Settings_FilesOpening" xml:space="preserve"><value>Opening files</value></data>
+  <data name="Settings_FilesDoubleClick" xml:space="preserve"><value>Double-click on a file</value></data>
+  <data name="FilesDoubleClick_Open" xml:space="preserve"><value>Open in its program</value></data>
+  <data name="FilesDoubleClick_Auto" xml:space="preserve"><value>Edit text, download the rest</value></data>
+  <data name="FilesDoubleClick_Edit" xml:space="preserve"><value>Always edit</value></data>
+  <data name="FilesDoubleClick_Download" xml:space="preserve"><value>Always download</value></data>
+  <data name="Settings_FilesEditor" xml:space="preserve"><value>Editor for “Edit”</value></data>
+  <data name="Settings_FilesNotepad" xml:space="preserve"><value>Notepad</value></data>
+  <data name="Settings_FilesPickEditor" xml:space="preserve"><value>Choose a program…</value></data>
+  <data name="Settings_FilesList" xml:space="preserve"><value>File list</value></data>
+  <data name="Settings_FilesParallel" xml:space="preserve"><value>Transfers at the same time</value></data>
+  <data name="Settings_FilesNew" xml:space="preserve"><value>New FTP/SFTP connections</value></data>
+  <data name="Files_Skip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Tree_OpenSftp" xml:space="preserve"><value>Open SFTP</value></data>
 </root>

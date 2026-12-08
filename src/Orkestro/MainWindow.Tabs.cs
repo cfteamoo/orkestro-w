@@ -14,11 +14,20 @@ public sealed partial class MainWindow
     private TabViewItem? FindTab(string nodeId) =>
         Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent c && c.NodeId == nodeId);
 
+    /// <summary>A tab of the connection of its own kind (an SSH connection's terminal, not its SFTP tab).</summary>
+    private TabViewItem? FindTab(string nodeId, NodeKind kind) =>
+        Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent c && c.NodeId == nodeId && kind switch
+        {
+            NodeKind.Rdp => c is RdpSessionView,
+            NodeKind.Ssh => c is SshSessionView,
+            _ => c is FilesSessionView,
+        });
+
     /// <summary>Open a connection: its tab if one is open already, or a new session.</summary>
     public void OpenConnection(string id, bool newSession = false)
     {
         if (FindNode(id) is not { IsConnection: true } node) return;
-        if (!newSession && FindTab(id) is { } existing)
+        if (!newSession && FindTab(id, node.Kind ?? NodeKind.Ftp) is { } existing)
         {
             Tabs.SelectedItem = existing;
             return;
@@ -70,6 +79,18 @@ public sealed partial class MainWindow
         NodeKind.Ssh => "\uE756",
         _ => "\uE8B7",
     };
+
+    /// <summary>An SSH connection's "Open SFTP": its file tab (the one open, or a new one).</summary>
+    public void OpenSftp(string nodeId)
+    {
+        if (FindNode(nodeId) is not { Kind: NodeKind.Ssh } node) return;
+        if (FindTab(nodeId, NodeKind.Ftp) is { } existing)
+        {
+            Tabs.SelectedItem = existing;
+            return;
+        }
+        AddTab(node.Name, TabGlyph(NodeKind.Ftp), new FilesSessionView(this, node.Id));
+    }
 
     /// <summary>A file tab's "Open in terminal": an SSH session of the same server, in that folder.</summary>
     public void OpenTerminal(string nodeId, string dir)

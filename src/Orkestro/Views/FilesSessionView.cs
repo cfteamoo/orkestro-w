@@ -45,7 +45,8 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     private readonly Stack<string> _back = new();
     private readonly Stack<string> _forward = new();
     private readonly List<Transfer> _transfers = [];
-    private readonly SemaphoreSlim _transferGate = new(1, 1);
+    private readonly Queue<TaskCompletionSource> _waiting = new();
+    private int _running;
     private readonly Dictionary<string, Edited> _edited = new(StringComparer.Ordinal);
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _transferTimer;
 
@@ -272,7 +273,8 @@ public sealed partial class FilesSessionView : Grid, ITabContent
                 Fail(L.T("Vpn_Failed"), vpn.Error);
                 return;
             }
-            var protocol = node.Get("encryption") ?? "explicit";
+            // An SSH connection's "Open SFTP": the same server, its files over SSH.
+            var protocol = node.Kind == NodeKind.Ssh ? "sftp" : node.Get("encryption") ?? "explicit";
             var user = node.Username;
             var password = _window.DecryptPassword(node);
             // SFTP needs both; FTP signs in anonymously with no user name, so only a missing password is asked for.
@@ -299,7 +301,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
                 password = c.Value.Password;
             }
             ShowMessage(L.F("Session_ConnectingTo", node.Host));
-            var server = new FileServer(node.Host, node.Port, protocol, user, password ?? "");
+            var server = new FileServer(node.Host, node.Port, protocol, user, password ?? "", _window.Settings.FilesParallel);
             var checkKeys = TrustCheck.HostKeyCheckOn(node, _window.Settings);
             Func<CertificateInfo, bool>? checkCertificate = protocol is "explicit" or "implicit" && TrustCheck.CertificateCheckOn(node, _window.Settings)
                 ? info => TrustCheck.Ask(DispatcherQueue, () => TrustCheck.CertificateAsync(_window, info))
@@ -607,7 +609,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     {
         if (RowAt(e.OriginalSource) is not { } row) return;
         e.Handled = true;
-        _ = OpenAsync(row.Entry);
+        _ = ActivateAsync(row.Entry);
     }
 
     private void List_KeyDown(object sender, KeyRoutedEventArgs e)
@@ -617,7 +619,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         {
             case VirtualKey.Enter when selected.Count == 1:
                 e.Handled = true;
-                _ = OpenAsync(selected[0]);
+                _ = ActivateAsync(selected[0]);
                 break;
             case VirtualKey.Back:
                 e.Handled = true;
@@ -672,7 +674,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         var file = one is { IsDirectory: false };
         menu.Items.Add(Item(L.T("Files_Edit"), () => _ = EditAsync(one!), L.T("Files_EditHint"), file));
         menu.Items.Add(Item(L.T("Files_Open"), () => _ = OpenAsync(one!), "", one is not null));
-        menu.Items.Add(Item(L.T("Files_Download"), () => Download(entries)));
+        menu.Items.Add(Item(L.T("Files_Download"), () => _ = DownloadAsync(entries)));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Files_Rename"), () => _ = RenameAsync(one!), "F2", one is not null));
         menu.Items.Add(Item(L.T("Files_Perms"), () => _ = ChangeModeAsync(one!), "", one is not null));
@@ -784,30 +786,58 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         await RefreshAsync();
     }
 
-    /// <summary>A folder opens; a file opens in its program; a link is tried as a folder first.</summary>
-    private async Task OpenAsync(RemoteEntry entry)
+    /// <summary>
+    /// A double-click or Enter: a folder opens (a link is tried as a folder first); a file as
+    /// Settings → FTP/SFTP says: in its program, edited, downloaded, or text edited and the rest downloaded.
+    /// </summary>
+    private async Task ActivateAsync(RemoteEntry entry)
     {
-        if (_files is not { } files) return;
+        if (await OpenedAsFolderAsync(entry)) return;
+        switch (_window.Settings.FilesDoubleClick)
+        {
+            case "edit":
+                await EditAsync(entry);
+                break;
+            case "download":
+                await DownloadAsync([entry]);
+                break;
+            case "auto" when FileFormat.IsBinary(entry.Name):
+                await DownloadAsync([entry]);
+                break;
+            case "auto":
+                await EditAsync(entry);
+                break;
+            default:
+                await OpenAsync(entry);
+                break;
+        }
+    }
+
+    private async Task<bool> OpenedAsFolderAsync(RemoteEntry entry)
+    {
+        if (_files is not { } files) return true;
         if (entry.IsDirectory)
         {
             await NavigateAsync(entry.Path);
-            return;
+            return true;
         }
-        if (entry.IsLink)
+        if (!entry.IsLink) return false;
+        try
         {
-            try
-            {
-                if (await files.IsFolderAsync(entry.Path, _life.Token))
-                {
-                    await NavigateAsync(entry.Path);
-                    return;
-                }
-            }
-            catch (Exception)
-            {
-                // not a folder: opened as a file
-            }
+            if (!await files.IsFolderAsync(entry.Path, _life.Token)) return false;
+            await NavigateAsync(entry.Path);
+            return true;
         }
+        catch (Exception)
+        {
+            return false; // not a folder: a file
+        }
+    }
+
+    /// <summary>"Open": a folder opens; a file opens in its program (downloaded to a temporary folder).</summary>
+    private async Task OpenAsync(RemoteEntry entry)
+    {
+        if (await OpenedAsFolderAsync(entry)) return;
         var local = await DownloadToTempAsync(entry);
         if (local is null) return;
         try
@@ -821,7 +851,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
     }
 
-    /// <summary>In Notepad; every save is sent back to the server.</summary>
+    /// <summary>In the editor of Settings (Notepad out of the box); every save is sent back to the server.</summary>
     private async Task EditAsync(RemoteEntry entry)
     {
         if (_files is null) return;
@@ -854,7 +884,9 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         edited.Paused = false;
         try
         {
-            Process.Start(new ProcessStartInfo("notepad.exe") { ArgumentList = { local }, UseShellExecute = false });
+            // Settings → FTP/SFTP → the editor; Notepad when none is chosen (or it is gone).
+            var editor = _window.Settings.FilesEditor;
+            Process.Start(new ProcessStartInfo(editor.Length > 0 && File.Exists(editor) ? editor : "notepad.exe") { ArgumentList = { local }, UseShellExecute = false });
         }
         catch (Exception e)
         {
@@ -894,10 +926,23 @@ public sealed partial class FilesSessionView : Grid, ITabContent
 
     // ---- downloads ----
 
-    private void Download(List<RemoteEntry> entries)
+    private async Task DownloadAsync(List<RemoteEntry> entries)
     {
-        var folder = DownloadsFolder();
+        if (entries.Count == 0 || await DownloadFolderAsync() is not { } folder) return;
         foreach (var e in entries) _ = DownloadToAsync(e, folder, reveal: true);
+    }
+
+    /// <summary>Settings → FTP/SFTP → where downloads go: Downloads, a folder of one's own, or asked each time (null: cancelled).</summary>
+    private async Task<string?> DownloadFolderAsync()
+    {
+        var s = _window.Settings;
+        if (s.FilesDownloadMode == "custom" && Directory.Exists(s.FilesDownloadDir)) return s.FilesDownloadDir;
+        if (s.FilesDownloadMode != "ask") return DownloadsFolder();
+        var picker = new FolderPicker { SuggestedStartLocation = PickerLocationId.Downloads };
+        picker.FileTypeFilter.Add("*");
+        InitializeWithWindow.Initialize(picker, _window.Hwnd);
+        var folder = await picker.PickSingleFolderAsync();
+        return folder?.Path;
     }
 
     /// <summary>A file (or a folder with all that is in it) into a folder here; its path, or null when it did not come.</summary>
@@ -1021,13 +1066,23 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     private async Task UploadAsync(List<string> paths, string folder)
     {
         if (_files is null || paths.Count == 0) return;
+        // Names already there: Settings → FTP/SFTP says replace, skip, or ask (what is inside a folder is always replaced).
         if (folder == _dir)
         {
-            var taken = paths.Select(p => Path.GetFileName(p.TrimEnd(Path.DirectorySeparatorChar))).Where(n => _entries.Any(e => e.Name == n)).ToList();
+            static string NameOf(string p) => Path.GetFileName(p.TrimEnd(Path.DirectorySeparatorChar));
+            var taken = paths.Where(p => _entries.Any(e => e.Name == NameOf(p))).ToList();
             if (taken.Count > 0)
             {
-                var names = string.Join("\n", taken.Take(10)) + (taken.Count > 10 ? "\n…" : "");
-                if (!await Dialogs.ConfirmAsync(L.T("Files_ReplaceTitle"), L.F("Files_ReplaceText", folder, names), L.T("Files_Replace"))) return;
+                var choice = _window.Settings.FilesConflict;
+                if (choice == "ask")
+                {
+                    var names = string.Join("\n", taken.Take(10).Select(NameOf)) + (taken.Count > 10 ? "\n…" : "");
+                    var answer = await Dialogs.ChoiceAsync(L.T("Files_ReplaceTitle"), L.F("Files_ReplaceText", folder, names), L.T("Files_Replace"), L.T("Files_Skip"));
+                    if (answer == ContentDialogResult.None) return;
+                    choice = answer == ContentDialogResult.Primary ? "replace" : "skip";
+                }
+                if (choice == "skip") paths = paths.Except(taken).ToList();
+                if (paths.Count == 0) return;
             }
         }
         foreach (var path in paths)
@@ -1229,14 +1284,42 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         return t;
     }
 
-    /// <summary>Transfers go one at a time; true when this one went through.</summary>
+    /// <summary>
+    /// A place among the transfers running (Settings → FTP/SFTP → transfers at the same time, read
+    /// each time, so a change counts at once). All on the window's thread: no locks.
+    /// </summary>
+    private async Task EnterAsync(CancellationToken ct)
+    {
+        if (_running < _window.Settings.FilesParallel)
+        {
+            _running++;
+            return;
+        }
+        var turn = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _waiting.Enqueue(turn);
+        using (ct.Register(() => turn.TrySetCanceled()))
+        {
+            await turn.Task; // given the place of a finished one
+        }
+    }
+
+    private void Leave()
+    {
+        while (_waiting.TryDequeue(out var next))
+        {
+            if (next.TrySetResult()) return; // its place goes to the next one waiting
+        }
+        _running--;
+    }
+
+    /// <summary>Transfers wait for a place (<see cref="EnterAsync"/>); true when this one went through.</summary>
     private async Task<bool> RunAsync(Transfer t, Func<IFileBackend, CancellationToken, Task> work, Action? after = null)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(t.Cancel.Token, _life.Token);
         var ct = linked.Token;
         try
         {
-            await _transferGate.WaitAsync(ct);
+            await EnterAsync(ct);
         }
         catch (OperationCanceledException)
         {
@@ -1270,7 +1353,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
         finally
         {
-            _transferGate.Release();
+            Leave();
             if (!_closing)
             {
                 Paint(t);

@@ -121,6 +121,46 @@ public class FileFormatTests
     }
 }
 
+public class FileSettingsTests
+{
+    [Theory]
+    [InlineData("backup.tar.gz", true)]
+    [InlineData("Фото.JPG", true)]
+    [InlineData("report.pdf", true)]
+    [InlineData("nginx.conf", false)]
+    [InlineData("deploy.sh", false)]
+    [InlineData("README", false)]
+    [InlineData(".env", false)]
+    public void Binary_or_text(string name, bool binary) => Assert.Equal(binary, FileFormat.IsBinary(name));
+
+    [Fact]
+    public void Out_of_the_box_as_the_owner_chose()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.True(s.FilesShowHidden);
+        Assert.Equal(4, s.FilesParallel);
+        Assert.Equal("ask", s.FilesConflict);
+        Assert.Equal("downloads", s.FilesDownloadMode);
+        Assert.Equal("open", s.FilesDoubleClick);
+        Assert.Equal("explicit", s.FtpDefaultProtocol);
+        Assert.Equal("", s.FilesEditor);
+        Assert.False(s.FtpsCertCheck);
+    }
+
+    [Fact]
+    public void Unknown_values_fall_back()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject
+        {
+            ["filesParallel"] = 9, ["filesConflict"] = "merge", ["filesDoubleClick"] = "auto", ["ftpDefaultProtocol"] = "sftp",
+        });
+        Assert.Equal(4, s.FilesParallel);
+        Assert.Equal("ask", s.FilesConflict);
+        Assert.Equal("auto", s.FilesDoubleClick);
+        Assert.Equal("sftp", s.FtpDefaultProtocol);
+    }
+}
+
 public class LocalNamesTests
 {
     [Theory]

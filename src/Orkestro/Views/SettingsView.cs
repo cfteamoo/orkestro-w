@@ -23,6 +23,7 @@ public sealed partial class SettingsView : Grid
         Appearance,
         Rdp,
         Ssh,
+        Files,
         Vpn,
         Security,
         Backups,
@@ -57,6 +58,7 @@ public sealed partial class SettingsView : Grid
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
         AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
         AddNav(Section.Ssh, "", L.T("Settings_Ssh"));
+        AddNav(Section.Files, "\uE8B7", L.T("Settings_Files"));
         AddNav(Section.Vpn, "\uE705", L.T("Settings_Vpn"));
         AddNav(Section.Security, "", L.T("Settings_Security"));
         AddNav(Section.Backups, "", L.T("Backup_Title"));
@@ -112,6 +114,9 @@ public sealed partial class SettingsView : Grid
                 break;
             case Section.Ssh:
                 BuildSsh();
+                break;
+            case Section.Files:
+                BuildFiles();
                 break;
             case Section.Security:
                 BuildSecurity();
@@ -651,11 +656,131 @@ public sealed partial class SettingsView : Grid
             S.SshHostKeyCheck = v;
             await _window.SaveAsync();
         });
+    }
+
+    /// <summary>FTP/SFTP, as in Orkestro Classic: downloads, uploads, opening files, the list, new connections, FTPS.</summary>
+    private void BuildFiles()
+    {
+        Title(L.T("Settings_Files"));
+        Hint(L.T("Settings_FilesHint"));
+
+        Group(L.T("Settings_FilesDownloads"));
+        var modes = new[] { ("downloads", L.T("FilesDownload_Downloads")), ("ask", L.T("FilesDownload_Ask")), ("custom", L.T("FilesDownload_Custom")) };
+        Combo(L.T("Settings_FilesDownloadTo"), "", modes, S.FilesDownloadMode, async v =>
+        {
+            if (v == "custom" && !Directory.Exists(S.FilesDownloadDir))
+            {
+                if (await PickFolderAsync() is not { } dir)
+                {
+                    DispatcherQueue.TryEnqueue(Build); // cancelled: the list shows what it was
+                    return;
+                }
+                S.FilesDownloadDir = dir;
+            }
+            S.FilesDownloadMode = v;
+            await _window.SaveAsync();
+            DispatcherQueue.TryEnqueue(Build);
+        });
+        if (S.FilesDownloadMode == "custom")
+        {
+            var choose = new Button { Content = L.T("Settings_Choose") };
+            choose.Click += async (_, _) =>
+            {
+                if (await PickFolderAsync() is not { } dir) return;
+                S.FilesDownloadDir = dir;
+                await _window.SaveAsync();
+                Build();
+            };
+            Row(L.T("Settings_FilesFolder"), S.FilesDownloadDir, choose);
+        }
+
+        Group(L.T("Settings_FilesUploads"));
+        var conflicts = new[] { ("replace", L.T("FilesConflict_Replace")), ("ask", L.T("FilesConflict_Ask")), ("skip", L.T("FilesConflict_Skip")) };
+        Combo(L.T("Settings_FilesConflict"), L.T("Settings_FilesConflictHint"), conflicts, S.FilesConflict, async v =>
+        {
+            S.FilesConflict = v;
+            await _window.SaveAsync();
+        });
+
+        Group(L.T("Settings_FilesOpening"));
+        var clicks = new[]
+        {
+            ("open", L.T("FilesDoubleClick_Open")), ("auto", L.T("FilesDoubleClick_Auto")),
+            ("edit", L.T("FilesDoubleClick_Edit")), ("download", L.T("FilesDoubleClick_Download")),
+        };
+        Combo(L.T("Settings_FilesDoubleClick"), "", clicks, S.FilesDoubleClick, async v =>
+        {
+            S.FilesDoubleClick = v;
+            await _window.SaveAsync();
+        });
+        const string pick = "\u0000pick";
+        var editors = new List<(string, string)> { ("", L.T("Settings_FilesNotepad")) };
+        if (S.FilesEditor.Length > 0) editors.Add((S.FilesEditor, Path.GetFileNameWithoutExtension(S.FilesEditor)));
+        editors.Add((pick, L.T("Settings_FilesPickEditor")));
+        Combo(L.T("Settings_FilesEditor"), S.FilesEditor, editors, S.FilesEditor, async v =>
+        {
+            if (v == pick)
+            {
+                if (await PickProgramAsync() is { } exe)
+                {
+                    S.FilesEditor = exe;
+                    await _window.SaveAsync();
+                }
+                DispatcherQueue.TryEnqueue(Build);
+                return;
+            }
+            S.FilesEditor = v;
+            await _window.SaveAsync();
+            DispatcherQueue.TryEnqueue(Build);
+        });
+
+        Group(L.T("Settings_FilesList"));
+        Toggle(L.T("Files_ShowHidden"), "", S.FilesShowHidden, async v =>
+        {
+            S.FilesShowHidden = v;
+            await _window.SaveAsync();
+        });
+        var counts = new[] { ("1", "1"), ("2", "2"), ("3", "3"), ("4", "4") };
+        Combo(L.T("Settings_FilesParallel"), "", counts, S.FilesParallel.ToString(CultureInfo.InvariantCulture), async v =>
+        {
+            S.FilesParallel = int.Parse(v, CultureInfo.InvariantCulture);
+            await _window.SaveAsync();
+        });
+
+        Group(L.T("Settings_FilesNew"));
+        var protocols = new[]
+        {
+            ("sftp", L.T("Protocol_sftp")), ("explicit", L.T("Protocol_explicit")),
+            ("implicit", L.T("Protocol_implicit")), ("none", L.T("Protocol_none")),
+        };
+        Combo(L.T("Editor_Protocol"), "", protocols, S.FtpDefaultProtocol, async v =>
+        {
+            S.FtpDefaultProtocol = v;
+            await _window.SaveAsync();
+        });
+
+        Group(L.T("EditorGroup_Security"));
         Toggle(L.T("Settings_FtpsCertCheck"), L.T("Settings_FtpsCertCheckHint"), S.FtpsCertCheck, async v =>
         {
             S.FtpsCertCheck = v;
             await _window.SaveAsync();
         });
+    }
+
+    private async Task<string?> PickFolderAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FolderPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.Downloads };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, _window.Hwnd);
+        return (await picker.PickSingleFolderAsync())?.Path;
+    }
+
+    private async Task<string?> PickProgramAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add(".exe");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, _window.Hwnd);
+        return (await picker.PickSingleFileAsync())?.Path;
     }
 
     private void BuildSecurity()

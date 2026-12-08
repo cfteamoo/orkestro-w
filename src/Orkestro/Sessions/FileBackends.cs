@@ -54,8 +54,8 @@ public sealed record CertificateInfo(string Host, int Port, string Fingerprint, 
 /// <summary>The server's certificate was not accepted (FTPS).</summary>
 public sealed class CertificateRejectedException() : Exception("certificate rejected");
 
-/// <summary>What a file connection needs to sign in.</summary>
-public sealed record FileServer(string Host, int Port, string Protocol, string User, string Password);
+/// <summary>What a file connection needs to sign in; <paramref name="Parallel"/>: transfers at the same time.</summary>
+public sealed record FileServer(string Host, int Port, string Protocol, string User, string Password, int Parallel = 1);
 
 public static class FileBackends
 {
@@ -223,9 +223,9 @@ internal sealed class SftpFiles : IFileBackend
 }
 
 /// <summary>
-/// FTP and FTPS. One connection for the folders and the commands, another one, made when the
-/// first file goes, for the files: a long download does not hold up browsing. Each one does one
-/// thing at a time.
+/// FTP and FTPS. One connection for the folders and the commands; the files go over connections
+/// of their own, made as they are needed (one per transfer running at the same time), so a long
+/// download does not hold up browsing. Each connection does one thing at a time.
 /// </summary>
 internal sealed class FtpFiles : IFileBackend
 {
@@ -233,14 +233,16 @@ internal sealed class FtpFiles : IFileBackend
     private readonly Func<CertificateInfo, bool>? _checkCertificate;
     private readonly AsyncFtpClient _ops;
     private readonly SemaphoreSlim _opsGate = new(1, 1);
-    private readonly SemaphoreSlim _dataGate = new(1, 1);
-    private AsyncFtpClient? _data;
+    private readonly SemaphoreSlim _dataSlots;
+    private readonly System.Collections.Concurrent.ConcurrentBag<AsyncFtpClient> _idle = [];
+    private readonly List<AsyncFtpClient> _all = [];
     private bool _rejected;
 
     private FtpFiles(FileServer server, Func<CertificateInfo, bool>? checkCertificate)
     {
         _server = server;
         _checkCertificate = checkCertificate;
+        _dataSlots = new SemaphoreSlim(Math.Clamp(server.Parallel, 1, 4));
         _ops = Make();
     }
 
@@ -346,16 +348,22 @@ internal sealed class FtpFiles : IFileBackend
 
     private async Task DataAsync(Func<AsyncFtpClient, Task> work, CancellationToken ct)
     {
-        await _dataGate.WaitAsync(ct);
+        await _dataSlots.WaitAsync(ct);
+        AsyncFtpClient? client = null;
         try
         {
-            _data ??= Make();
-            if (!_data.IsConnected) await OpenAsync(_data, ct);
-            await work(_data);
+            if (!_idle.TryTake(out client))
+            {
+                client = Make();
+                lock (_all) _all.Add(client);
+            }
+            if (!client.IsConnected) await OpenAsync(client, ct);
+            await work(client);
         }
         finally
         {
-            _dataGate.Release();
+            if (client is not null) _idle.Add(client);
+            _dataSlots.Release();
         }
     }
 
@@ -399,9 +407,10 @@ internal sealed class FtpFiles : IFileBackend
 
     public void Dispose()
     {
-        foreach (var c in new[] { _ops, _data })
+        List<AsyncFtpClient> all;
+        lock (_all) all = [_ops, .. _all];
+        foreach (var c in all)
         {
-            if (c is null) continue;
             try
             {
                 c.Dispose();

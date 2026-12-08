@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.26
+
+- **Settings → FTP/SFTP**, as in Orkestro Classic:
+  - where downloads go: the Downloads folder, another folder, or asked every time;
+  - an upload whose name is taken: replace, ask (out of the box) or skip;
+  - a double-click on a file: open in its program (out of the box), edit text and download the
+    rest, always edit, or always download; the program for "Edit" (Notepad out of the box);
+  - hidden files (shown out of the box, as you chose in Orkestro Classic) and transfers at the
+    same time, 1 to 4 (4 out of the box);
+  - the protocol of new FTP/SFTP connections; the FTPS certificate check (it was in SSH).
+- **Open SFTP** in an SSH connection's right-click menu: the same server's files in a tab, with no
+  FTP connection of its own.
+
 ## 0.25
 
 - **FTP and SFTP connections open.** A file tab, as in Orkestro Classic: the server's folders

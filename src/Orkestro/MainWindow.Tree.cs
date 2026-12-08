@@ -409,8 +409,9 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
-            if (FindTab(node.Id) is not null)
+            if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
+            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Item(L.T("Tree_OpenSftp"), "\uE8B7", () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0));
             menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
@@ -463,8 +464,9 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
-            if (FindTab(node.Id) is not null)
+            if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
+            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Item(L.T("Tree_OpenSftp"), "", () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id), node.Username.Length > 0));
             menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
@@ -654,6 +656,12 @@ public sealed partial class MainWindow
     {
         if (!EnsureWritable()) return;
         var node = Node.NewConnection(kind, "", parentId, TreeOps.NextOrder(_store.File.Nodes, parentId));
+        if (kind == NodeKind.Ftp)
+        {
+            // Settings → FTP/SFTP → the protocol of new connections, with its standard port.
+            node.Set("encryption", Settings.FtpDefaultProtocol);
+            node.Port = node.DefaultPort;
+        }
         if (!await ConnectionEditor.EditAsync(this, node, isNew: true)) return;
         _store.File.AddNode(node);
         if (parentId is not null && FindNode(parentId) is { Collapsed: true } folder) folder.Collapsed = false;

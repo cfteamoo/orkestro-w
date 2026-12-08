@@ -528,4 +528,33 @@
   <data name="Settings_FtpsCertCheck" xml:space="preserve"><value>Проверять сертификаты FTPS</value></data>
   <data name="Settings_FtpsCertCheckHint" xml:space="preserve"><value>Запомнить сертификат при первом подключении и предупреждать, если он сменится. Выключено — принимается любой.</value></data>
   <data name="Tree_AddFtp" xml:space="preserve"><value>FTP/SFTP-подключение</value></data>
+  <data name="Settings_Files" xml:space="preserve"><value>FTP/SFTP</value></data>
+  <data name="Settings_FilesHint" xml:space="preserve"><value>Файлы открываются в отдельной вкладке: у FTP/SFTP-подключения, а у SSH-подключения — по правой кнопке → «Открыть SFTP».</value></data>
+  <data name="Settings_FilesDownloads" xml:space="preserve"><value>Скачивание</value></data>
+  <data name="Settings_FilesDownloadTo" xml:space="preserve"><value>Сохранять скачанное в</value></data>
+  <data name="FilesDownload_Downloads" xml:space="preserve"><value>Папку «Загрузки»</value></data>
+  <data name="FilesDownload_Ask" xml:space="preserve"><value>Спрашивать каждый раз</value></data>
+  <data name="FilesDownload_Custom" xml:space="preserve"><value>Другую папку</value></data>
+  <data name="Settings_FilesFolder" xml:space="preserve"><value>Папка</value></data>
+  <data name="Settings_Choose" xml:space="preserve"><value>Выбрать…</value></data>
+  <data name="Settings_FilesUploads" xml:space="preserve"><value>Загрузка на сервер</value></data>
+  <data name="Settings_FilesConflict" xml:space="preserve"><value>Если имя уже занято</value></data>
+  <data name="Settings_FilesConflictHint" xml:space="preserve"><value>Файлы внутри загружаемой папки всегда заменяются.</value></data>
+  <data name="FilesConflict_Replace" xml:space="preserve"><value>Заменить</value></data>
+  <data name="FilesConflict_Ask" xml:space="preserve"><value>Спросить</value></data>
+  <data name="FilesConflict_Skip" xml:space="preserve"><value>Пропустить</value></data>
+  <data name="Settings_FilesOpening" xml:space="preserve"><value>Открытие файлов</value></data>
+  <data name="Settings_FilesDoubleClick" xml:space="preserve"><value>Двойной щелчок по файлу</value></data>
+  <data name="FilesDoubleClick_Open" xml:space="preserve"><value>Открыть в своей программе</value></data>
+  <data name="FilesDoubleClick_Auto" xml:space="preserve"><value>Текст редактировать, остальное скачать</value></data>
+  <data name="FilesDoubleClick_Edit" xml:space="preserve"><value>Всегда редактировать</value></data>
+  <data name="FilesDoubleClick_Download" xml:space="preserve"><value>Всегда скачивать</value></data>
+  <data name="Settings_FilesEditor" xml:space="preserve"><value>Редактор для «Редактировать»</value></data>
+  <data name="Settings_FilesNotepad" xml:space="preserve"><value>Блокнот</value></data>
+  <data name="Settings_FilesPickEditor" xml:space="preserve"><value>Выбрать программу…</value></data>
+  <data name="Settings_FilesList" xml:space="preserve"><value>Список файлов</value></data>
+  <data name="Settings_FilesParallel" xml:space="preserve"><value>Передач одновременно</value></data>
+  <data name="Settings_FilesNew" xml:space="preserve"><value>Новые FTP/SFTP-подключения</value></data>
+  <data name="Files_Skip" xml:space="preserve"><value>Пропустить</value></data>
+  <data name="Tree_OpenSftp" xml:space="preserve"><value>Открыть SFTP</value></data>
 </root>

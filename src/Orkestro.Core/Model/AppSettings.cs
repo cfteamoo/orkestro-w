@@ -74,11 +74,62 @@ public sealed class AppSettings(JsonObject json)
         set => Json["ftpsCertCheck"] = value;
     }
 
-    /// <summary>File tabs show hidden files (names starting with a dot); Orkestro Classic's field.</summary>
+    /// <summary>File tabs show hidden files (names starting with a dot); on out of the box, the owner's choice in Orkestro Classic.</summary>
     public bool FilesShowHidden
     {
-        get => B("filesShowHidden", false);
+        get => B("filesShowHidden", true);
         set => Json["filesShowHidden"] = value;
+    }
+
+    /// <summary>Where downloads go: "downloads" (the Downloads folder), "ask" (every time) or "custom" (<see cref="FilesDownloadDir"/>).</summary>
+    public string FilesDownloadMode
+    {
+        get => S("filesDownloadMode", "downloads") is "ask" or "custom" ? S("filesDownloadMode", "downloads") : "downloads";
+        set => Json["filesDownloadMode"] = value;
+    }
+
+    public string FilesDownloadDir
+    {
+        get => S("filesDownloadDir", "");
+        set => Json["filesDownloadDir"] = value;
+    }
+
+    /// <summary>An upload whose name is taken: "replace", "ask" (out of the box, the owner's choice in Orkestro Classic) or "skip".</summary>
+    public string FilesConflict
+    {
+        get => S("filesConflict", "ask") is "replace" or "skip" ? S("filesConflict", "ask") : "ask";
+        set => Json["filesConflict"] = value;
+    }
+
+    /// <summary>
+    /// A double-click on a file: "open" (in its program; out of the box, the owner's choice of
+    /// 0.25), "auto" (text edited, the rest downloaded, as in Orkestro Classic), "edit" or "download".
+    /// </summary>
+    public string FilesDoubleClick
+    {
+        get => S("filesDoubleClick", "open") is "auto" or "edit" or "download" ? S("filesDoubleClick", "open") : "open";
+        set => Json["filesDoubleClick"] = value;
+    }
+
+    /// <summary>The program of "Edit" (a path to its .exe); empty: Notepad.</summary>
+    public string FilesEditor
+    {
+        get => S("filesEditor", "");
+        set => Json["filesEditor"] = value;
+    }
+
+    /// <summary>Transfers at the same time, 1–4 (4 out of the box, the owner's choice in Orkestro Classic).</summary>
+    public int FilesParallel
+    {
+        get => Math.Clamp(I("filesParallel", 4), 1, 4);
+        set => Json["filesParallel"] = value;
+    }
+
+    /// <summary>The protocol of a new FTP/SFTP connection: sftp, explicit (out of the box), implicit or none.</summary>
+    public string FtpDefaultProtocol
+    {
+        get => S("ftpDefaultProtocol", "explicit") is "sftp" or "implicit" or "none" ? S("ftpDefaultProtocol", "explicit") : "explicit";
+        set => Json["ftpDefaultProtocol"] = value;
     }
 
     /// <summary>"window" or a fixed size such as "1920x1080".</summary>

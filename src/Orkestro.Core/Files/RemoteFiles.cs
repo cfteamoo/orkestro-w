@@ -100,6 +100,16 @@ public static class FileFormat
         return $"{text} {units[unit]}";
     }
 
+    private static readonly HashSet<string> BinaryExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".zip", ".gz", ".tgz", ".tar", ".bz2", ".xz", ".7z", ".rar", ".zst", ".iso", ".img", ".dmg", ".exe", ".msi", ".bin",
+        ".so", ".dll", ".jar", ".war", ".deb", ".rpm", ".apk", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".ico", ".pdf",
+        ".mp3", ".mp4", ".mov", ".avi", ".mkv", ".wav", ".flac", ".woff", ".woff2", ".ttf", ".otf", ".sqlite", ".db",
+    };
+
+    /// <summary>Not a text to edit (an archive, a picture, a program…), by its extension; anything else is taken for text.</summary>
+    public static bool IsBinary(string name) => BinaryExtensions.Contains(Path.GetExtension(name));
+
     /// <summary>Folders first, then files, each in natural order (file2 before file10); "." and ".." left out.</summary>
     public static List<RemoteEntry> Sorted(IEnumerable<RemoteEntry> entries, bool showHidden) =>
         entries.Where(e => e.Name is not ("." or "..") && (showHidden || !e.IsHidden))
