@@ -46,6 +46,8 @@ public partial class App : Application
         }
 
         Log.Info($"start {AppPaths.Version}");
+        // Orkestro's own icons (SSH, FTP, SFTP, collapse all folders) come from this font: without it they are empty.
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Assets", "OrkestroIcons.ttf"))) Log.Info("icon font Assets\\OrkestroIcons.ttf missing");
         Orkestro.Rdp.RdpClient.Trace = message => Log.Info($"rdp {message}");
         Orkestro.Core.Vpn.WindowsVpn.Trace = message => Log.Info($"vpn {message}");
         // The terminal's WebView2 keeps its data with this app's own files, not next to the program.

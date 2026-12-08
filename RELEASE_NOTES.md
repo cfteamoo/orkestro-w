@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.28
+
+- **Opening an SSH, SFTP or FTP tab no longer crashes the program** (0.27). Their icons were given
+  to the tab as drawings, and a tab makes its icon more than once: Windows refused the second one.
+  Orkestro's own icons are now a font, as Windows' own icons are, which can be shown anywhere as
+  often as needed.
+- **The SSH, FTP, SFTP and "Collapse all folders" icons are as large as Windows' own** (they were
+  smaller than the icons next to them).
+
 ## 0.27
 
 - **The file list sorts by any column**, as in Orkestro Classic: a click on a column's name

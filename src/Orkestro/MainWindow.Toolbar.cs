@@ -27,7 +27,7 @@ public sealed partial class MainWindow
         ("settings", "", "Settings"),
     ];
 
-    /// <summary>A toolbar button's icon: "Collapse all folders" and "New SSH connection" drawn (ConnectionIcons), the others Windows' glyphs.</summary>
+    /// <summary>A toolbar button's icon: "Collapse all folders" and "New SSH connection" from Orkestro's own font (ConnectionIcons), the others Windows' glyphs.</summary>
     public static IconElement ToolbarIcon(string key, string glyph, double size) => key switch
     {
         "collapse" => ConnectionIcons.Icon(ConnectionIcons.CollapseFolders, size),

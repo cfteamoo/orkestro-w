@@ -356,11 +356,11 @@ public sealed partial class MainWindow
         else menu.ShowAt(target);
     }
 
-    /// <summary>A menu item with a drawn icon (ConnectionIcons) in place of a glyph.</summary>
-    private static MenuFlyoutItem Drawn(string text, string data, Action click, bool enabled = true)
+    /// <summary>A menu item with an icon of Orkestro's own font (ConnectionIcons).</summary>
+    private static MenuFlyoutItem Drawn(string text, string glyph, Action click, bool enabled = true)
     {
         var item = Item(text, "", click, enabled);
-        item.Icon = ConnectionIcons.Icon(data, 16);
+        item.Icon = ConnectionIcons.Icon(glyph, 16);
         return item;
     }
 

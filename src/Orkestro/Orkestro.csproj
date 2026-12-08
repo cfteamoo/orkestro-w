@@ -44,6 +44,8 @@
     <!-- The SSH terminal page: xterm.js (MIT, see Terminal\xterm-LICENSE.txt) in WebView2. -->
     <Content Include="Terminal\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Assets\Orkestro.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Orkestro's own icons (SSH, FTP, SFTP, collapse all folders): tools/icons/make_icons.py. -->
+    <Content Include="Assets\OrkestroIcons.ttf" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

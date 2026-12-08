@@ -68,11 +68,12 @@ internal sealed class ConnectionSheet : Sheet
         var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        // Folders and RDP: Windows' glyphs; SSH, FTP, SFTP: the drawn icons, as in the list.
-        if (ConnectionIcons.DataFor(node.Kind, ConnectionIcons.IsSftp(node)) is { } drawn)
+        // Folders and RDP: Windows' glyphs; SSH, FTP, SFTP: Orkestro's own icon font, as in the list.
+        if (ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)) is { } own)
         {
-            var icon = ConnectionIcons.Icon(drawn, 32);
-            icon.Style = FormLook.Styled("OrkAccentPathIcon");
+            var icon = ConnectionIcons.Icon(own, 32);
+            icon.Style = FormLook.Styled("OrkAccentIcon");
+            icon.VerticalAlignment = VerticalAlignment.Center;
             header.Children.Add(icon);
         }
         else

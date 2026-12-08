@@ -73,9 +73,9 @@ public sealed partial class MainWindow
         UpdateLiveTree();
     }
 
-    /// <summary>RDP: Windows' monitor; SSH, FTP, SFTP: the drawn icons (ConnectionIcons).</summary>
+    /// <summary>RDP: Windows' monitor; SSH, FTP, SFTP: Orkestro's own icon font (ConnectionIcons).</summary>
     private static IconSource TabIcon(NodeKind? kind, bool sftp) =>
-        ConnectionIcons.DataFor(kind, sftp) is { } data ? ConnectionIcons.TabIcon(data) : new FontIconSource { Glyph = "\uE7F4" };
+        ConnectionIcons.GlyphFor(kind, sftp) is { } glyph ? ConnectionIcons.TabIcon(glyph) : new FontIconSource { Glyph = "\uE7F4" };
 
     /// <summary>An SSH connection's "Open SFTP": its file tab (the one open, or a new one).</summary>
     public void OpenSftp(string nodeId)

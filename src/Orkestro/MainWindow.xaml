@@ -82,12 +82,8 @@
                                 <Grid Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center">
                                     <Border Background="{x:Bind LiveTint, Mode=OneWay}" Margin="{x:Bind TintMargin, Mode=OneWay}" CornerRadius="2" />
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
-                                    <!-- SSH, FTP, SFTP: drawn on a 24 grid (Views/ConnectionIcons.cs), scaled to the icon size. -->
-                                    <Viewbox>
-                                        <Canvas Width="24" Height="24">
-                                            <Path Data="{x:Bind IconData, Mode=OneWay}" Fill="{x:Bind IconBrush, Mode=OneWay}" />
-                                        </Canvas>
-                                    </Viewbox>
+                                    <!-- SSH, FTP, SFTP: Orkestro's own icon font (Views/ConnectionIcons.cs). -->
+                                    <FontIcon Glyph="{x:Bind OwnGlyph, Mode=OneWay}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
                                 </Grid>
                                 <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            FontSize="{x:Bind FontSize, Mode=OneWay}" FontWeight="{x:Bind FontWeight, Mode=OneWay}"
@@ -120,11 +116,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,4">
                             <Grid Width="{x:Bind IconSize}" Height="{x:Bind IconSize}" VerticalAlignment="Center">
                                 <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
-                                <Viewbox>
-                                    <Canvas Width="24" Height="24">
-                                        <Path Data="{x:Bind IconData}" Fill="{x:Bind IconBrush}" />
-                                    </Canvas>
-                                </Viewbox>
+                                <FontIcon Glyph="{x:Bind OwnGlyph}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                             </Grid>
                             <StackPanel>
                                 <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" FontSize="{x:Bind FontSize}"

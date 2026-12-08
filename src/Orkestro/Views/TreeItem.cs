@@ -30,15 +30,17 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         {
             // FTP became SFTP or back: its icon changes.
             _isSftp = sftp;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IconData)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(OwnGlyph)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(TintMargin)));
         }
     }
 
     private bool _isSftp;
 
-    /// <summary>A drawn icon (SSH, FTP, SFTP: Views.ConnectionIcons) on its 24 grid; null for a glyph of the icon font.</summary>
-    public Microsoft.UI.Xaml.Media.Geometry? IconData => Views.ConnectionIcons.DataFor(Kind, _isSftp) is { } data ? Views.ConnectionIcons.Parse(data) : null;
+    /// <summary>SSH, FTP, SFTP: a glyph of Orkestro's own icon font (Views.ConnectionIcons); empty for the others.</summary>
+    public string OwnGlyph => Views.ConnectionIcons.GlyphFor(Kind, _isSftp) ?? "";
+
+    public Microsoft.UI.Xaml.Media.FontFamily OwnFont => Views.ConnectionIcons.Family;
 
     /// <summary>Settings → Appearance changed: the row takes the new look (it is not made again).</summary>
     public void RefreshLook()
@@ -106,8 +108,8 @@ public sealed partial class TreeItem : INotifyPropertyChanged
             {
                 NodeKind.Rdp => new Microsoft.UI.Xaml.Thickness(0.1 * s, 0.14 * s, 0.1 * s, 0.32 * s),
                 // The drawn ones: the terminal's window, the disk's lower box.
-                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.16 * s, 0.18 * s, 0.16 * s, 0.18 * s),
-                _ => new Microsoft.UI.Xaml.Thickness(0.12 * s, 0.54 * s, _isSftp ? 0.4 * s : 0.12 * s, 0.19 * s),
+                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.12 * s, 0.12 * s, 0.12 * s, 0.12 * s),
+                _ => new Microsoft.UI.Xaml.Thickness(0.12 * s, 0.54 * s, _isSftp ? 0.42 * s : 0.12 * s, 0.16 * s),
             };
         }
     }
@@ -137,7 +139,7 @@ public sealed partial class TreeItem : INotifyPropertyChanged
         NodeKind.Folder => "",
         NodeKind.Rdp => "",
         NodeKind.Ssh => "",
-        _ => "", // drawn: IconData
+        _ => "", // Orkestro's own font: OwnGlyph
     };
 
     // How the row looks (Settings → Appearance), as it is now.
