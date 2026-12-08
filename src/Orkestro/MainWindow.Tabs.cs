@@ -31,7 +31,7 @@ public sealed partial class MainWindow
             _ => null,
         };
         if (content is null) return;
-        AddTab(node.Name, TabGlyph(node.Kind), content);
+        AddTab(node.Name, TabGlyph(node.Kind ?? NodeKind.Ftp), content);
     }
 
     private void AddTab(string title, string glyph, ITabContent content)
