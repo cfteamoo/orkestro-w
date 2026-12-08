@@ -54,17 +54,10 @@ public sealed class ListLook
                 "semibold" => FontWeights.SemiBold,
                 _ => FontWeights.Normal,
             },
-            CharacterSpacing = s.ListLetterSpacing switch
-            {
-                "tight" => -10,
-                "tighter" => -20,
-                _ => 0,
-            },
+            CharacterSpacing = 0,
             RowHeight = s.ListRowHeight,
             IconSize = s.ListIconSize,
-            Text = s.Contrast == "normal"
-                ? B(dark ? Color.FromArgb(0xff, 0xd1, 0xd1, 0xd6) : Color.FromArgb(0xff, 0x3a, 0x3a, 0x3c))
-                : B(dark ? Colors.White : Color.FromArgb(0xe4, 0, 0, 0)),
+            Text = B(dark ? Colors.White : Color.FromArgb(0xe4, 0, 0, 0)),
             SingleIcon = s.IconColor == -3 ? grey : Palette(s.IconColor, s.IconCustomColor),
             ByKind = s.IconColorMode == "type"
                 ? new Dictionary<NodeKind, Brush>

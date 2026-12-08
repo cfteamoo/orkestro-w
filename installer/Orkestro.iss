@@ -15,8 +15,11 @@ AppPublisher=cfteamoo
 AppPublisherURL=https://github.com/cfteamoo/orkestro-w
 AppSupportURL=https://github.com/cfteamoo/orkestro-w/releases
 DefaultDirName={localappdata}\Programs\Orkestro
-; 0.1 was installed into Programs\Orkestro WinUI by default; updates go to Programs\Orkestro.
-UsePreviousAppDir=no
+; An update goes where Orkestro is installed, without asking (no folder page, no "the folder
+; already exists" question). 0.1's folder (Programs\Orkestro WinUI) is replaced by the default one
+; in InitializeWizard below.
+UsePreviousAppDir=yes
+DirExistsWarning=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -59,6 +62,26 @@ Name: "{userdesktop}\Orkestro"; Filename: "{app}\Orkestro.exe"; Tasks: desktopic
 Filename: "{app}\Orkestro.exe"; Description: "{cm:LaunchProgram,Orkestro}"; Flags: nowait postinstall skipifsilent
 
 [Code]
+// An update: Orkestro is installed already (its folder is known from the previous installation).
+function IsUpdate: Boolean;
+begin
+  Result := WizardForm.PrevAppDir <> '';
+end;
+
+procedure InitializeWizard;
+begin
+  // 0.1 went into Programs\Orkestro WinUI by default: an update from it goes to Programs\Orkestro.
+  if SameText(RemoveBackslashUnlessRoot(WizardForm.DirEdit.Text), ExpandConstant('{localappdata}\Programs\Orkestro WinUI')) then
+    WizardForm.DirEdit.Text := ExpandConstant('{localappdata}\Programs\Orkestro');
+end;
+
+// An update asks nothing: the folder (UsePreviousAppDir), the desktop icon (the choice of the
+// first installation is kept) and "Ready to install" are skipped.
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := IsUpdate and ((PageID = wpSelectDir) or (PageID = wpSelectTasks) or (PageID = wpReady));
+end;
+
 // The old Electron Orkestro lived in the same folder (before it became Orkestro Classic): mixing
 // the two would let its uninstaller delete this app. It has resources\app.asar; this app doesn't.
 function PrepareToInstall(var NeedsRestart: Boolean): String;

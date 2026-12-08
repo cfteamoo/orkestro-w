@@ -3,15 +3,13 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Orkestro.Views;
 
-/// <summary>Menus in the size of Settings → Appearance → Compact view.</summary>
+/// <summary>Menus are always compact (the owner's choice: no setting for it).</summary>
 public static class Menus
 {
-    public static bool Compact { get; set; } = true;
-
-    /// <summary>Give the menu's items (and those of its submenus) the compact look (App.xaml) when it is on.</summary>
+    /// <summary>Give the menu's items (and those of its submenus) the compact look (App.xaml).</summary>
     public static T Prepare<T>(T menu) where T : MenuFlyout
     {
-        if (Compact) Style(menu.Items);
+        Style(menu.Items);
         return menu;
     }
 

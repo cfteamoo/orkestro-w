@@ -261,11 +261,14 @@ public sealed class AppSettings(JsonObject json)
         set => Json["lockTreeDrag"] = value;
     }
 
-    /// <summary>Compact menus, settings and connection window (this app's own field).</summary>
-    public bool CompactView
+    /// <summary>
+    /// The menus of Orkestro Classic (☰ and right-click: its items, names and keys, no icons); off:
+    /// this app's menus with icons. Menus are compact either way (this app's own field).
+    /// </summary>
+    public bool ClassicMenu
     {
-        get => B("compactView", true);
-        set => Json["compactView"] = value;
+        get => B("classicMenu", true);
+        set => Json["classicMenu"] = value;
     }
 
     /// <summary>standard (as in Windows), white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
@@ -316,24 +319,10 @@ public sealed class AppSettings(JsonObject json)
         set => Json["listFontWeight"] = value;
     }
 
-    /// <summary>normal, tight or tighter.</summary>
-    public string ListLetterSpacing
-    {
-        get => S("listLetterSpacing", "normal");
-        set => Json["listLetterSpacing"] = value;
-    }
-
-    /// <summary>high (black text) or normal (a little softer).</summary>
-    public string Contrast
-    {
-        get => S("contrast", "high");
-        set => Json["contrast"] = value;
-    }
-
-    /// <summary>Row height of the connection list, px (22 out of the box, as in Orkestro Classic).</summary>
+    /// <summary>Row height of the connection list, px: 22 (out of the box, as in Orkestro Classic), 24 or 28.</summary>
     public int ListRowHeight
     {
-        get => Math.Clamp(I("listRowHeight", 22), 22, 40);
+        get => Math.Clamp(I("listRowHeight", 22), 22, 28);
         set => Json["listRowHeight"] = value;
     }
 
@@ -394,11 +383,6 @@ public sealed class AppSettings(JsonObject json)
         set => Json["toolbarSize"] = value;
     }
 
-    public bool ToolbarLabels
-    {
-        get => B("toolbarLabels", false);
-        set => Json["toolbarLabels"] = value;
-    }
 
     /// <summary>Buttons of this app's toolbar (its own field: Orkestro Classic's toolbar has other buttons).</summary>
     public static readonly string[] AllToolbarButtons =

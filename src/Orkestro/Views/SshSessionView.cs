@@ -221,6 +221,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
         var node = _window.FindNode(NodeId);
         if (node is null) return;
         _connecting = true;
+        SetLive(true);
         try
         {
             _bar.IsOpen = false;
@@ -342,8 +343,22 @@ public sealed partial class SshSessionView : Grid, ITabContent
         ShowBar(L.T("Session_Ended"), e is null ? "" : key.Length > 0 ? L.T(key) : e.Message, InfoBarSeverity.Informational, reconnect: true);
     }
 
+    /// <summary>A new tab is a session being opened.</summary>
+    public bool IsLive { get; private set; } = true;
+
+    public event Action? LiveChanged;
+
+    private void SetLive(bool live)
+    {
+        if (IsLive == live) return;
+        IsLive = live;
+        LiveChanged?.Invoke();
+    }
+
+    /// <summary>Only an end or a failure is shown in the bar: the session is no longer live.</summary>
     private void ShowBar(string title, string message, InfoBarSeverity severity, bool reconnect)
     {
+        SetLive(false);
         _bar.Title = title;
         _bar.Message = message;
         _bar.Severity = severity;

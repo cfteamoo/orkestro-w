@@ -142,8 +142,11 @@ public class LookTests
         Assert.Equal("#123456", Orkestro.Core.Model.Look.SidebarColor("custom", "#123456", dark: false));
         Assert.Equal(((string?)null, false), Orkestro.Core.Model.Look.TabBarColor("standard", "", dark: false));
         var (blue, light) = Orkestro.Core.Model.Look.TabBarColor("blue", "", dark: false);
-        Assert.Equal("#2f5fb3", blue);
+        Assert.Equal("#43649f", blue);
         Assert.True(light);
+        // Grey: the tab bar of Orkestro Classic, with dark text.
+        Assert.Equal(("#e1e2e6", false), Orkestro.Core.Model.Look.TabBarColor("gray", "", dark: false));
+        Assert.Equal(new[] { "standard", "gray", "white" }, Orkestro.Core.Model.Look.TabBarColors.Take(3));
         Assert.Null(Orkestro.Core.Model.Look.TabBarColor("white", "", dark: true).Color);
     }
 
@@ -185,6 +188,18 @@ public class ListLookDefaultsTests
         var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
         Assert.Equal(13, s.ListFontSize);
         Assert.Equal(22, s.ListRowHeight);
+        Assert.True(s.ClassicMenu);
+    }
+
+    /// <summary>32 and 36 are no longer offered: a list set to one of them takes the tallest left, 28.</summary>
+    [Theory]
+    [InlineData(32, 28)]
+    [InlineData(36, 28)]
+    [InlineData(24, 24)]
+    public void Rows_taller_than_28_become_28(int stored, int shown)
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject { ["listRowHeight"] = stored });
+        Assert.Equal(shown, s.ListRowHeight);
     }
 }
 

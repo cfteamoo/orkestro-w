@@ -250,6 +250,14 @@ public sealed partial class MainWindow : Window
             a.Handled = true;
             ToggleSidebar();
         };
+        // Ctrl+, opens the settings (as in Orkestro Classic and most Windows programs).
+        var settings = new KeyboardAccelerator { Key = (Windows.System.VirtualKey)188, Modifiers = Windows.System.VirtualKeyModifiers.Control };
+        settings.Invoked += (_, a) =>
+        {
+            a.Handled = true;
+            if (_store.IsOpen) OpenSettings();
+        };
+        Root.KeyboardAccelerators.Add(settings);
         Root.KeyboardAccelerators.Add(sidebar);
         Root.KeyboardAccelerators.Add(find);
         Root.KeyboardAccelerators.Add(close);
@@ -297,7 +305,6 @@ public sealed partial class MainWindow : Window
         ApplySidebar();
         var widthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
         if (Tabs.TabWidthMode != widthMode) Tabs.TabWidthMode = widthMode;
-        Menus.Compact = Settings.CompactView;
         var drag = !Settings.LockTreeDrag;
         ConnectionTree.CanDragItems = drag;
         ConnectionTree.AllowDrop = drag;
@@ -305,7 +312,7 @@ public sealed partial class MainWindow : Window
         // Only what a setting changed is made again: making the toolbar and the tree again for
         // every setting made the window flicker.
         var s = Settings;
-        var toolbar = string.Join('|', s.ToolbarButtons) + $"|{s.ToolbarSize}|{s.ToolbarLabels}|{s.Language}";
+        var toolbar = string.Join('|', s.ToolbarButtons) + $"|{s.ToolbarSize}|{s.Language}";
         if (toolbar != _toolbarLook)
         {
             _toolbarLook = toolbar;
@@ -346,7 +353,7 @@ public sealed partial class MainWindow : Window
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         var dark = Root.ActualTheme == ElementTheme.Dark;
         var s = Settings;
-        var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListLetterSpacing}|{s.Contrast}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
+        var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
             + string.Join('|', new[] { "folder", "rdp", "ssh", "ftp" }.Select(k => $"{s.TypeColor(k)}{s.TypeCustomColor(k)}"));
         if (look == _listLook) return;
         _listLook = look;
@@ -449,6 +456,8 @@ public sealed partial class MainWindow : Window
         var at = e.OriginalSource as DependencyObject;
         while (at is not null and not TabViewItem) at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
         _pressedTab = at as TabViewItem;
+        // The shown tab chosen again: the list's selection comes back to its server (as in Orkestro Classic).
+        if (at is TabViewItem shown && ReferenceEquals(shown, Tabs.SelectedItem)) RevealSelectedTab();
         if (at is TabViewItem tab)
             Log.Info($"tab press: tab {Tabs.TabItems.IndexOf(tab) + 1} of {Tabs.TabItems.Count}{(ReferenceEquals(tab, Tabs.SelectedItem) ? ", selected" : "")}");
         else

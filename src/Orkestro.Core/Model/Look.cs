@@ -6,7 +6,8 @@ public static class Look
     /// <summary>"standard": as in Windows (a light layer over the window's material, or white without it).</summary>
     public static readonly string[] SidebarColors = ["standard", "white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
-    public static readonly string[] TabBarColors = ["standard", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+    /// <summary>"standard": as in Windows (Mica); "gray": the grey of Orkestro Classic.</summary>
+    public static readonly string[] TabBarColors = ["standard", "gray", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
     private static readonly Dictionary<string, string> Sidebar = new()
     {
@@ -25,14 +26,16 @@ public static class Look
 
     private static readonly Dictionary<string, string> TabBar = new()
     {
+        // The colours of Orkestro Classic with 30 % less saturation (same hue and lightness): quieter.
+        ["gray"] = StandardTabBar,
         ["white"] = "#ffffff",
-        ["blue"] = "#2f5fb3",
-        ["purple"] = "#5b4bb7",
-        ["pink"] = "#b03a78",
-        ["red"] = "#b8393b",
-        ["orange"] = "#c0631a",
-        ["yellow"] = "#b8900f",
-        ["green"] = "#2e7d4f",
+        ["blue"] = "#43649f",
+        ["purple"] = "#665ba7",
+        ["pink"] = "#9e4c77",
+        ["red"] = "#a54c4d",
+        ["orange"] = "#a76633",
+        ["yellow"] = "#9f8328",
+        ["green"] = "#3a7151",
     };
 
     /// <summary>Icon colours: Blue, Purple, Pink, Red, Orange, Yellow, Green, Graphite (index 0–7).</summary>

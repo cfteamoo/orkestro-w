@@ -9,7 +9,7 @@ public sealed partial class MainWindow
 {
     private bool _toolbarEnabled = true;
 
-    /// <summary>A toolbar button: its settings key, icon and string name (Toolbar_Name_… and Toolbar_Short_…).</summary>
+    /// <summary>A toolbar button: its settings key, icon and string name (Toolbar_Name_…).</summary>
     public static readonly (string Key, string Glyph, string Name)[] ToolbarCatalog =
     [
         ("add", "", "Add"),
@@ -32,7 +32,6 @@ public sealed partial class MainWindow
         ToolbarPanel.Children.Clear();
         var keys = _store.IsOpen ? Settings.ToolbarButtons : AppSettings.DefaultToolbarButtons.ToList();
         var large = _store.IsOpen && Settings.ToolbarSize == "large";
-        var labels = _store.IsOpen && Settings.ToolbarLabels;
         var style = (Style)Root.Resources["ToolButton"];
         foreach (var key in keys)
         {
@@ -40,32 +39,11 @@ public sealed partial class MainWindow
             if (name is null) continue;
             var icon = new FontIcon { Glyph = glyph, FontSize = large ? 18 : 15 };
             var button = new Button { Style = style, IsEnabled = _toolbarEnabled, Tag = key };
-            if (labels)
+            button.Content = icon;
+            if (large)
             {
-                var panel = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center };
-                panel.Children.Add(icon);
-                panel.Children.Add(new TextBlock
-                {
-                    Text = L.T(string.Concat("Toolbar_Short_", name)),
-                    FontSize = 10,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    MaxWidth = 64,
-                });
-                button.Content = panel;
-                button.Width = double.NaN;
-                button.MinWidth = large ? 48 : 42;
-                button.Height = large ? 52 : 46;
-                button.Padding = new Thickness(4, 2, 4, 2);
-            }
-            else
-            {
-                button.Content = icon;
-                if (large)
-                {
-                    button.Width = 40;
-                    button.Height = 36;
-                }
+                button.Width = 40;
+                button.Height = 36;
             }
             ToolTipService.SetToolTip(button, L.T(string.Concat("Toolbar_Name_", name)));
             button.Click += Toolbar_Click;
@@ -83,8 +61,8 @@ public sealed partial class MainWindow
             MenuButton.ClearValue(FrameworkElement.HeightProperty);
         }
         // The tab strip is 32 (Windows' window buttons); larger toolbar buttons make the row taller, the tabs stay at its foot.
-        TopRow.Height = new GridLength(labels ? (large ? 58 : 52) : large ? 40 : StripHeight);
-        Tabs.VerticalAlignment = labels || large ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
+        TopRow.Height = new GridLength(large ? 40 : StripHeight);
+        Tabs.VerticalAlignment = large ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
     }
 
     private void Toolbar_Click(object sender, RoutedEventArgs e)

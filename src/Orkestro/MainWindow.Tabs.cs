@@ -61,9 +61,68 @@ public sealed partial class MainWindow
         }
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
+        content.LiveChanged += UpdateLiveTree;
         UpdateEmptyState();
         UpdateTabTitles();
+        UpdateLiveTree();
     }
+
+    /// <summary>
+    /// The servers whose sessions are open or being opened show as connected in the list (bold,
+    /// a green icon), as in Orkestro Classic; an ended or failed session does not.
+    /// </summary>
+    private void UpdateLiveTree()
+    {
+        var live = Tabs.TabItems.OfType<TabViewItem>().Select(t => t.Tag).OfType<ITabContent>()
+            .Where(c => c.IsLive && c.NodeId is not null).Select(c => c.NodeId!).ToHashSet();
+        void Each(IEnumerable<TreeItem> rows)
+        {
+            foreach (var row in rows)
+            {
+                row.IsLive = !row.IsFolder && live.Contains(row.Id);
+                Each(row.Children);
+            }
+        }
+        Each(_rootItems);
+        foreach (var row in _results) row.IsLive = !row.IsFolder && live.Contains(row.Id);
+    }
+
+    /// <summary>
+    /// The list follows the tabs (as in Orkestro Classic): the selected session's server is
+    /// selected, the folders above it opened, its row brought into view. Not while a name is typed.
+    /// </summary>
+    private void RevealSelectedTab()
+    {
+        if (!_store.IsOpen || _store.Status != VaultStatus.Unlocked) return;
+        if (Tabs.SelectedItem is not TabViewItem { Tag: ITabContent { NodeId: { } id } }) return;
+        if (AnyRenaming(_rootItems) || FindNode(id) is null) return;
+        RevealInTree(id);
+        BringRowIntoView(id, 3);
+    }
+
+    /// <summary>
+    /// The rows of a folder just opened are drawn a frame or two later (a folder inside it, later
+    /// again): each try opens and selects what is drawn by then, until the row is there to scroll to.
+    /// </summary>
+    private void BringRowIntoView(string id, int tries)
+    {
+        Frames.After(2, () =>
+        {
+            if (FindItem(_rootItems, id) is not { } item || AnyRenaming(_rootItems)) return;
+            if (ConnectionTree.ContainerFromItem(item) is UIElement row)
+            {
+                if (!ReferenceEquals(ConnectionTree.SelectedItem, item)) Select(item);
+                row.StartBringIntoView();
+            }
+            else if (tries > 1)
+            {
+                RevealInTree(id);
+                BringRowIntoView(id, tries - 1);
+            }
+        });
+    }
+
+    private static bool AnyRenaming(IEnumerable<TreeItem> rows) => rows.Any(r => r.IsRenaming || AnyRenaming(r.Children));
 
     /// <summary>The settings, drawn as a window inside this one.</summary>
     public void OpenSettings()
@@ -238,9 +297,11 @@ public sealed partial class MainWindow
         // (its Remote Desktop window, its terminal) ends a few frames later. Ending it at once showed,
         // for a moment, what had been under it.
         Tabs.TabItems.Remove(tab);
+        content.LiveChanged -= UpdateLiveTree;
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
+        UpdateLiveTree();
         Log.Info($"tab closed: {content.GetType().Name}, {Tabs.TabItems.Count} left");
         Frames.After(3, () =>
         {
@@ -294,6 +355,7 @@ public sealed partial class MainWindow
         }
         UpdateNativeViews();
         UpdateTabTitles();
+        RevealSelectedTab();
     }
 
     /// <summary>

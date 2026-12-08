@@ -163,6 +163,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private async Task ConnectAsync(Node node)
     {
         var attempt = ++_attempt;
+        SetLive(true);
         bool Stale() => _closing || attempt != _attempt;
         var vpn = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
         if (Stale() || vpn.Cancelled) return;
@@ -398,8 +399,22 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             ShowStatus(L.T("Session_Failed"), busy: false, details: text.Length > 0 ? text : L.F("Rdp_Code", reason), canReconnect: true);
     }
 
+    /// <summary>A new tab is a session being opened.</summary>
+    public bool IsLive { get; private set; } = true;
+
+    public event Action? LiveChanged;
+
+    private void SetLive(bool live)
+    {
+        if (IsLive == live) return;
+        IsLive = live;
+        LiveChanged?.Invoke();
+    }
+
+    /// <summary>A step under way (busy) keeps the session live; an end or a failure (not busy) does not.</summary>
     private void ShowStatus(string title, bool busy, string details = "", bool canReconnect = false)
     {
+        SetLive(busy);
         _overlay.Visibility = Visibility.Visible;
         _ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         _title.Text = title;

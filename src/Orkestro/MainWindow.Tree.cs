@@ -55,6 +55,7 @@ public sealed partial class MainWindow
         if (selected is not null && (ConnectionTree.SelectedItem as TreeItem)?.Id != selected && FindItem(_rootItems, selected) is { } again) Select(again);
         if (SearchBox.Visibility == Visibility.Visible) RefreshSearch();
         UpdateTabTitles();
+        UpdateLiveTree();
     }
 
     /// <summary>Every row takes the look of Settings → Appearance as it is now.</summary>
@@ -155,6 +156,13 @@ public sealed partial class MainWindow
         else OpenConnection(item.Id);
     }
 
+    /// <summary>As in Orkestro Classic: a click on a connected server shows its tab.</summary>
+    private void ConnectionTree_ItemInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
+    {
+        if (args.InvokedItem is TreeItem { IsLive: true } item && FindTab(item.Id) is { } tab && !ReferenceEquals(tab, Tabs.SelectedItem))
+            Tabs.SelectedItem = tab;
+    }
+
     private void ConnectionTree_KeyDown(object sender, KeyRoutedEventArgs e)
     {
         if (e.OriginalSource is TextBox) return; // a name being typed in the row
@@ -174,8 +182,21 @@ public sealed partial class MainWindow
                 e.Handled = true;
                 StartRename(item.Id);
                 break;
+            // As in Orkestro Classic, while the list has the keyboard (the terminal and Remote
+            // Desktop keep their Ctrl+letters): Ctrl+O edits, Ctrl+D duplicates a connection.
+            case Windows.System.VirtualKey.O when CtrlDown():
+                e.Handled = true;
+                _ = EditAsync(item.Id);
+                break;
+            case Windows.System.VirtualKey.D when CtrlDown() && !item.IsFolder:
+                e.Handled = true;
+                _ = DuplicateAsync(item.Id);
+                break;
         }
     }
+
+    private static bool CtrlDown() =>
+        Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Control).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down);
 
     // ---- search ----
 
@@ -214,6 +235,7 @@ public sealed partial class MainWindow
             var detail = n.IsFolder ? path : path.Length > 0 ? $"{n.Host} · {path}" : n.Host;
             _results.Add(new TreeItem(n, detail));
         }
+        UpdateLiveTree();
         if (_results.Count > 0) Results.SelectedIndex = 0;
     }
 
@@ -273,7 +295,9 @@ public sealed partial class MainWindow
     {
         foreach (var a in TreeOps.Ancestry(_store.File.Nodes, id).SkipLast(1))
         {
-            if (FindItem(_rootItems, a.Id) is { } folder) folder.IsExpanded = true;
+            if (FindItem(_rootItems, a.Id) is not { } folder) continue;
+            folder.IsExpanded = true;
+            SetCollapsed(folder, false); // stays open, as if opened by hand
         }
         if (FindItem(_rootItems, id) is { } item) Select(item);
     }
@@ -359,7 +383,8 @@ public sealed partial class MainWindow
         var node = FindNode(id);
         if (node is null) return menu;
         var writable = !_store.ReadOnly;
-        menu.Items.Add(Item(L.T("Tree_Properties"), "\uE70F", () => _ = EditAsync(node.Id), writable));
+        if (ClassicMenus) return ClassicNodeMenu(node, writable);
+        menu.Items.Add(Item(L.T("Tree_Properties"), "\uE70F", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
         if (node.IsFolder)
         {
@@ -383,10 +408,65 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(node.Id), writable));
-            menu.Items.Add(Item(L.T("Tree_Duplicate"), "\uE8C8", () => _ = DuplicateAsync(node.Id), writable));
+            menu.Items.Add(Item(L.T("Tree_Duplicate"), "\uE8C8", "Ctrl+D", () => _ = DuplicateAsync(node.Id), writable));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tree_Delete"), "\uE74D", "Del", () => _ = DeleteAsync(node.Id), writable));
+        return menu;
+    }
+
+    /// <summary>Settings → Appearance → Classic menus (on by default).</summary>
+    private bool ClassicMenus => !_store.IsOpen || Settings.ClassicMenu;
+
+    /// <summary>The classic menus have no icons (as in Orkestro Classic).</summary>
+    private static void WithoutIcons(IList<MenuFlyoutItemBase> items)
+    {
+        foreach (var item in items)
+        {
+            switch (item)
+            {
+                case MenuFlyoutSubItem sub:
+                    sub.Icon = null;
+                    WithoutIcons(sub.Items);
+                    break;
+                case MenuFlyoutItem plain:
+                    plain.Icon = null;
+                    break;
+            }
+        }
+    }
+
+    /// <summary>The right-click menu of Orkestro Classic: its items, names and keys.</summary>
+    private MenuFlyout ClassicNodeMenu(Node node, bool writable)
+    {
+        var menu = new MenuFlyout();
+        menu.Items.Add(Item(L.T("Tree_Edit"), "", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        if (node.IsFolder)
+        {
+            menu.Items.Add(AddMenu(node.Id, writable));
+            menu.Items.Add(Item(L.T("Tree_Rename"), "", "F2", () => StartRename(node.Id), writable));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(L.T("Menu_ImportAny"), "", () => _ = ImportAnyAsync(node.Id), writable));
+            menu.Items.Add(Sub(L.T("Tree_Export"), "",
+                Item(L.T("Tree_ExportRdmShort"), "", () => _ = ExportRdmAsync(node.Id)),
+                Item(L.T("Tree_ExportShareShort"), "", () => _ = ExportShareAsync(node.Id))));
+        }
+        else
+        {
+            menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
+            if (FindTab(node.Id) is not null)
+                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id), node.Username.Length > 0));
+            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
+            menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item(L.T("Tree_Rename"), "", "F2", () => StartRename(node.Id), writable));
+            menu.Items.Add(Item(L.T("Tree_Duplicate"), "", "Ctrl+D", () => _ = DuplicateAsync(node.Id), writable));
+        }
+        menu.Items.Add(new MenuFlyoutSeparator());
+        menu.Items.Add(Item(L.T("Tree_Delete"), "", "Del", () => _ = DeleteAsync(node.Id), writable));
+        WithoutIcons(menu.Items);
         return menu;
     }
 
@@ -477,15 +557,26 @@ public sealed partial class MainWindow
         var writable = unlocked && !_store.ReadOnly;
         var selected = unlocked ? (ConnectionTree.SelectedItem as TreeItem)?.Id : null;
         var session = (Tabs.SelectedItem as TabViewItem)?.Tag as ITabContent;
+        var classic = ClassicMenus;
         var menu = new MenuFlyout();
         var add = AddMenu(unlocked ? TargetFolderId() : null, writable);
         add.IsEnabled = writable;
         menu.Items.Add(add);
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), writable));
-        menu.Items.Add(Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(), writable));
-        menu.Items.Add(Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(), unlocked));
-        menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
+        if (classic)
+        {
+            // As in Orkestro Classic: one Import… for both kinds of file.
+            menu.Items.Add(Item(L.T("Menu_ImportAny"), "", () => _ = ImportAnyAsync(null), writable));
+            menu.Items.Add(Item(L.T("Menu_ExportRdm"), "", () => _ = ExportRdmAsync(), unlocked));
+            menu.Items.Add(Item(L.T("Menu_ExportShareClassic"), "", () => _ = ExportShareAsync(null), unlocked));
+        }
+        else
+        {
+            menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), writable));
+            menu.Items.Add(Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(), writable));
+            menu.Items.Add(Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(), unlocked));
+            menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
+        }
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tab_Close"), "\uE711", "Ctrl+Shift+W", () =>
         {
@@ -511,12 +602,13 @@ public sealed partial class MainWindow
             new MenuFlyoutSeparator(),
             Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData))));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Menu_Settings"), "\uE713", OpenSettings, _store.IsOpen));
+        menu.Items.Add(Item(classic ? L.T("Menu_SettingsClassic") : L.T("Menu_Settings"), "\uE713", "Ctrl+,", OpenSettings, _store.IsOpen));
         menu.Items.Add(Item(L.T("Menu_CheckUpdates"), "\uE895", () => _ = CheckUpdatesAsync(manual: true)));
         if (_store.IsOpen && _store.HasMasterPassword && unlocked)
             menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", Close));
+        if (classic) WithoutIcons(menu.Items);
         ShowMenu(menu, sender as FrameworkElement ?? MenuButton);
     }
 
@@ -714,24 +806,29 @@ public sealed partial class MainWindow
         }
     }
 
-    private async Task ImportShareAsync(string? folderId)
+    private async Task ImportShareAsync(string? folderId, string? path = null)
     {
         if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
-        var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeFilter.Add(ShareFile.Extension);
-        InitializeWithWindow.Initialize(picker, Hwnd);
-        var file = await picker.PickSingleFileAsync();
-        if (file is null) return;
+        if (path is null)
+        {
+            var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+            picker.FileTypeFilter.Add(ShareFile.Extension);
+            InitializeWithWindow.Initialize(picker, Hwnd);
+            var file = await picker.PickSingleFileAsync();
+            if (file is null) return;
+            path = file.Path;
+        }
+        var fileName = Path.GetFileName(path);
         try
         {
-            var text = await File.ReadAllTextAsync(file.Path);
+            var text = await File.ReadAllTextAsync(path);
             if (!ShareFile.IsShareFile(text))
             {
                 await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Share_NotShareFile"));
                 return;
             }
             List<ShareEntry>? entries = null;
-            var ok = await Dialogs.PasswordAsync(L.T("Share_UnlockTitle"), L.F("Share_UnlockNote", file.Name), L.T("Share_Unlock"), async pw =>
+            var ok = await Dialogs.PasswordAsync(L.T("Share_UnlockTitle"), L.F("Share_UnlockNote", fileName), L.T("Share_Unlock"), async pw =>
             {
                 try
                 {

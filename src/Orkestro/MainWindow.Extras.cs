@@ -16,18 +16,50 @@ public sealed partial class MainWindow
 {
     // ---- Remote Desktop Manager (.rdm) ----
 
-    private async Task ImportRdmAsync(string? folderId = null)
+    /// <summary>
+    /// Classic menus → Import…: one file picker for both kinds, as in Orkestro Classic — a file of
+    /// another Orkestro (.orkestro-share) or of Remote Desktop Manager (.rdm, .xml).
+    /// </summary>
+    private async Task ImportAnyAsync(string? folderId)
     {
         if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add(ShareFile.Extension);
         picker.FileTypeFilter.Add(RdmFile.Extension);
         picker.FileTypeFilter.Add(".xml");
         InitializeWithWindow.Initialize(picker, Hwnd);
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
+        string text;
         try
         {
-            var text = await File.ReadAllTextAsync(file.Path);
+            text = await File.ReadAllTextAsync(file.Path);
+        }
+        catch (Exception e)
+        {
+            await Dialogs.MessageAsync(L.T("Share_ImportFailed"), e.Message);
+            return;
+        }
+        if (ShareFile.IsShareFile(text)) await ImportShareAsync(folderId, file.Path);
+        else await ImportRdmAsync(folderId, file.Path);
+    }
+
+    private async Task ImportRdmAsync(string? folderId = null, string? path = null)
+    {
+        if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
+        if (path is null)
+        {
+            var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
+            picker.FileTypeFilter.Add(RdmFile.Extension);
+            picker.FileTypeFilter.Add(".xml");
+            InitializeWithWindow.Initialize(picker, Hwnd);
+            var file = await picker.PickSingleFileAsync();
+            if (file is null) return;
+            path = file.Path;
+        }
+        try
+        {
+            var text = await File.ReadAllTextAsync(path);
             if (RdmFile.IsProtected(text))
             {
                 await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Rdm_Protected"));

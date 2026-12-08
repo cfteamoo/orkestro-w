@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.23
+
+- **Updating no longer asks where to install.** An update goes into the folder of the installed
+  copy, without the "folder already exists" question, and skips the desktop icon and "Ready to
+  install" pages. The first installation is as before.
+- **Remote Desktop sign-in: username, password, then domain.**
+- **Tab bar colours.** "As in Windows" first, "Grey" (as before 0.21) second, "White" third; the
+  other colours are calmer.
+- **Classic menus** (Settings → Appearance, on out of the box): the ☰ menu and the right-click
+  menu of the list are those of Orkestro Classic, with its items, names and keys, without icons.
+  Off: the menus as before, with icons. Menus are always compact now; that switch is gone.
+  - Keys while the list has the keyboard: Ctrl+O edits, Ctrl+D duplicates a connection, F2
+    renames. Ctrl+, opens the settings.
+  - "Import…" takes both Orkestro files and Remote Desktop Manager files.
+- **Settings → Appearance, simpler.** Letter spacing, text contrast and labels under the toolbar
+  icons are gone; row heights are 22, 24 and 28 (a list set to 32 or 36 takes 28).
+- **Toolbar buttons.** The list shows only the buttons on the toolbar; unticking one takes it off
+  the toolbar and into "Add a button", from where it comes back.
+- **Connected servers stand out in the list**, as in Orkestro Classic: the name in bold, the icon
+  green with a pale green inside. A server counts as connected from its VPN and sign-in steps on,
+  until its session ends or fails.
+- **The list follows the tabs**, as in Orkestro Classic: choosing a tab selects its server, opens
+  the folders above it (they stay open) and scrolls to it; clicking the shown tab again does the
+  same. Not while a name is being typed. A click on a connected server in the list shows its tab.
+
 ## 0.22
 
 As in Orkestro X 0.48–0.51.

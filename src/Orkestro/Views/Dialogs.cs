@@ -22,6 +22,14 @@ public interface ITabContent
     void Reconnect()
     {
     }
+
+    /// <summary>
+    /// Open or being opened (from its sign-in and VPN steps on); false once it ended or failed.
+    /// Its server shows as connected in the list (as in Orkestro Classic).
+    /// </summary>
+    bool IsLive { get; }
+
+    event Action? LiveChanged;
 }
 
 /// <summary>
@@ -166,9 +174,10 @@ public static class Dialogs
         var passBox = new PasswordBox { Header = L.T("Prompt_Password") };
         var panel = new StackPanel { Spacing = 10, MinWidth = 320 };
         panel.Children.Add(Text(L.T("Prompt_Note")));
+        // The user name, the password, then the domain (it is usually filled in already).
         panel.Children.Add(userBox);
-        if (withDomain) panel.Children.Add(domainBox);
         panel.Children.Add(passBox);
+        if (withDomain) panel.Children.Add(domainBox);
         var d = new ContentDialog
         {
             Title = host,

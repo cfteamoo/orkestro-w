@@ -33,7 +33,47 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     }
 
     private static readonly string[] LookProperties =
-        [nameof(FontSize), nameof(FontWeight), nameof(CharacterSpacing), nameof(RowHeight), nameof(IconSize), nameof(TextBrush), nameof(IconBrush)];
+        [nameof(FontSize), nameof(FontWeight), nameof(CharacterSpacing), nameof(RowHeight), nameof(IconSize), nameof(TextBrush), nameof(IconBrush), nameof(LiveTint), nameof(TintMargin)];
+
+    private bool _isLive;
+
+    /// <summary>
+    /// Its session is open or being opened (from the sign-in and VPN steps on): the name in bold,
+    /// the icon green with a pale green inside, as in Orkestro Classic.
+    /// </summary>
+    public bool IsLive
+    {
+        get => _isLive;
+        set
+        {
+            if (_isLive == value) return;
+            _isLive = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsLive)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(FontWeight)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IconBrush)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LiveTint)));
+        }
+    }
+
+    // Orkestro Classic's colours of a connected server: #28b14c and rgba(48, 209, 88, 0.18).
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush LiveStroke = new(Windows.UI.Color.FromArgb(0xff, 0x28, 0xb1, 0x4c));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush LiveFill = new(Windows.UI.Color.FromArgb(0x2e, 0x30, 0xd1, 0x58));
+    private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush NoTint = new(Microsoft.UI.Colors.Transparent);
+
+    /// <summary>The pale green inside the icon of a connected server.</summary>
+    public Microsoft.UI.Xaml.Media.Brush LiveTint => _isLive ? LiveFill : NoTint;
+
+    /// <summary>Where the inside of the icon is: the screen of the monitor, the window of the terminal.</summary>
+    public Microsoft.UI.Xaml.Thickness TintMargin
+    {
+        get
+        {
+            var s = IconSize;
+            return Kind == NodeKind.Rdp
+                ? new Microsoft.UI.Xaml.Thickness(0.1 * s, 0.14 * s, 0.1 * s, 0.32 * s)
+                : new Microsoft.UI.Xaml.Thickness(0.08 * s, 0.12 * s, 0.08 * s, 0.12 * s);
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -65,12 +105,14 @@ public sealed partial class TreeItem : INotifyPropertyChanged
 
     // How the row looks (Settings → Appearance), as it is now.
     public double FontSize => ListLook.Current.FontSize;
-    public Windows.UI.Text.FontWeight FontWeight => ListLook.Current.FontWeight;
+    public Windows.UI.Text.FontWeight FontWeight => _isLive
+        ? new Windows.UI.Text.FontWeight { Weight = (ushort)Math.Min(900, Math.Max(600, ListLook.Current.FontWeight.Weight + 200)) }
+        : ListLook.Current.FontWeight;
     public int CharacterSpacing => ListLook.Current.CharacterSpacing;
     public double RowHeight => ListLook.Current.RowHeight;
     public double IconSize => ListLook.Current.IconSize;
     public Microsoft.UI.Xaml.Media.Brush TextBrush => ListLook.Current.Text;
-    public Microsoft.UI.Xaml.Media.Brush IconBrush => ListLook.Current.IconFor(Kind);
+    public Microsoft.UI.Xaml.Media.Brush IconBrush => _isLive ? LiveStroke : ListLook.Current.IconFor(Kind);
 
     public bool IsExpanded
     {

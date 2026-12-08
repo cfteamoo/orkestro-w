@@ -272,13 +272,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Weight_Regular" xml:space="preserve"><value>Regular</value></data>
   <data name="Weight_Medium" xml:space="preserve"><value>Medium</value></data>
   <data name="Weight_Semibold" xml:space="preserve"><value>Semibold</value></data>
-  <data name="Appearance_LetterSpacing" xml:space="preserve"><value>Letter spacing</value></data>
-  <data name="Spacing_Normal" xml:space="preserve"><value>Normal</value></data>
-  <data name="Spacing_Tight" xml:space="preserve"><value>Tighter</value></data>
-  <data name="Spacing_Tighter" xml:space="preserve"><value>Tightest</value></data>
-  <data name="Appearance_Contrast" xml:space="preserve"><value>Text contrast</value></data>
-  <data name="Contrast_High" xml:space="preserve"><value>High</value></data>
-  <data name="Contrast_Normal" xml:space="preserve"><value>Normal</value></data>
   <data name="Appearance_RowHeight" xml:space="preserve"><value>Row height</value></data>
   <data name="Appearance_IconSize" xml:space="preserve"><value>Icon size</value></data>
   <data name="Appearance_IconColor" xml:space="preserve"><value>Icon colour</value></data>
@@ -305,9 +298,9 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_ToolbarSize" xml:space="preserve"><value>Size</value></data>
   <data name="ToolbarSize_Medium" xml:space="preserve"><value>Medium</value></data>
   <data name="ToolbarSize_Large" xml:space="preserve"><value>Large</value></data>
-  <data name="Appearance_ToolbarLabels" xml:space="preserve"><value>Labels under the icons</value></data>
   <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Buttons</value></data>
-  <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Tick the buttons to show; drag them to change the order.</value></data>
+  <data name="Appearance_ToolbarAdd" xml:space="preserve"><value>Add a button</value></data>
+  <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Untick a button to take it off the toolbar; drag to change the order.</value></data>
   <data name="Color_standard" xml:space="preserve"><value>As in Windows</value></data>
   <data name="Color_white" xml:space="preserve"><value>White</value></data>
   <data name="Color_gray" xml:space="preserve"><value>Grey</value></data>
@@ -342,20 +335,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Toolbar_Name_Collapse" xml:space="preserve"><value>Collapse all folders</value></data>
   <data name="Toolbar_Name_Sort" xml:space="preserve"><value>Connection order</value></data>
   <data name="Toolbar_Name_Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Toolbar_Short_Add" xml:space="preserve"><value>New</value></data>
-  <data name="Toolbar_Short_NewFolder" xml:space="preserve"><value>Folder</value></data>
-  <data name="Toolbar_Short_Search" xml:space="preserve"><value>Search</value></data>
-  <data name="Toolbar_Short_NewRdp" xml:space="preserve"><value>RDP</value></data>
-  <data name="Toolbar_Short_NewSsh" xml:space="preserve"><value>SSH</value></data>
-  <data name="Toolbar_Short_Properties" xml:space="preserve"><value>Edit</value></data>
-  <data name="Toolbar_Short_CopyUser" xml:space="preserve"><value>User</value></data>
-  <data name="Toolbar_Short_CopyPass" xml:space="preserve"><value>Password</value></data>
-  <data name="Toolbar_Short_Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="Toolbar_Short_Collapse" xml:space="preserve"><value>Collapse</value></data>
-  <data name="Toolbar_Short_Sort" xml:space="preserve"><value>Order</value></data>
-  <data name="Toolbar_Short_Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Appearance_Compact" xml:space="preserve"><value>Compact menus</value></data>
-  <data name="Appearance_CompactHint" xml:space="preserve"><value>Lower rows in the right-click menus and ☰.</value></data>
   <data name="Editor_Advanced" xml:space="preserve"><value>Advanced settings</value></data>
   <data name="Editor_AdvancedChanged" xml:space="preserve"><value>Advanced settings (changed: {0})</value></data>
   <data name="Settings_Done" xml:space="preserve"><value>Done</value></data>
@@ -374,6 +353,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Classic menus</value></data>
+  <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>The ☰ and right-click menus of Orkestro Classic: its items and keys, without icons. Off: menus with icons.</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Servers and folders can't be moved with the mouse by accident.</value></data>
   <data name="Perf_Title" xml:space="preserve"><value>Performance</value></data>
@@ -454,5 +435,10 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Menu_Tools" xml:space="preserve"><value>Tools</value></data>
   <data name="Menu_Help" xml:space="preserve"><value>Help</value></data>
   <data name="Menu_GitHub" xml:space="preserve"><value>Orkestro on GitHub</value></data>
+  <data name="Menu_ImportAny" xml:space="preserve"><value>Import…</value></data>
+  <data name="Menu_ExportShareClassic" xml:space="preserve"><value>Export for Orkestro…</value></data>
+  <data name="Menu_SettingsClassic" xml:space="preserve"><value>Settings…</value></data>
+  <data name="Tree_ExportRdmShort" xml:space="preserve"><value>Remote Desktop Manager…</value></data>
+  <data name="Tree_ExportShareShort" xml:space="preserve"><value>Orkestro…</value></data>
   <data name="Menu_Exit" xml:space="preserve"><value>Exit</value></data>
 </root>

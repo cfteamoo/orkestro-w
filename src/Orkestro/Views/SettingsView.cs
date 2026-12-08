@@ -212,9 +212,9 @@ public sealed partial class SettingsView : Grid
             S.TabBarFullWidth = v;
             await SaveAndApply();
         });
-        Toggle(L.T("Appearance_Compact"), L.T("Appearance_CompactHint"), S.CompactView, async v =>
+        Toggle(L.T("Appearance_ClassicMenu"), L.T("Appearance_ClassicMenuHint"), S.ClassicMenu, async v =>
         {
-            S.CompactView = v;
+            S.ClassicMenu = v;
             await SaveAndApply();
         });
 
@@ -242,18 +242,7 @@ public sealed partial class SettingsView : Grid
                 S.ListFontWeight = v;
                 await SaveAndApply();
             });
-        Combo(L.T("Appearance_LetterSpacing"), "", new[] { ("normal", L.T("Spacing_Normal")), ("tight", L.T("Spacing_Tight")), ("tighter", L.T("Spacing_Tighter")) },
-            S.ListLetterSpacing, async v =>
-            {
-                S.ListLetterSpacing = v;
-                await SaveAndApply();
-            });
-        Combo(L.T("Appearance_Contrast"), "", new[] { ("high", L.T("Contrast_High")), ("normal", L.T("Contrast_Normal")) }, S.Contrast, async v =>
-        {
-            S.Contrast = v;
-            await SaveAndApply();
-        });
-        Combo(L.T("Appearance_RowHeight"), "", new[] { 22, 24, 28, 32, 36 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
+        Combo(L.T("Appearance_RowHeight"), "", new[] { 22, 24, 28 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListRowHeight), async v =>
         {
             S.ListRowHeight = int.Parse(v, CultureInfo.InvariantCulture);
             await SaveAndApply();
@@ -323,11 +312,6 @@ public sealed partial class SettingsView : Grid
         Combo(L.T("Appearance_ToolbarSize"), "", new[] { ("medium", L.T("ToolbarSize_Medium")), ("large", L.T("ToolbarSize_Large")) }, S.ToolbarSize, async v =>
         {
             S.ToolbarSize = v;
-            await SaveAndApply();
-        });
-        Toggle(L.T("Appearance_ToolbarLabels"), "", S.ToolbarLabels, async v =>
-        {
-            S.ToolbarLabels = v;
             await SaveAndApply();
         });
         ToolbarButtonsCard();
@@ -490,10 +474,13 @@ public sealed partial class SettingsView : Grid
     }
 
     /// <summary>Which toolbar buttons show and in which order: tick them, drag them up and down.</summary>
+    /// <summary>
+    /// The toolbar's buttons: the list holds only the buttons on the toolbar (ticked; dragged to
+    /// change the order). Unticked, a button leaves the toolbar and the list and goes into
+    /// "Add a button", from where it comes back at the end.
+    /// </summary>
     private void ToolbarButtonsCard()
     {
-        var shown = S.ToolbarButtons;
-        var order = shown.Concat(AppSettings.AllToolbarButtons.Where(k => !shown.Contains(k))).ToList();
         var list = new ListView
         {
             SelectionMode = ListViewSelectionMode.None,
@@ -502,42 +489,77 @@ public sealed partial class SettingsView : Grid
             AllowDrop = true,
             MinWidth = 260,
         };
+        var addMenu = new MenuFlyout();
+        var addButton = new DropDownButton { Content = L.T("Appearance_ToolbarAdd"), Flyout = addMenu };
         async Task Save()
         {
-            S.ToolbarButtons = list.Items.OfType<ListViewItem>()
-                .Where(i => i.Content is Grid g && g.Children.OfType<CheckBox>().FirstOrDefault() is { IsChecked: true })
-                .Select(i => (string)i.Tag)
-                .ToList();
+            S.ToolbarButtons = list.Items.OfType<ListViewItem>().Select(i => (string)i.Tag).ToList();
             await SaveAndApply();
         }
-        foreach (var key in order)
+        (string Glyph, string Name)? Catalog(string key)
         {
             var (_, glyph, name) = MainWindow.ToolbarCatalog.FirstOrDefault(c => c.Key == key);
-            if (name is null) continue;
+            return name is null ? null : (glyph, L.T(string.Concat("Toolbar_Name_", name)));
+        }
+        void UpdateAdd() => addButton.IsEnabled = addMenu.Items.Count > 0;
+        void AddRow(string key)
+        {
+            if (Catalog(key) is not { } c) return;
             var grid = new Grid { ColumnSpacing = 8 };
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var check = new CheckBox { IsChecked = shown.Contains(key), MinWidth = 0 };
-            check.Click += async (_, _) => await Save();
+            var check = new CheckBox { IsChecked = true, MinWidth = 0 };
             grid.Children.Add(check);
-            var icon = new FontIcon { Glyph = glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+            var icon = new FontIcon { Glyph = c.Glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
             SetColumn(icon, 1);
             grid.Children.Add(icon);
-            var text = new TextBlock { Text = L.T(string.Concat("Toolbar_Name_", name)), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+            var text = new TextBlock { Text = c.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
             SetColumn(text, 2);
             grid.Children.Add(text);
-            var grip = new FontIcon { Glyph = "", FontSize = 14, Style = FormLook.Styled("OrkSecondaryIcon"), VerticalAlignment = VerticalAlignment.Center };
+            var grip = new FontIcon { Glyph = "\uE76F", FontSize = 14, Style = FormLook.Styled("OrkSecondaryIcon"), VerticalAlignment = VerticalAlignment.Center };
             SetColumn(grip, 3);
             grid.Children.Add(grip);
-            list.Items.Add(new ListViewItem { Content = grid, Tag = key, HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36 });
+            var row = new ListViewItem { Content = grid, Tag = key, HorizontalContentAlignment = HorizontalAlignment.Stretch, MinHeight = 36 };
+            check.Click += async (_, _) =>
+            {
+                // Unticked: off the toolbar and out of the list, into "Add a button".
+                list.Items.Remove(row);
+                AddChoice(key);
+                await Save();
+            };
+            list.Items.Add(row);
         }
+        void AddChoice(string key)
+        {
+            if (Catalog(key) is not { } c) return;
+            var item = new MenuFlyoutItem { Text = c.Name, Icon = new FontIcon { Glyph = c.Glyph } };
+            item.Click += async (_, _) =>
+            {
+                addMenu.Items.Remove(item);
+                UpdateAdd();
+                AddRow(key);
+                await Save();
+            };
+            // In the catalogue's order.
+            var order = Array.IndexOf(AppSettings.AllToolbarButtons, key);
+            var at = addMenu.Items.OfType<MenuFlyoutItem>().TakeWhile(i => Array.IndexOf(AppSettings.AllToolbarButtons, (string)i.Tag) < order).Count();
+            item.Tag = key;
+            addMenu.Items.Insert(at, item);
+            Menus.Prepare(addMenu);
+            UpdateAdd();
+        }
+        var shown = S.ToolbarButtons;
+        foreach (var key in shown) AddRow(key);
+        foreach (var key in AppSettings.AllToolbarButtons.Where(k => !shown.Contains(k))) AddChoice(key);
+        UpdateAdd();
         list.DragItemsCompleted += async (_, _) => await Save();
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtons") });
         panel.Children.Add(new TextBlock { Text = L.T("Appearance_ToolbarButtonsHint"), Style = FormLook.Styled("OrkHint") });
         panel.Children.Add(list);
+        panel.Children.Add(addButton);
         Add(new Border
         {
             Child = panel,
