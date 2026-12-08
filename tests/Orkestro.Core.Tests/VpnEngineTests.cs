@@ -61,7 +61,7 @@ public class VpnEngineTests
     private static readonly VpnSwitch NoSwitch = new(false, false, new HashSet<string>());
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(10);
 
-    private static VpnEngine Engine(FakeVpn vpn) => new(vpn)
+    private static VpnEngine Engine(IVpnOps vpn) => new(vpn)
     {
         Poll = TimeSpan.FromMilliseconds(10),
         ConnectingLimit = TimeSpan.FromSeconds(20),
