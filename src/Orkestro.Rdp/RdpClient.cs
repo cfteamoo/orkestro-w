@@ -63,6 +63,7 @@ public sealed class RdpClient : IDisposable
     {
         var clsid = ClassIds.FirstOrDefault(IsRegistered) ?? throw new NotSupportedException("the Remote Desktop client of Windows is not installed");
         Trace?.Invoke($"create {clsid}");
+        var made = System.Diagnostics.Stopwatch.StartNew();
         _owner = parentWindow;
         var context = SynchronizationContext.Current;
         try
@@ -81,7 +82,7 @@ public sealed class RdpClient : IDisposable
             // Whatever WinForms did, the thread keeps the app's own context.
             if (SynchronizationContext.Current != context) SynchronizationContext.SetSynchronizationContext(context);
         }
-        Trace?.Invoke("created");
+        Trace?.Invoke($"created in {made.ElapsedMilliseconds} ms");
     }
 
     /// <summary>Steps of a session, for the app's log (never passwords).</summary>

@@ -32,7 +32,14 @@ public sealed partial class MainWindow : Window
 
     private bool _locked;
 
+    /// <summary>The tab strip's height: Windows' own window buttons (title bar "standard").</summary>
+    private const double StripHeight = 32;
+
     private TabViewItem? _draggedTab;
+    private TabViewItem? _pressedTab;
+    private bool _tabDragging;
+    private bool _dropAtEnd;
+    private bool _closed;
 
     public MainWindow()
     {
@@ -87,32 +94,51 @@ public sealed partial class MainWindow : Window
                 var transitions = new Microsoft.UI.Xaml.Media.Animation.TransitionCollection();
                 transitions.Add(new Microsoft.UI.Xaml.Media.Animation.ReorderThemeTransition());
                 list.ItemContainerTransitions = transitions;
+                // The strip keeps its height without tabs too. WinUI's strip is as high as its tabs:
+                // with none it was a few points high, its bottom line ran across the top of the window
+                // and the window moved only by that line.
+                list.MinHeight = StripHeight;
             }
         };
+        // Dragging a tab. WinUI names the first tab as the dragged one whatever tab it is (the log
+        // showed "tab 3" pressed, "tab 1" dragged): the dragged tab is the one pressed.
         Tabs.TabDragStarting += (_, e) =>
         {
-            _draggedTab = e.Tab;
-            Log.Info($"tab drag: start, tab {Tabs.TabItems.IndexOf(e.Tab) + 1} of {Tabs.TabItems.Count}");
+            _draggedTab = _pressedTab is { } pressed && Tabs.TabItems.Contains(pressed) ? pressed : e.Tab;
+            _tabDragging = true;
+            _dropAtEnd = false;
+            // The empty part of the strip moves the window, and Windows takes nothing dropped there
+            // (the tab came back, the pointer showed "no"): while a tab is dragged it is no longer
+            // the window's moving part, so a tab can be dropped after the last one.
+            try
+            {
+                SetTitleBar(TitleBarSpot);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("title bar", ex);
+            }
+            Log.Info($"tab drag: start, tab {Tabs.TabItems.IndexOf(_draggedTab) + 1} of {Tabs.TabItems.Count}");
         };
         Tabs.TabDragCompleted += (_, e) =>
         {
-            Log.Info($"tab drag: end {e.DropResult}, tab now {Tabs.TabItems.IndexOf(e.Tab) + 1}");
+            _tabDragging = false;
+            var tab = _draggedTab;
             _draggedTab = null;
-            UpdateNativeViews();
-        };
-        // A tab dropped on the strip after the last tab goes to the end.
-        Tabs.TabStripDragOver += (_, e) =>
-        {
-            if (_draggedTab is not null) e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
-        };
-        Tabs.TabStripDrop += (_, e) =>
-        {
-            if (_draggedTab is not { } tab || !Tabs.TabItems.Contains(tab)) return;
-            Log.Info("tab drag: dropped on the strip");
-            if (Tabs.TabItems.IndexOf(tab) == Tabs.TabItems.Count - 1) return;
-            Tabs.TabItems.Remove(tab);
-            Tabs.TabItems.Add(tab);
-            Tabs.SelectedItem = tab;
+            if (_dropAtEnd && tab is not null && Tabs.TabItems.Contains(tab) && Tabs.TabItems.IndexOf(tab) != Tabs.TabItems.Count - 1)
+            {
+                Tabs.TabItems.Remove(tab);
+                Tabs.TabItems.Add(tab);
+                Tabs.SelectedItem = tab;
+            }
+            _dropAtEnd = false;
+            Log.Info($"tab drag: end {e.DropResult}, tab now {(tab is null ? 0 : Tabs.TabItems.IndexOf(tab) + 1)} of {Tabs.TabItems.Count}");
+            // The window's moving part is the empty part of the strip again.
+            _titleBarAt = default;
+            QueueTitleBarRegion();
+            // The selection as it is now, once: while the tab was dragged and dropped, WinUI selected
+            // another tab for a moment, and that tab's session came on the screen (a flash).
+            ApplyTabSelection();
         };
         // A press on a tab goes to the log: when a tab cannot be dragged, the log shows whether the
         // press reached the tab at all (the part of the strip that moves the window takes presses for itself).
@@ -332,9 +358,17 @@ public sealed partial class MainWindow : Window
     /// <summary>White text for tabs on a dark tab bar (Settings → Appearance); null: the theme's own.</summary>
     private Brush? _tabText;
 
+    private static readonly bool MicaSupported = Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported();
+
+    /// <summary>The selected tab's colour, which is also the sessions' area under it (one brush, in the TabView's resources).</summary>
+    private SolidColorBrush SelectedTabBrush => (SolidColorBrush)Tabs.Resources["TabViewItemHeaderBackgroundSelected"];
+
     /// <summary>
-    /// The colours of Settings → Appearance: by default a white sidebar and a grey tab bar
-    /// (#e1e2e6) in the light theme, darker ones in the dark theme.
+    /// The colours of Settings → Appearance. By default "As in Windows": the tab bar is Windows'
+    /// own window material (Mica, as File Explorer and Notepad: tinted by the desktop picture, grey
+    /// while the window is not active), the sidebar, the selected tab and the sessions' area a light
+    /// layer over it. Without Mica (Windows 10) a grey tab bar (#e1e2e6) and a white sidebar; darker
+    /// ones in the dark theme.
     /// </summary>
     private void ApplyColors()
     {
@@ -350,10 +384,34 @@ public sealed partial class MainWindow : Window
             fullWidth = Settings.TabBarFullWidth;
         }
         var barColor = bar is null ? (dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6)) : Hex(bar);
-        Root.Background = new SolidColorBrush(barColor);
-        SidebarBackground.Background = new SolidColorBrush(sidebar is null ? (dark ? Rgb(0x26, 0x26, 0x26) : Rgb(0xec, 0xed, 0xee)) : Hex(sidebar));
+        var mica = bar is null && MicaSupported;
+        try
+        {
+            if (mica && SystemBackdrop is not MicaBackdrop)
+                SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
+            else if (!mica && SystemBackdrop is not null)
+                SystemBackdrop = null;
+        }
+        catch (Exception e)
+        {
+            Log.Error("mica", e);
+            mica = false;
+        }
+        // Over Mica the window itself is clear: the material shows through.
+        Root.Background = mica ? null : new SolidColorBrush(barColor);
+        // The light layer of Windows over Mica (as File Explorer's), or the opaque colour of a session's area.
+        var layer = SelectedTabBrush;
+        layer.Color = mica
+            ? (dark ? Color.FromArgb(0x73, 0x3a, 0x3a, 0x3a) : Color.FromArgb(0xb3, 0xff, 0xff, 0xff))
+            : (dark ? Rgb(0x28, 0x28, 0x28) : Rgb(0xf9, 0xf9, 0xf9));
+        SessionHost.Background = layer;
+        SidebarBackground.Background = sidebar is not null ? new SolidColorBrush(Hex(sidebar))
+            : mica ? layer
+            : new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : _store.IsOpen ? Rgb(0xff, 0xff, 0xff) : Rgb(0xec, 0xed, 0xee));
         // Across the full width: the sidebar's top row is part of the tab bar.
-        SidebarTop.Background = fullWidth ? new SolidColorBrush(barColor) : null;
+        Grid.SetRow(SidebarBackground, fullWidth ? 1 : 0);
+        Grid.SetRowSpan(SidebarBackground, fullWidth ? 1 : 2);
+        SidebarTop.Background = fullWidth && !mica ? new SolidColorBrush(barColor) : null;
         var light = lightText || dark;
         _tabText = lightText ? new SolidColorBrush(Colors.White) : null;
         foreach (var b in new[] { MenuButton }.Concat(ToolbarPanel.Children.OfType<Button>()))
@@ -390,6 +448,7 @@ public sealed partial class MainWindow : Window
     {
         var at = e.OriginalSource as DependencyObject;
         while (at is not null and not TabViewItem) at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
+        _pressedTab = at as TabViewItem;
         if (at is TabViewItem tab)
             Log.Info($"tab press: tab {Tabs.TabItems.IndexOf(tab) + 1} of {Tabs.TabItems.Count}{(ReferenceEquals(tab, Tabs.SelectedItem) ? ", selected" : "")}");
         else
@@ -399,9 +458,26 @@ public sealed partial class MainWindow : Window
     private (double X, double Width) _titleBarAt;
     private bool _titleBarQueued;
 
+    /// <summary>A tab dragged over the empty part of the strip: dropped there, it goes to the end.</summary>
+    private void DragRegion_DragOver(object sender, DragEventArgs e)
+    {
+        if (!_tabDragging || _draggedTab is null) return;
+        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        e.DragUIOverride.IsCaptionVisible = false;
+    }
+
+    private void DragRegion_Drop(object sender, DragEventArgs e)
+    {
+        if (!_tabDragging || _draggedTab is null) return;
+        // Moved when the drag is over (TabDragCompleted): not while WinUI is still dragging it.
+        _dropAtEnd = true;
+        e.AcceptedOperation = Windows.ApplicationModel.DataTransfer.DataPackageOperation.Move;
+        Log.Info("tab drag: dropped after the last tab");
+    }
+
     private void QueueTitleBarRegion()
     {
-        if (_titleBarQueued) return;
+        if (_titleBarQueued || _tabDragging || _closed) return;
         if (DragRegion.XamlRoot is null || DragRegion.ActualWidth < 1) return;
         var x = DragRegion.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0)).X;
         var at = (Math.Round(x), Math.Round(DragRegion.ActualWidth));
@@ -414,6 +490,8 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(() =>
         {
             _titleBarQueued = false;
+            // Closed meanwhile (the log showed "window has already been closed"), or a tab dragged.
+            if (_closed || _tabDragging) return;
             try
             {
                 SetTitleBar(DragRegion);
@@ -509,6 +587,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClosed(object sender, WindowEventArgs args)
     {
+        _closed = true;
         CloseSheets();
         _vpnTimer?.Stop();
         var disconnectVpns = _store.IsOpen && _store.Status == VaultStatus.Unlocked && Settings.VpnDisconnectOnQuit;

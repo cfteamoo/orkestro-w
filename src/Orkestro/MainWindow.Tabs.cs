@@ -268,6 +268,19 @@ public sealed partial class MainWindow
 
     private void Tabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        // While a tab is dragged, and when it is dropped, WinUI selects other tabs for a moment
+        // (by number first, then the tab itself): the selection is shown once the drag is over.
+        if (_tabDragging)
+        {
+            Log.Info($"tab selection while dragging: tab {Tabs.TabItems.IndexOf(Tabs.SelectedItem) + 1}, left for the end of the drag");
+            return;
+        }
+        ApplyTabSelection();
+    }
+
+    /// <summary>Show the selected tab's session; the others stay as they are, hidden.</summary>
+    private void ApplyTabSelection()
+    {
         // While a tab is being closed or moved there is no selected tab for a moment: nothing to
         // show for that (the sessions would leave the screen and come back).
         if (Tabs.SelectedItem is null && Tabs.TabItems.Count > 0) return;

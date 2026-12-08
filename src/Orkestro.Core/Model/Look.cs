@@ -3,7 +3,8 @@ namespace Orkestro.Core.Model;
 /// <summary>Colours of the appearance settings (Orkestro Classic's src/shared/theme.ts and icons).</summary>
 public static class Look
 {
-    public static readonly string[] SidebarColors = ["white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+    /// <summary>"standard": as in Windows (a light layer over the window's material, or white without it).</summary>
+    public static readonly string[] SidebarColors = ["standard", "white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
     public static readonly string[] TabBarColors = ["standard", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
@@ -59,7 +60,7 @@ public static class Look
     public static bool IsHex(string s) => s.Length == 7 && s[0] == '#' && s.Skip(1).All(Uri.IsHexDigit);
 
     /// <summary>A sample colour for a choice of the list (for the settings' colour squares).</summary>
-    public static string SidebarSample(string choice) => Sidebar.GetValueOrDefault(choice, "#ffffff");
+    public static string SidebarSample(string choice) => choice == "standard" ? "#f4f6f9" : Sidebar.GetValueOrDefault(choice, "#ffffff");
 
     public static string TabBarSample(string choice) => choice == "standard" ? StandardTabBar : TabBar.GetValueOrDefault(choice, StandardTabBar);
 

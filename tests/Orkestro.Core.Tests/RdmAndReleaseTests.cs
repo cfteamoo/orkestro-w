@@ -147,6 +147,17 @@ public class LookTests
         Assert.Null(Orkestro.Core.Model.Look.TabBarColor("white", "", dark: true).Color);
     }
 
+    /// <summary>Out of the box both follow Windows: no colour of their own (the window's material shows).</summary>
+    [Fact]
+    public void Sidebar_and_tab_bar_are_as_in_windows_by_default()
+    {
+        var settings = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.Equal("standard", settings.SidebarColor);
+        Assert.Equal("standard", settings.TabBarColor);
+        Assert.Null(Orkestro.Core.Model.Look.SidebarColor("standard", "", dark: false));
+        Assert.Equal("standard", Orkestro.Core.Model.Look.SidebarColors[0]);
+    }
+
     [Theory]
     [InlineData("Ромашка (АБ-3)", "Ромашка")]
     [InlineData("Ромашка", "Ромашка")]

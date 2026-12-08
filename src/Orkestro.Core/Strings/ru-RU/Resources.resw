@@ -315,7 +315,7 @@
   <data name="Appearance_ToolbarLabels" xml:space="preserve"><value>Подписи под значками</value></data>
   <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Кнопки</value></data>
   <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Отметьте нужные кнопки; перетащите, чтобы изменить порядок.</value></data>
-  <data name="Color_standard" xml:space="preserve"><value>Стандартный</value></data>
+  <data name="Color_standard" xml:space="preserve"><value>Как в Windows</value></data>
   <data name="Color_white" xml:space="preserve"><value>Белый</value></data>
   <data name="Color_gray" xml:space="preserve"><value>Серый</value></data>
   <data name="Color_blue" xml:space="preserve"><value>Синий</value></data>

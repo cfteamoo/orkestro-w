@@ -174,6 +174,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             ShowStatus(L.T("Vpn_Failed"), busy: false, details: error, canReconnect: true);
             return;
         }
+        // The Remote Desktop control is made on the window's thread and takes a moment (the first one
+        // up to a second): the new tab is drawn first. Made at once, it held up WinUI's own drawing of
+        // the selected tab, which showed grey, with a frame and a white corner, until the control was there.
+        await Frames.AfterAsync(2);
+        if (_closing) return;
         Connect(node);
     }
 
@@ -182,11 +187,16 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         ShowStatus(L.F("Session_ConnectingTo", node.Host), busy: true);
         _hideTimer.Stop();
         _scaleTimer.Stop();
+        // Connect again over a working session: the old session is over from here on. Still marked
+        // connected, the new control's window came on the screen at once, empty and white, over the
+        // "connecting" page.
+        _connected = false;
+        HideNow();
         _shown = false;
         _loginDone = false;
-        _snapshot.Source = null;
         _client?.Dispose();
         _client = null;
+        _snapshot.Source = null;
         try
         {
             _client = new RdpClient(_window.Hwnd);
@@ -199,9 +209,20 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         }
         // The client's events come from inside the control: the work is done a moment later, on the
         // window's own queue, not inside them.
-        _client.Connected += () => DispatcherQueue.TryEnqueue(OnConnected);
-        _client.LoginComplete += () => DispatcherQueue.TryEnqueue(OnLoginComplete);
-        _client.Disconnected += (reason, text) => DispatcherQueue.TryEnqueue(() => OnDisconnected(reason, text));
+        // Only this control's events count: a control closed by a new connection may still report.
+        var client = _client;
+        _client.Connected += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(client, _client)) OnConnected();
+        });
+        _client.LoginComplete += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(client, _client)) OnLoginComplete();
+        });
+        _client.Disconnected += (reason, text) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(client, _client)) OnDisconnected(reason, text);
+        });
 
         var s = _window.Settings;
         string Own(string key, bool global) => node.Get(key) switch

@@ -82,8 +82,9 @@ public sealed partial class MainWindow
             MenuButton.ClearValue(FrameworkElement.WidthProperty);
             MenuButton.ClearValue(FrameworkElement.HeightProperty);
         }
-        TopRow.Height = new GridLength(labels ? (large ? 58 : 52) : 44);
-        Tabs.VerticalAlignment = labels ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
+        // The tab strip is 32 (Windows' window buttons); larger toolbar buttons make the row taller, the tabs stay at its foot.
+        TopRow.Height = new GridLength(labels ? (large ? 58 : 52) : large ? 40 : StripHeight);
+        Tabs.VerticalAlignment = labels || large ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
     }
 
     private void Toolbar_Click(object sender, RoutedEventArgs e)

@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.21
+
+- Colours as in Windows by default: the tab bar is Windows' own window material (Mica, as in File
+  Explorer and Notepad: tinted by the desktop picture, grey while the window is not active), the
+  sidebar, the selected tab and the sessions' area a light layer over it. Settings → Appearance:
+  "As in Windows" (was "Standard") for the tab bar, and a new first choice for the sidebar. Without
+  Mica (Windows 10) the grey tab bar and white sidebar as before.
+- The tab strip is as high as Windows' window buttons: 32 (tabs 30 with 2 above them), as in File
+  Explorer (30) and Notepad (29). Version 0.19 had made it higher (44) by a wrong measurement.
+- The tab strip keeps its height without tabs: no line across the top of the window, and the
+  whole empty strip moves the window (it moved only by that line).
+- The sessions' area has a square corner (it was rounded until a Remote Desktop picture covered it).
+- The first tab no longer shows grey with a white corner for a moment: the Remote Desktop control is
+  made once the tab is drawn. The log says how long making it took.
+- Tabs: a tab dropped after the last tab goes to the end (the empty part of the strip moves the
+  window, and Windows took nothing dropped there; while a tab is dragged it does not). The dragged
+  tab is the one pressed (WinUI named the first tab, whatever tab was dragged). No flash of another
+  session when a dragged tab is dropped.
+- Reconnect over a working session shows the "connecting" page instead of an empty white window.
+- No "window has already been closed" error in the log when Orkestro closes.
+
 ## 0.20
 
 - Fix: Orkestro 0.19 closed when a Remote Desktop tab was closed. The session was ended inside

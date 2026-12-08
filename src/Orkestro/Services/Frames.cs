@@ -14,6 +14,14 @@ public static class Frames
     /// After that many frames, or a quarter of a second (a minimized window draws no frames); the
     /// action runs on the window's queue, not inside the frame.
     /// </summary>
+    /// <summary>Awaitable: continues once WinUI has drawn that many frames.</summary>
+    public static Task AfterAsync(int frames)
+    {
+        var done = new TaskCompletionSource();
+        After(frames, () => done.TrySetResult());
+        return done.Task;
+    }
+
     public static void After(int frames, Action action)
     {
         var left = Math.Max(1, frames);

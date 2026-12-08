@@ -268,10 +268,10 @@ public sealed class AppSettings(JsonObject json)
         set => Json["compactView"] = value;
     }
 
-    /// <summary>white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
+    /// <summary>standard (as in Windows), white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
     public string SidebarColor
     {
-        get => S("sidebarColor", "white");
+        get => S("sidebarColor", "standard");
         set => Json["sidebarColor"] = value;
     }
 

@@ -307,7 +307,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_ToolbarLabels" xml:space="preserve"><value>Labels under the icons</value></data>
   <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Buttons</value></data>
   <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Tick the buttons to show; drag them to change the order.</value></data>
-  <data name="Color_standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Color_standard" xml:space="preserve"><value>As in Windows</value></data>
   <data name="Color_white" xml:space="preserve"><value>White</value></data>
   <data name="Color_gray" xml:space="preserve"><value>Grey</value></data>
   <data name="Color_blue" xml:space="preserve"><value>Blue</value></data>
