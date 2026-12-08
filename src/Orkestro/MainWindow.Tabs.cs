@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Orkestro.Core.Model;
 using Orkestro.Core.Vault;
+using Orkestro.Services;
 using Orkestro.Views;
 
 namespace Orkestro;
@@ -241,7 +242,7 @@ public sealed partial class MainWindow
         UpdateEmptyState();
         UpdateNativeViews();
         Log.Info($"tab closed: {content.GetType().Name}, {Tabs.TabItems.Count} left");
-        Services.Frames.After(3, () =>
+        Frames.After(3, () =>
         {
             content.Close();
             Log.Info("tab closed: session ended");
