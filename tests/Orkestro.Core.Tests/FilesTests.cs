@@ -113,6 +113,34 @@ public class FileFormatTests
         Assert.Equal(new[] { ".config", ".env", "notes" }, list.Select(e => e.Name));
     }
 
+    private static RemoteEntry F(string name, long size, int day, bool dir = false, string owner = "web") =>
+        new(name, "/x/" + name, dir, false, dir ? -1 : size, new DateTime(2026, 12, day), dir ? 0x1ed : 0x1a4, owner);
+
+    [Fact]
+    public void Sorted_by_size_folders_stay_first()
+    {
+        var all = new[] { F("b.log", 300, 3), F("logs", 0, 9, dir: true), F("a.txt", 10, 5), F("c.tar.gz", 9000, 1), F("assets", 0, 2, dir: true) };
+        Assert.Equal(new[] { "assets", "logs", "a.txt", "b.log", "c.tar.gz" }, FileFormat.Sorted(all, true, FileSort.Size).Select(e => e.Name));
+        Assert.Equal(new[] { "assets", "logs", "c.tar.gz", "b.log", "a.txt" }, FileFormat.Sorted(all, true, FileSort.Size, descending: true).Select(e => e.Name));
+    }
+
+    [Fact]
+    public void Sorted_by_date_newest_first_when_asked()
+    {
+        var all = new[] { F("old.log", 1, 1), F("new.log", 1, 8), F("mid.log", 1, 4) };
+        Assert.Equal(new[] { "new.log", "mid.log", "old.log" }, FileFormat.Sorted(all, true, FileSort.Modified, descending: true).Select(e => e.Name));
+        Assert.Equal(new[] { "old.log", "mid.log", "new.log" }, FileFormat.Sorted(all, true, FileSort.Modified).Select(e => e.Name));
+    }
+
+    [Fact]
+    public void Equal_values_keep_names_in_order()
+    {
+        var all = new[] { F("b", 5, 1, owner: "root"), F("a", 5, 1, owner: "root"), F("c", 5, 1, owner: "admin") };
+        Assert.Equal(new[] { "c", "a", "b" }, FileFormat.Sorted(all, true, FileSort.Owner).Select(e => e.Name));
+        Assert.Equal(new[] { "a", "b", "c" }, FileFormat.Sorted(all, true, FileSort.Size, descending: true).Select(e => e.Name));
+        Assert.Equal(new[] { "c", "b", "a" }, FileFormat.Sorted(all, true, FileSort.Name, descending: true).Select(e => e.Name));
+    }
+
     [Fact]
     public void Natural_order_of_numbers_and_letters()
     {

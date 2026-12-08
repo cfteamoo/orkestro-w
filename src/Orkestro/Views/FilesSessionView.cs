@@ -63,6 +63,12 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     private readonly StackPanel _transferRows = new();
     private readonly Grid _transferBox = new() { Visibility = Visibility.Collapsed };
 
+    private static readonly string[] ColumnNames = ["Files_ColName", "Files_ColSize", "Files_ColModified", "Files_ColPerms", "Files_ColOwner"];
+    private static readonly FileSort[] SortColumns = [FileSort.Name, FileSort.Size, FileSort.Modified, FileSort.Permissions, FileSort.Owner];
+    private readonly TextBlock[] _headers = new TextBlock[5];
+    private FileSort _sort = FileSort.Name;
+    private bool _descending;
+
     private IFileBackend? _files;
     private List<RemoteEntry> _entries = [];
     private string _dir = "";
@@ -116,12 +122,11 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         var header = RowGrid();
         header.Padding = new Thickness(13, 0, 13, 0);
         header.Height = 26;
-        var names = new[] { "Files_ColName", "Files_ColSize", "Files_ColModified", "Files_ColPerms", "Files_ColOwner" };
-        for (var i = 0; i < names.Length; i++)
+        // A click on a column's name sorts by it; again: the other way round (▲ ▼), as in Orkestro Classic.
+        for (var i = 0; i < ColumnNames.Length; i++)
         {
             var t = new TextBlock
             {
-                Text = L.T(names[i]),
                 FontSize = 12,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -129,9 +134,14 @@ public sealed partial class FilesSessionView : Grid, ITabContent
                 HorizontalAlignment = i == 1 ? HorizontalAlignment.Right : HorizontalAlignment.Left,
                 Margin = i == 1 ? new Thickness(0, 0, 12, 0) : new Thickness(0),
             };
-            Grid.SetColumn(t, i);
-            header.Children.Add(t);
+            _headers[i] = t;
+            var cell = new Border { Child = t, Background = SelectionLook.None };
+            var column = SortColumns[i];
+            cell.Tapped += (_, _) => SortBy(column);
+            Grid.SetColumn(cell, i);
+            header.Children.Add(cell);
         }
+        UpdateHeaders();
         var headerBox = new Grid();
         headerBox.Children.Add(header);
         headerBox.Children.Add(new Border { Style = FormLook.Styled("OrkDivider"), VerticalAlignment = VerticalAlignment.Bottom });
@@ -484,9 +494,30 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         AutomationProperties.SetName(_hiddenButton, tip);
     }
 
+    private void SortBy(FileSort column)
+    {
+        if (column == _sort) _descending = !_descending;
+        else
+        {
+            _sort = column;
+            _descending = false;
+        }
+        UpdateHeaders();
+        ShowEntries(SelectedNames().FirstOrDefault());
+    }
+
+    private void UpdateHeaders()
+    {
+        for (var i = 0; i < _headers.Length; i++)
+        {
+            var name = L.T(ColumnNames[i]);
+            _headers[i].Text = SortColumns[i] == _sort ? name + (_descending ? " ▼" : " ▲") : name;
+        }
+    }
+
     private void ShowEntries(string? select = null)
     {
-        var rows = FileFormat.Sorted(_entries, _window.Settings.FilesShowHidden).Select(e => new FileRow(e)).ToList();
+        var rows = FileFormat.Sorted(_entries, _window.Settings.FilesShowHidden, _sort, _descending).Select(e => new FileRow(e)).ToList();
         _list.ItemsSource = rows;
         _status.Text = L.P("Files_Items", rows.Count);
         ShowMessage(rows.Count == 0 ? L.T("Files_Empty") : "");

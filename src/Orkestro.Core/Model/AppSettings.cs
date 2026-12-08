@@ -453,13 +453,24 @@ public sealed class AppSettings(JsonObject json)
     public static readonly string[] AllToolbarButtons =
         ["add", "new-folder", "search", "new-rdp", "new-ssh", "properties", "copy-user", "copy-pass", "delete", "collapse", "sort", "settings"];
 
-    public static readonly string[] DefaultToolbarButtons = ["add", "new-folder", "search"];
+    /// <summary>The toolbar out of the box (owner's choice, as in Orkestro Classic): settings, collapse all folders, edit, copy username, copy password.</summary>
+    public static readonly string[] DefaultToolbarButtons = ["settings", "collapse", "properties", "copy-user", "copy-pass"];
+
+    /// <summary>
+    /// Raised when the buttons out of the box change: a list saved under an older one gives way to
+    /// the new default once (as Orkestro Classic's toolbarVersion); the user's own choice after that stays.
+    /// </summary>
+    public const int ToolbarVersion = 2;
 
     public List<string> ToolbarButtons
     {
-        get => Json["toolbarWindows"] is JsonArray a
+        get => I("toolbarWindowsVersion", 1) >= ToolbarVersion && Json["toolbarWindows"] is JsonArray a
             ? a.Select(x => (string?)x ?? "").Where(x => AllToolbarButtons.Contains(x)).Distinct().ToList()
             : DefaultToolbarButtons.ToList();
-        set => Json["toolbarWindows"] = new JsonArray(value.Select(v => (JsonNode?)v).ToArray());
+        set
+        {
+            Json["toolbarWindows"] = new JsonArray(value.Select(v => (JsonNode?)v).ToArray());
+            Json["toolbarWindowsVersion"] = ToolbarVersion;
+        }
     }
 }

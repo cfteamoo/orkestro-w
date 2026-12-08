@@ -40,17 +40,17 @@ public sealed partial class MainWindow
             _ => null,
         };
         if (content is null) return;
-        AddTab(node.Name, TabGlyph(node.Kind ?? NodeKind.Ftp), content);
+        AddTab(node.Name, TabIcon(node.Kind, ConnectionIcons.IsSftp(node)), content);
     }
 
-    private void AddTab(string title, string glyph, ITabContent content)
+    private void AddTab(string title, IconSource icon, ITabContent content)
     {
         // The tab strip shows only the titles; sessions live in SessionHost, the whole area under it
         // (TabView's own content area sized them to their content: one line high).
         var tab = new TabViewItem
         {
             Header = new TabHeader(title),
-            IconSource = new FontIconSource { Glyph = glyph },
+            IconSource = icon,
             Tag = content,
         };
         ToolTipService.SetToolTip(tab, title);
@@ -73,12 +73,9 @@ public sealed partial class MainWindow
         UpdateLiveTree();
     }
 
-    private static string TabGlyph(NodeKind kind) => kind switch
-    {
-        NodeKind.Rdp => "\uE7F4",
-        NodeKind.Ssh => "\uE756",
-        _ => "\uE8B7",
-    };
+    /// <summary>RDP: Windows' monitor; SSH, FTP, SFTP: the drawn icons (ConnectionIcons).</summary>
+    private static IconSource TabIcon(NodeKind? kind, bool sftp) =>
+        ConnectionIcons.DataFor(kind, sftp) is { } data ? ConnectionIcons.TabIcon(data) : new FontIconSource { Glyph = "\uE7F4" };
 
     /// <summary>An SSH connection's "Open SFTP": its file tab (the one open, or a new one).</summary>
     public void OpenSftp(string nodeId)
@@ -89,14 +86,14 @@ public sealed partial class MainWindow
             Tabs.SelectedItem = existing;
             return;
         }
-        AddTab(node.Name, TabGlyph(NodeKind.Ftp), new FilesSessionView(this, node.Id));
+        AddTab(node.Name, TabIcon(NodeKind.Ftp, sftp: true), new FilesSessionView(this, node.Id));
     }
 
     /// <summary>A file tab's "Open in terminal": an SSH session of the same server, in that folder.</summary>
     public void OpenTerminal(string nodeId, string dir)
     {
         if (FindNode(nodeId) is not { IsConnection: true } node) return;
-        AddTab(node.Name, TabGlyph(NodeKind.Ssh), new SshSessionView(this, node.Id, dir));
+        AddTab(node.Name, TabIcon(NodeKind.Ssh, sftp: false), new SshSessionView(this, node.Id, dir));
     }
 
     /// <summary>

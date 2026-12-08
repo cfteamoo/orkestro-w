@@ -68,13 +68,23 @@ internal sealed class ConnectionSheet : Sheet
         var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.Children.Add(new FontIcon
+        // Folders and RDP: Windows' glyphs; SSH, FTP, SFTP: the drawn icons, as in the list.
+        if (ConnectionIcons.DataFor(node.Kind, ConnectionIcons.IsSftp(node)) is { } drawn)
         {
-            Glyph = node.Kind switch { NodeKind.Folder => "", NodeKind.Ssh => "", _ => "" },
-            FontSize = 32,
-            Style = FormLook.Styled("OrkAccentIcon"),
-            VerticalAlignment = VerticalAlignment.Center,
-        });
+            var icon = ConnectionIcons.Icon(drawn, 32);
+            icon.Style = FormLook.Styled("OrkAccentPathIcon");
+            header.Children.Add(icon);
+        }
+        else
+        {
+            header.Children.Add(new FontIcon
+            {
+                Glyph = node.Kind == NodeKind.Folder ? "\uE8B7" : "\uE7F4",
+                FontSize = 32,
+                Style = FormLook.Styled("OrkAccentIcon"),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         names.Children.Add(_headerName);
         names.Children.Add(new TextBlock

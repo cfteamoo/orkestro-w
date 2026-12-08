@@ -57,8 +57,8 @@ public sealed partial class SettingsView : Grid
         AddNav(Section.General, "", L.T("Settings_General"));
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
         AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
-        AddNav(Section.Ssh, "", L.T("Settings_Ssh"));
-        AddNav(Section.Files, "\uE8B7", L.T("Settings_Files"));
+        AddNav(Section.Ssh, ConnectionIcons.Icon(ConnectionIcons.Ssh, 16), L.T("Settings_Ssh"));
+        AddNav(Section.Files, ConnectionIcons.Icon(ConnectionIcons.Ftp, 16), L.T("Settings_Files"));
         AddNav(Section.Vpn, "\uE705", L.T("Settings_Vpn"));
         AddNav(Section.Security, "", L.T("Settings_Security"));
         AddNav(Section.Backups, "", L.T("Backup_Title"));
@@ -78,10 +78,12 @@ public sealed partial class SettingsView : Grid
 
     public void Refresh() => Build();
 
-    private void AddNav(Section section, string glyph, string text)
+    private void AddNav(Section section, string glyph, string text) => AddNav(section, new FontIcon { Glyph = glyph, FontSize = 16 }, text);
+
+    private void AddNav(Section section, IconElement icon, string text)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        content.Children.Add(new FontIcon { Glyph = glyph, FontSize = 16 });
+        content.Children.Add(icon);
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
         _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 });
     }
@@ -517,7 +519,8 @@ public sealed partial class SettingsView : Grid
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var check = new CheckBox { IsChecked = true, MinWidth = 0 };
             grid.Children.Add(check);
-            var icon = new FontIcon { Glyph = c.Glyph, FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+            var icon = MainWindow.ToolbarIcon(key, c.Glyph, 15);
+            icon.VerticalAlignment = VerticalAlignment.Center;
             SetColumn(icon, 1);
             grid.Children.Add(icon);
             var text = new TextBlock { Text = c.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
@@ -539,7 +542,7 @@ public sealed partial class SettingsView : Grid
         void AddChoice(string key)
         {
             if (Catalog(key) is not { } c) return;
-            var item = new MenuFlyoutItem { Text = c.Name, Icon = new FontIcon { Glyph = c.Glyph } };
+            var item = new MenuFlyoutItem { Text = c.Name, Icon = MainWindow.ToolbarIcon(key, c.Glyph, 16) };
             item.Click += async (_, _) =>
             {
                 addMenu.Items.Remove(item);

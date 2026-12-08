@@ -50,6 +50,9 @@
             <Style x:Key="OrkAccentIcon" TargetType="FontIcon">
                 <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
             </Style>
+            <Style x:Key="OrkAccentPathIcon" TargetType="PathIcon">
+                <Setter Property="Foreground" Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+            </Style>
             <Style x:Key="OrkTabOn" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
                 <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource SubtleFillColorTransparentBrush}" />

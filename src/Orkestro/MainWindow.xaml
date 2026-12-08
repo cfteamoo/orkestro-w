@@ -82,6 +82,12 @@
                                 <Grid Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center">
                                     <Border Background="{x:Bind LiveTint, Mode=OneWay}" Margin="{x:Bind TintMargin, Mode=OneWay}" CornerRadius="2" />
                                     <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
+                                    <!-- SSH, FTP, SFTP: drawn on a 24 grid (Views/ConnectionIcons.cs), scaled to the icon size. -->
+                                    <Viewbox>
+                                        <Canvas Width="24" Height="24">
+                                            <Path Data="{x:Bind IconData, Mode=OneWay}" Fill="{x:Bind IconBrush, Mode=OneWay}" />
+                                        </Canvas>
+                                    </Viewbox>
                                 </Grid>
                                 <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                            FontSize="{x:Bind FontSize, Mode=OneWay}" FontWeight="{x:Bind FontWeight, Mode=OneWay}"
@@ -112,7 +118,14 @@
                         <Border Background="{x:Bind SelectionFill, Mode=OneWay}" BorderBrush="{x:Bind SelectionBorder, Mode=OneWay}"
                                 BorderThickness="1" CornerRadius="4" Padding="11,0">
                         <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,4">
-                            <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
+                            <Grid Width="{x:Bind IconSize}" Height="{x:Bind IconSize}" VerticalAlignment="Center">
+                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
+                                <Viewbox>
+                                    <Canvas Width="24" Height="24">
+                                        <Path Data="{x:Bind IconData}" Fill="{x:Bind IconBrush}" />
+                                    </Canvas>
+                                </Viewbox>
+                            </Grid>
                             <StackPanel>
                                 <TextBlock Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" FontSize="{x:Bind FontSize}"
                                            FontWeight="{x:Bind FontWeight}" CharacterSpacing="{x:Bind CharacterSpacing}" Foreground="{x:Bind TextBrush}" />

@@ -356,6 +356,14 @@ public sealed partial class MainWindow
         else menu.ShowAt(target);
     }
 
+    /// <summary>A menu item with a drawn icon (ConnectionIcons) in place of a glyph.</summary>
+    private static MenuFlyoutItem Drawn(string text, string data, Action click, bool enabled = true)
+    {
+        var item = Item(text, "", click, enabled);
+        item.Icon = ConnectionIcons.Icon(data, 16);
+        return item;
+    }
+
     private static MenuFlyoutItem Item(string text, string glyph, Action click, bool enabled = true)
     {
         var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
@@ -381,8 +389,8 @@ public sealed partial class MainWindow
         Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(folderId), writable),
         new MenuFlyoutSeparator(),
         Item(L.T("Tree_AddRdp"), "\uE7F4", () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
-        Item(L.T("Tree_AddSsh"), "\uE756", () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
-        Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, folderId), writable));
+        Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
+        Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, folderId), writable));
 
     /// <summary>The right-click menu of a connection or a folder, in the order of Orkestro Classic.</summary>
     private MenuFlyout NodeMenu(string id)
@@ -411,7 +419,7 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
-            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Item(L.T("Tree_OpenSftp"), "\uE8B7", () => OpenSftp(node.Id)));
+            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0));
             menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
@@ -466,7 +474,7 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
-            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Item(L.T("Tree_OpenSftp"), "", () => OpenSftp(node.Id)));
+            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id), node.Username.Length > 0));
             menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
@@ -540,8 +548,8 @@ public sealed partial class MainWindow
         var writable = !_store.ReadOnly;
         var menu = new MenuFlyout();
         menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
-        menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
-        menu.Items.Add(Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
         var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
@@ -639,8 +647,8 @@ public sealed partial class MainWindow
         var target = TargetFolderId();
         var menu = new MenuFlyout();
         menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
-        menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
-        menu.Items.Add(Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, target), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, target), writable));
         ShowMenu(menu, (FrameworkElement)sender);
     }
 

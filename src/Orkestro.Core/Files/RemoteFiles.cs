@@ -110,12 +110,40 @@ public static class FileFormat
     /// <summary>Not a text to edit (an archive, a picture, a program…), by its extension; anything else is taken for text.</summary>
     public static bool IsBinary(string name) => BinaryExtensions.Contains(Path.GetExtension(name));
 
-    /// <summary>Folders first, then files, each in natural order (file2 before file10); "." and ".." left out.</summary>
-    public static List<RemoteEntry> Sorted(IEnumerable<RemoteEntry> entries, bool showHidden) =>
-        entries.Where(e => e.Name is not ("." or "..") && (showHidden || !e.IsHidden))
-            .OrderBy(e => e.IsDirectory ? 0 : 1)
-            .ThenBy(e => e.Name, NaturalOrder.Instance)
-            .ToList();
+    /// <summary>
+    /// Folders first, then files, each by the chosen column (a click on its name, as in Orkestro
+    /// Classic; again: the other way round), names in natural order (file2 before file10) where the
+    /// column has equal values; "." and ".." left out.
+    /// </summary>
+    public static List<RemoteEntry> Sorted(IEnumerable<RemoteEntry> entries, bool showHidden, FileSort sort = FileSort.Name, bool descending = false)
+    {
+        var shown = entries.Where(e => e.Name is not ("." or "..") && (showHidden || !e.IsHidden));
+        var folders = shown.Where(e => e.IsDirectory).OrderBy(e => 0);
+        var files = shown.Where(e => !e.IsDirectory).OrderBy(e => 0);
+        IOrderedEnumerable<RemoteEntry> By(IOrderedEnumerable<RemoteEntry> list)
+        {
+            var ordered = sort switch
+            {
+                FileSort.Size => descending ? list.ThenByDescending(e => e.Size) : list.ThenBy(e => e.Size),
+                FileSort.Modified => descending ? list.ThenByDescending(e => e.Modified ?? DateTime.MinValue) : list.ThenBy(e => e.Modified ?? DateTime.MinValue),
+                FileSort.Permissions => descending ? list.ThenByDescending(e => e.Mode ?? -1) : list.ThenBy(e => e.Mode ?? -1),
+                FileSort.Owner => descending ? list.ThenByDescending(e => e.Owner, NaturalOrder.Instance) : list.ThenBy(e => e.Owner, NaturalOrder.Instance),
+                _ => descending ? list.ThenByDescending(e => e.Name, NaturalOrder.Instance) : list.ThenBy(e => e.Name, NaturalOrder.Instance),
+            };
+            return sort == FileSort.Name ? ordered : ordered.ThenBy(e => e.Name, NaturalOrder.Instance);
+        }
+        return By(folders).Concat(By(files)).ToList();
+    }
+}
+
+/// <summary>The column a file list is sorted by.</summary>
+public enum FileSort
+{
+    Name,
+    Size,
+    Modified,
+    Permissions,
+    Owner,
 }
 
 /// <summary>Names compared as people read them: case ignored, numbers by their value.</summary>

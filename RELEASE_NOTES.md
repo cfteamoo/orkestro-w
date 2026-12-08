@@ -1,5 +1,17 @@
 # Release notes
 
+## 0.27
+
+- **The file list sorts by any column**, as in Orkestro Classic: a click on a column's name
+  sorts by it, another click the other way round (▲ ▼). Folders stay first.
+- **One icon for each kind of connection, everywhere** (the list, tabs, menus, the connection
+  window, settings): FTP a disk, SFTP the disk with a lock (an FTP/SFTP connection with the SFTP
+  protocol, and an SSH connection's Open SFTP), SSH a terminal window with ">_" (no longer Windows'
+  console with "C:\"). They are drawn here, in the thin lines of Windows' own icons.
+- **"Collapse all folders" is a folder with a minus**, as in Orkestro Classic.
+- **The toolbar out of the box, as in Orkestro Classic**: Settings, Collapse all folders, Edit,
+  Copy username, Copy password. Set once for everyone by this update; your own choice after it stays.
+
 ## 0.26
 
 - **Settings → FTP/SFTP**, as in Orkestro Classic:

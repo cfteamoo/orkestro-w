@@ -180,6 +180,26 @@ public class LockTreeDragTests
     }
 }
 
+public class ToolbarDefaultsTests
+{
+    [Fact]
+    public void Out_of_the_box_as_in_orkestro_classic()
+    {
+        var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.Equal(new[] { "settings", "collapse", "properties", "copy-user", "copy-pass" }, s.ToolbarButtons);
+    }
+
+    [Fact]
+    public void A_list_saved_before_gives_way_once_then_the_users_choice_stays()
+    {
+        var json = new System.Text.Json.Nodes.JsonObject { ["toolbarWindows"] = new System.Text.Json.Nodes.JsonArray("add", "search") };
+        var s = new Orkestro.Core.Model.AppSettings(json);
+        Assert.Equal(Orkestro.Core.Model.AppSettings.DefaultToolbarButtons, s.ToolbarButtons);
+        s.ToolbarButtons = ["search", "settings"];
+        Assert.Equal(new[] { "search", "settings" }, new Orkestro.Core.Model.AppSettings(json).ToolbarButtons);
+    }
+}
+
 public class ListLookDefaultsTests
 {
     [Fact]

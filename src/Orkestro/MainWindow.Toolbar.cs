@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Orkestro.Core.Model;
+using Orkestro.Views;
 
 namespace Orkestro;
 
@@ -26,6 +27,14 @@ public sealed partial class MainWindow
         ("settings", "", "Settings"),
     ];
 
+    /// <summary>A toolbar button's icon: "Collapse all folders" and "New SSH connection" drawn (ConnectionIcons), the others Windows' glyphs.</summary>
+    public static IconElement ToolbarIcon(string key, string glyph, double size) => key switch
+    {
+        "collapse" => ConnectionIcons.Icon(ConnectionIcons.CollapseFolders, size),
+        "new-ssh" => ConnectionIcons.Icon(ConnectionIcons.Ssh, size),
+        _ => new FontIcon { Glyph = glyph, FontSize = size },
+    };
+
     private void BuildToolbar()
     {
         ToolTipService.SetToolTip(MenuButton, L.T("Menu_Title"));
@@ -37,9 +46,8 @@ public sealed partial class MainWindow
         {
             var (_, glyph, name) = ToolbarCatalog.FirstOrDefault(c => c.Key == key);
             if (name is null) continue;
-            var icon = new FontIcon { Glyph = glyph, FontSize = large ? 18 : 15 };
             var button = new Button { Style = style, IsEnabled = _toolbarEnabled, Tag = key };
-            button.Content = icon;
+            button.Content = ToolbarIcon(key, glyph, large ? 18 : 15);
             if (large)
             {
                 button.Width = 40;
