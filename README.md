@@ -1,11 +1,14 @@
 # Orkestro for Windows
 
-A native Windows connection manager for Remote Desktop and SSH (WinUI 3, .NET 10).
+A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 3, .NET 10).
 
 - **Remote Desktop** through the client of Windows itself (`mstscax.dll`, the same as Remote
   Desktop Connection): NLA, certificates, clipboard, sound, scaling for high-DPI screens.
 - **SSH** with SSH.NET, in a terminal drawn by xterm.js in WebView2, with Windows Terminal's
   colours and font.
+- **Files** over SFTP (SSH.NET), FTPS and FTP ([FluentFTP](https://github.com/robinrodricks/FluentFTP),
+  MIT): browse, upload and download (drag and drop with Explorer), edit in Notepad, rename,
+  permissions, delete.
 - **Connection tree** with folders, drag and drop, search; sessions in tabs.
 - **Passwords encrypted** (AES-256-GCM), optionally with a master password (Argon2id).
 - **Backups** of the connections file, restore, re-encryption with the master password.
@@ -25,7 +28,7 @@ keeps its own folders (`Orkestro Classic`): files and `.orkestro-share` exports 
 | --- | --- |
 | `src/Orkestro` | The WinUI app: window, tree, tabs, settings, sessions |
 | `src/Orkestro.Rdp` | The Remote Desktop client of Windows, hosted in a child window |
-| `src/Orkestro.Core` | The connections file, encryption, backups, sharing, `.rdm` files, releases, tree, interface strings |
+| `src/Orkestro.Core` | The connections file, encryption, backups, sharing, `.rdm` files, releases, tree, file lists, interface strings |
 | `tests/Orkestro.Core.Tests` | Tests of the core, with files written the way Orkestro Classic writes them |
 | `tools/fixtures` | Writes those test files (Node.js) |
 | `installer` | Inno Setup script |

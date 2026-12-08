@@ -130,6 +130,44 @@ public static class Dialogs
         return await ShowAsync(d) == ContentDialogResult.Primary;
     }
 
+    /// <summary>
+    /// A line of text: <paramref name="check"/> returns an error to show (the dialog stays open),
+    /// or null when the text will do. Null when cancelled. <paramref name="select"/> characters
+    /// from the start are selected (a name without its extension); -1: all of it.
+    /// </summary>
+    public static async Task<string?> TextAsync(string title, string note, string initial, string ok, Func<string, string?> check, int select = -1)
+    {
+        var box = new TextBox { Text = initial };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = ErrorBrush() };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 320 };
+        if (note.Length > 0) panel.Children.Add(Text(note));
+        panel.Children.Add(box);
+        panel.Children.Add(error);
+        var d = new ContentDialog
+        {
+            Title = title,
+            Content = panel,
+            PrimaryButtonText = ok,
+            CloseButtonText = L.T("Common_Cancel"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        d.PrimaryButtonClick += (_, args) =>
+        {
+            var problem = check(box.Text);
+            if (problem is null) return;
+            args.Cancel = true;
+            error.Text = problem;
+            error.Visibility = Visibility.Visible;
+        };
+        d.Opened += (_, _) =>
+        {
+            box.Focus(FocusState.Programmatic);
+            if (select >= 0 && select <= box.Text.Length) box.Select(0, select);
+            else box.SelectAll();
+        };
+        return await ShowAsync(d) == ContentDialogResult.Primary ? box.Text.Trim() : null;
+    }
+
     /// <summary>A new password twice (at least <paramref name="minLength"/> characters); null when cancelled.</summary>
     public static async Task<string?> NewPasswordAsync(string title, string note, string ok, int minLength, string tooShortKey)
     {

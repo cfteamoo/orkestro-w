@@ -258,6 +258,13 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>The rows draw their selection themselves (SelectionLook).</summary>
+    private void Results_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        foreach (var row in e.RemovedItems.OfType<TreeItem>()) row.IsSelected = false;
+        foreach (var row in e.AddedItems.OfType<TreeItem>()) row.IsSelected = true;
+    }
+
     private void Results_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
         if (Results.SelectedItem is TreeItem item) OpenFromResults(item);
@@ -374,7 +381,8 @@ public sealed partial class MainWindow
         Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(folderId), writable),
         new MenuFlyoutSeparator(),
         Item(L.T("Tree_AddRdp"), "\uE7F4", () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
-        Item(L.T("Tree_AddSsh"), "\uE756", () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable));
+        Item(L.T("Tree_AddSsh"), "\uE756", () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
+        Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, folderId), writable));
 
     /// <summary>The right-click menu of a connection or a folder, in the order of Orkestro Classic.</summary>
     private MenuFlyout NodeMenu(string id)
@@ -531,6 +539,7 @@ public sealed partial class MainWindow
         var menu = new MenuFlyout();
         menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
         menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
+        menu.Items.Add(Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
         var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
@@ -629,6 +638,7 @@ public sealed partial class MainWindow
         var menu = new MenuFlyout();
         menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
         menu.Items.Add(Item(L.T("Tree_AddSsh"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
+        menu.Items.Add(Item(L.T("Tree_AddFtp"), "\uE8B7", () => _ = NewConnectionAsync(NodeKind.Ftp, target), writable));
         ShowMenu(menu, (FrameworkElement)sender);
     }
 

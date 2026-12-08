@@ -62,6 +62,9 @@ public sealed partial class MainWindow : Window
         AppWindow.TitleBar.ButtonInactiveBackgroundColor = Colors.Transparent;
         WindowPlacement.Restore(AppWindow);
 
+        // The selected row: a pale accent fill with an accent border, no bar (before the rows are made).
+        SelectionLook.ApplyToTree(ConnectionTree.Resources);
+        SelectionLook.ApplyToList(Results.Resources);
         ConnectionTree.ItemsSource = _rootItems;
         Results.ItemsSource = _results;
 
@@ -352,6 +355,8 @@ public sealed partial class MainWindow : Window
         if (!_store.IsOpen) return;
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         var dark = Root.ActualTheme == ElementTheme.Dark;
+        var chosen = Look.AccentHex(Settings.AccentColor, Settings.AccentCustomColor);
+        SelectionLook.Update(chosen is null ? accent : Hex(chosen), dark);
         var s = Settings;
         var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
             + string.Join('|', new[] { "folder", "rdp", "ssh", "ftp" }.Select(k => $"{s.TypeColor(k)}{s.TypeCustomColor(k)}"));

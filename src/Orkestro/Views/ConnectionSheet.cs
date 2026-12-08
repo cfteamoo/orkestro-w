@@ -36,6 +36,16 @@ internal sealed class ConnectionSheet : Sheet
     private NumberBox? _port;
     private PasswordBox? _password;
     private bool _forget;
+
+    // FTP/SFTP: the protocol (field "encryption", as in Orkestro Classic) and the folder opened first.
+    private static readonly string[] Protocols = ["sftp", "explicit", "implicit", "none"];
+    private ComboBox? _protocol;
+    private TextBox? _startDir;
+    private Action<string>? _protocolChanged;
+
+    private static int StandardPort(string protocol) => protocol switch { "sftp" => 22, "implicit" => 990, _ => 21 };
+
+    private string ChosenProtocol => _protocol is null ? "" : Protocols[Math.Max(0, _protocol.SelectedIndex)];
     private bool _saved;
 
     public ConnectionSheet(MainWindow owner, Node node, bool isNew)
@@ -178,6 +188,33 @@ internal sealed class ConnectionSheet : Sheet
         _host = new TextBox { Text = _node.Host, PlaceholderText = "server.example.test" };
         _host.TextChanged += (_, _) => UpdateHeader();
         Row(rows, L.T("Editor_Host"), "", _host);
+        var ftp = _node.Kind == NodeKind.Ftp;
+        if (ftp)
+        {
+            var current = _node.Get("encryption") ?? "explicit";
+            _protocol = new ComboBox();
+            foreach (var p in Protocols) _protocol.Items.Add(L.T(string.Concat("Protocol_", p)));
+            _protocol.SelectedIndex = Math.Max(0, Array.IndexOf(Protocols, current));
+            var plain = new TextBlock
+            {
+                Text = L.T("Editor_PlainWarn"),
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+                Style = FormLook.Styled("OrkSecondaryText"),
+                Visibility = current == "none" ? Visibility.Visible : Visibility.Collapsed,
+            };
+            var previous = current;
+            _protocol.SelectionChanged += (_, _) =>
+            {
+                var chosen = ChosenProtocol;
+                // The port follows the protocol while it is the standard one.
+                if (_port is not null && (double.IsNaN(_port.Value) || (int)_port.Value == StandardPort(previous))) _port.Value = StandardPort(chosen);
+                previous = chosen;
+                plain.Visibility = chosen == "none" ? Visibility.Visible : Visibility.Collapsed;
+                _protocolChanged?.Invoke(chosen);
+            };
+            Row(rows, L.T("Editor_Protocol"), "", _protocol, plain);
+        }
         _port = new NumberBox
         {
             Value = _node.Port,
@@ -187,13 +224,18 @@ internal sealed class ConnectionSheet : Sheet
             HorizontalAlignment = HorizontalAlignment.Left,
             Width = 110,
         };
-        Row(rows, L.T("Editor_Port"), L.F("Editor_PortHint", _node.DefaultPort.ToString(CultureInfo.InvariantCulture)), _port);
+        Row(rows, L.T("Editor_Port"), ftp ? "" : L.F("Editor_PortHint", _node.DefaultPort.ToString(CultureInfo.InvariantCulture)), _port);
+        if (ftp)
+        {
+            _startDir = new TextBox { Text = _node.Get("startDir") ?? "", PlaceholderText = L.T("Editor_StartDirPlaceholder") };
+            Row(rows, L.T("Editor_StartDir"), "", _startDir);
+        }
 
         // Sign-in.
         var login = Page(L.T("EditorTab_SignIn"));
         rows = Card(login);
         _user = new TextBox { Text = _node.Username };
-        Row(rows, L.T("Editor_Username"), "", FormLook.FieldWithButtons(_user, IconButton("", L.T("Tree_CopyUsername"), () => _w.CopyUsernameText(_user.Text.Trim()))));
+        Row(rows, L.T("Editor_Username"), ftp ? L.T("Editor_AnonymousHint") : "", FormLook.FieldWithButtons(_user, IconButton("", L.T("Tree_CopyUsername"), () => _w.CopyUsernameText(_user.Text.Trim()))));
         if (_node.Kind == NodeKind.Rdp)
         {
             _domain = new TextBox { Text = _node.Domain };
@@ -237,6 +279,27 @@ internal sealed class ConnectionSheet : Sheet
             Heading(display, L.T("Perf_Title"));
             rows = Card(display);
             foreach (var key in AppSettings.RdpPerfKeys) PerfChoice(rows, key, s.RdpPerf(key));
+        }
+        else if (ftp)
+        {
+            // SFTP: the server's key; FTPS: its certificate. Only the protocol's own is shown.
+            Heading(login, L.T("EditorGroup_Security"));
+            var heading = login.Children[^1];
+            rows = Card(login);
+            var keyCard = login.Children[^1];
+            OnOff(rows, "hostKeyCheck", L.T("Settings_HostKeyCheck"), L.T("Settings_HostKeyCheckHint"), s.SshHostKeyCheck);
+            rows = Card(login);
+            var certCard = login.Children[^1];
+            OnOff(rows, "certCheck", L.T("Settings_FtpsCertCheck"), L.T("Settings_FtpsCertCheckHint"), s.FtpsCertCheck);
+            _protocolChanged = p =>
+            {
+                var sftp = p == "sftp";
+                var tls = p is "explicit" or "implicit";
+                keyCard.Visibility = sftp ? Visibility.Visible : Visibility.Collapsed;
+                certCard.Visibility = tls ? Visibility.Visible : Visibility.Collapsed;
+                heading.Visibility = sftp || tls ? Visibility.Visible : Visibility.Collapsed;
+            };
+            _protocolChanged(ChosenProtocol);
         }
         else if (_node.Kind == NodeKind.Ssh)
         {
@@ -528,6 +591,9 @@ internal sealed class ConnectionSheet : Sheet
         {
             _node.Host = _host!.Text.Trim();
             if (_node.Name.Length == 0) _node.Name = _node.Host;
+            // The protocol before the port: the standard port depends on it.
+            if (_protocol is not null) _node.Set("encryption", ChosenProtocol);
+            if (_startDir is not null) _node.Set("startDir", _startDir.Text.Trim() is { Length: > 0 } dir ? dir : null);
             _node.Port = double.IsNaN(_port!.Value) ? _node.DefaultPort : (int)Math.Clamp(_port.Value, 1, 65535);
             _node.Username = _user!.Text.Trim();
             if (_domain is not null) _node.Domain = _domain.Text.Trim();

@@ -99,9 +99,18 @@
             </TreeView>
 
             <ListView x:Name="Results" Grid.Row="2" Visibility="Collapsed" SelectionMode="Single"
-                      DoubleTapped="Results_DoubleTapped" KeyDown="Results_KeyDown" RightTapped="Results_RightTapped">
+                      DoubleTapped="Results_DoubleTapped" KeyDown="Results_KeyDown" RightTapped="Results_RightTapped"
+                      SelectionChanged="Results_SelectionChanged">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}">
+                        <Setter Property="Padding" Value="0" />
+                    </Style>
+                </ListView.ItemContainerStyle>
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="local:TreeItem">
+                        <!-- The selection is drawn here: a pale accent fill with an accent border (SelectionLook). -->
+                        <Border Background="{x:Bind SelectionFill, Mode=OneWay}" BorderBrush="{x:Bind SelectionBorder, Mode=OneWay}"
+                                BorderThickness="1" CornerRadius="4" Padding="11,0">
                         <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,4">
                             <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                             <StackPanel>
@@ -112,6 +121,7 @@
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
                         </StackPanel>
+                        </Border>
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>

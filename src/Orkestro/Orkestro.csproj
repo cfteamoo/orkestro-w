@@ -26,6 +26,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260921001" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <!-- FTP and FTPS for the file tabs (MIT). -->
+    <PackageReference Include="FluentFTP" Version="55.1.0" />
   </ItemGroup>
 
   <ItemGroup>

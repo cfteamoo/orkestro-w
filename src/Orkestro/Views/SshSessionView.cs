@@ -28,13 +28,16 @@ public sealed partial class SshSessionView : Grid, ITabContent
     private bool _pageReady;
     private bool _closing;
     private bool _connecting;
+    private readonly string? _startDir;
     private int _cols = 80;
     private int _rows = 24;
 
-    public SshSessionView(MainWindow window, string nodeId)
+    /// <param name="startDir">A folder to go to once signed in (a file tab's "Open in terminal").</param>
+    public SshSessionView(MainWindow window, string nodeId, string? startDir = null)
     {
         _window = window;
         NodeId = nodeId;
+        _startDir = startDir;
         var dark = ThemeIsDark();
         var background = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
         // The whole tab has the terminal's colour, so no strip of another colour shows at any moment.
@@ -261,9 +264,10 @@ public sealed partial class SshSessionView : Grid, ITabContent
             conn.Closed += e => DispatcherQueue.TryEnqueue(() => OnClosed(conn, e));
             _conn?.Dispose();
             _conn = conn;
-            var checkKeys = HostKeyCheckOn(node);
+            var checkKeys = TrustCheck.HostKeyCheckOn(node, _window.Settings);
             await conn.ConnectAsync(node.Host, node.Port, user, password, _cols, _rows, info => checkKeys ? AskHostKey(info) : true);
             Log.Info("ssh connected");
+            if (_startDir is { Length: > 0 } dir) conn.Write($"cd '{dir.Replace("'", "'\\''", StringComparison.Ordinal)}'\r");
             FocusTerminal();
         }
         catch (Exception e)
@@ -279,60 +283,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
         }
     }
 
-    private bool HostKeyCheckOn(Node node) => node.Get("hostKeyCheck") switch
-    {
-        "on" => true,
-        "off" => false,
-        _ => _window.Settings.SshHostKeyCheck,
-    };
-
     /// <summary>Called on SSH.NET's thread: waits for the user's answer on the window's thread.</summary>
-    private bool AskHostKey(HostKeyInfo info)
-    {
-        var done = new TaskCompletionSource<bool>();
-        if (!DispatcherQueue.TryEnqueue(async () =>
-            {
-                try
-                {
-                    done.SetResult(await CheckHostKeyAsync(info));
-                }
-                catch (Exception e)
-                {
-                    Log.Error("host key", e);
-                    done.TrySetResult(false);
-                }
-            }))
-        {
-            return false;
-        }
-        return done.Task.GetAwaiter().GetResult();
-    }
-
-    /// <summary>Remembered keys are trusted; a new one is asked about and remembered; a changed one is warned about.</summary>
-    private async Task<bool> CheckHostKeyAsync(HostKeyInfo info)
-    {
-        var trust = _window.GetTrust();
-        var same = trust.FirstOrDefault(t => Json.Str(t, "kind") == "ssh" && string.Equals(Json.Str(t, "host"), info.Host, StringComparison.OrdinalIgnoreCase)
-                                             && Json.Int(t, "port", 22) == info.Port);
-        if (same is not null && Json.Str(same, "fingerprint") == info.Fingerprint) return true;
-        var changed = same is not null;
-        var text = (changed ? L.F("Trust_ChangedText", info.Host) : L.F("Trust_NewText", info.Host))
-                   + $"\n\n{info.KeyType}\n{info.Fingerprint}";
-        var ok = await Dialogs.ConfirmAsync(changed ? L.T("Trust_ChangedTitle") : L.T("Trust_NewTitle"), text, L.T("Trust_Accept"));
-        if (!ok) return false;
-        if (same is not null) trust.Remove(same);
-        trust.Add(new JsonObject
-        {
-            ["kind"] = "ssh",
-            ["host"] = info.Host,
-            ["port"] = info.Port,
-            ["fingerprint"] = info.Fingerprint,
-            ["keyType"] = info.KeyType,
-            ["savedAt"] = DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", System.Globalization.CultureInfo.InvariantCulture),
-        });
-        await _window.SaveTrustAsync(trust);
-        return true;
-    }
+    private bool AskHostKey(HostKeyInfo info) => TrustCheck.Ask(DispatcherQueue, () => TrustCheck.HostKeyAsync(_window, info));
 
     private void OnClosed(SshConnection conn, Exception? e)
     {

@@ -35,6 +35,25 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     private static readonly string[] LookProperties =
         [nameof(FontSize), nameof(FontWeight), nameof(CharacterSpacing), nameof(RowHeight), nameof(IconSize), nameof(TextBrush), nameof(IconBrush), nameof(LiveTint), nameof(TintMargin)];
 
+    private bool _isSelected;
+
+    /// <summary>Selected in the search results (the list draws the selection in the row).</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value) return;
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectionFill)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(SelectionBorder)));
+        }
+    }
+
+    public Microsoft.UI.Xaml.Media.Brush SelectionFill => _isSelected ? SelectionLook.Fill : SelectionLook.None;
+
+    public Microsoft.UI.Xaml.Media.Brush SelectionBorder => _isSelected ? SelectionLook.Border : SelectionLook.None;
+
     private bool _isLive;
 
     /// <summary>

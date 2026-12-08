@@ -651,6 +651,11 @@ public sealed partial class SettingsView : Grid
             S.SshHostKeyCheck = v;
             await _window.SaveAsync();
         });
+        Toggle(L.T("Settings_FtpsCertCheck"), L.T("Settings_FtpsCertCheckHint"), S.FtpsCertCheck, async v =>
+        {
+            S.FtpsCertCheck = v;
+            await _window.SaveAsync();
+        });
     }
 
     private void BuildSecurity()

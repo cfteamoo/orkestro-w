@@ -74,7 +74,6 @@
   <data name="Editor_Ssh" xml:space="preserve"><value>SSH-подключение</value></data>
   <data name="Editor_SshSection" xml:space="preserve"><value>Терминал</value></data>
   <data name="Editor_Username" xml:space="preserve"><value>Пользователь</value></data>
-  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP-подключения здесь пока не поддерживаются</value></data>
   <data name="Lock_Password" xml:space="preserve"><value>Мастер-пароль</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Мастер-пароль</value></data>
   <data name="Lock_Unlock" xml:space="preserve"><value>Открыть</value></data>
@@ -449,4 +448,84 @@
   <data name="Tree_ExportRdmShort" xml:space="preserve"><value>Remote Desktop Manager…</value></data>
   <data name="Tree_ExportShareShort" xml:space="preserve"><value>Orkestro…</value></data>
   <data name="Menu_Exit" xml:space="preserve"><value>Выход</value></data>
+  <data name="Files_Back" xml:space="preserve"><value>Назад</value></data>
+  <data name="Files_Forward" xml:space="preserve"><value>Вперёд</value></data>
+  <data name="Files_Up" xml:space="preserve"><value>Папка выше</value></data>
+  <data name="Files_Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="Files_Path" xml:space="preserve"><value>Папка на сервере</value></data>
+  <data name="Files_NewFolder" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Files_Upload" xml:space="preserve"><value>Загрузить…</value></data>
+  <data name="Files_ShowHidden" xml:space="preserve"><value>Показывать скрытые файлы</value></data>
+  <data name="Files_HideHidden" xml:space="preserve"><value>Скрывать скрытые файлы</value></data>
+  <data name="Files_ColName" xml:space="preserve"><value>Имя</value></data>
+  <data name="Files_ColSize" xml:space="preserve"><value>Размер</value></data>
+  <data name="Files_ColModified" xml:space="preserve"><value>Изменён</value></data>
+  <data name="Files_ColPerms" xml:space="preserve"><value>Права</value></data>
+  <data name="Files_ColOwner" xml:space="preserve"><value>Владелец</value></data>
+  <data name="Files_Items_one" xml:space="preserve"><value>{0} элемент</value></data>
+  <data name="Files_Items_few" xml:space="preserve"><value>{0} элемента</value></data>
+  <data name="Files_Items_many" xml:space="preserve"><value>{0} элементов</value></data>
+  <data name="Files_Empty" xml:space="preserve"><value>Папка пуста</value></data>
+  <data name="Files_Transfers" xml:space="preserve"><value>Передачи</value></data>
+  <data name="Files_Clear" xml:space="preserve"><value>Очистить</value></data>
+  <data name="Files_Failed" xml:space="preserve"><value>Не получилось</value></data>
+  <data name="Files_Edit" xml:space="preserve"><value>Редактировать</value></data>
+  <data name="Files_EditHint" xml:space="preserve"><value>в текстовом редакторе</value></data>
+  <data name="Files_Open" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Files_Download" xml:space="preserve"><value>Скачать</value></data>
+  <data name="Files_Rename" xml:space="preserve"><value>Переименовать…</value></data>
+  <data name="Files_RenameTitle" xml:space="preserve"><value>Переименовать</value></data>
+  <data name="Files_Perms" xml:space="preserve"><value>Права доступа…</value></data>
+  <data name="Files_CopyPath" xml:space="preserve"><value>Скопировать путь</value></data>
+  <data name="Files_OpenTerminal" xml:space="preserve"><value>Открыть в терминале</value></data>
+  <data name="Files_Delete" xml:space="preserve"><value>Удалить</value></data>
+  <data name="Files_PathCopied" xml:space="preserve"><value>Путь скопирован</value></data>
+  <data name="Files_FolderName" xml:space="preserve"><value>Имя папки</value></data>
+  <data name="Files_InvalidName" xml:space="preserve"><value>Имя не может быть пустым или содержать «/».</value></data>
+  <data name="Files_NewName" xml:space="preserve"><value>Новое имя</value></data>
+  <data name="Files_PermsTitle" xml:space="preserve"><value>Права доступа «{0}»</value></data>
+  <data name="Files_PermsHint" xml:space="preserve"><value>Восьмеричное число: 644 для файлов, 755 для папок и скриптов.</value></data>
+  <data name="Files_PermsInvalid" xml:space="preserve"><value>Введите три или четыре цифры от 0 до 7.</value></data>
+  <data name="Files_ConfirmDelete" xml:space="preserve"><value>Удалить «{0}»? Это нельзя отменить.</value></data>
+  <data name="Files_ConfirmDeleteMany" xml:space="preserve"><value>Удалить объекты ({0})? Это нельзя отменить.</value></data>
+  <data name="Files_ReplaceTitle" xml:space="preserve"><value>Заменить файлы?</value></data>
+  <data name="Files_ReplaceText" xml:space="preserve"><value>Уже есть в {0}:
+{1}</value></data>
+  <data name="Files_Replace" xml:space="preserve"><value>Заменить</value></data>
+  <data name="Files_DropHint" xml:space="preserve"><value>Загрузить в {0}</value></data>
+  <data name="Files_Cancel" xml:space="preserve"><value>Отменить</value></data>
+  <data name="Files_Queued" xml:space="preserve"><value>в очереди</value></data>
+  <data name="Files_Progress" xml:space="preserve"><value>{0} из {1} · {2}/с</value></data>
+  <data name="Files_Done" xml:space="preserve"><value>готово · {0}</value></data>
+  <data name="Files_Canceled" xml:space="preserve"><value>отменено</value></data>
+  <data name="Files_TransferFailed" xml:space="preserve"><value>ошибка: {0}</value></data>
+  <data name="Files_ShowInFolder" xml:space="preserve"><value>Показать в папке</value></data>
+  <data name="Files_CertificateRejected" xml:space="preserve"><value>Сертификат сервера не принят</value></data>
+  <data name="Files_TlsFailed" xml:space="preserve"><value>Защищённое соединение не установлено (сертификату сервера нет доверия)</value></data>
+  <data name="Files_Denied" xml:space="preserve"><value>Сервер не разрешает это</value></data>
+  <data name="Files_NotFound" xml:space="preserve"><value>На сервере такого нет</value></data>
+  <data name="Size_B" xml:space="preserve"><value>Б</value></data>
+  <data name="Size_KB" xml:space="preserve"><value>КБ</value></data>
+  <data name="Size_MB" xml:space="preserve"><value>МБ</value></data>
+  <data name="Size_GB" xml:space="preserve"><value>ГБ</value></data>
+  <data name="Size_TB" xml:space="preserve"><value>ТБ</value></data>
+  <data name="Trust_CertNewTitle" xml:space="preserve"><value>Неизвестный сертификат сервера</value></data>
+  <data name="Trust_CertNewText" xml:space="preserve"><value>{0} предъявил сертификат, которому Windows не доверяет. Проверьте, что он именно такой; он будет запомнен.</value></data>
+  <data name="Trust_CertChangedTitle" xml:space="preserve"><value>Сертификат сервера изменился</value></data>
+  <data name="Trust_CertChangedText" xml:space="preserve"><value>Сертификат {0} не совпадает с запомненным. Если его не меняли, соединение может перехватываться.</value></data>
+  <data name="Trust_CertDetails" xml:space="preserve"><value>Кому выдан: {0}
+Кем выдан: {1}
+Действует до: {2}</value></data>
+  <data name="Editor_Protocol" xml:space="preserve"><value>Протокол</value></data>
+  <data name="Protocol_sftp" xml:space="preserve"><value>SFTP (через SSH)</value></data>
+  <data name="Protocol_explicit" xml:space="preserve"><value>FTPS — явный TLS</value></data>
+  <data name="Protocol_implicit" xml:space="preserve"><value>FTPS — неявный TLS (порт 990)</value></data>
+  <data name="Protocol_none" xml:space="preserve"><value>FTP — без шифрования</value></data>
+  <data name="Editor_PlainWarn" xml:space="preserve"><value>Без шифрования пароль и файлы идут по сети открытым текстом.</value></data>
+  <data name="Editor_StartDir" xml:space="preserve"><value>Начальная папка</value></data>
+  <data name="Editor_StartDirPlaceholder" xml:space="preserve"><value>/ (по умолчанию сервера)</value></data>
+  <data name="Editor_AnonymousHint" xml:space="preserve"><value>FTP и FTPS: пустой логин — анонимный вход.</value></data>
+  <data name="Settings_FtpsCertCheck" xml:space="preserve"><value>Проверять сертификаты FTPS</value></data>
+  <data name="Settings_FtpsCertCheckHint" xml:space="preserve"><value>Запомнить сертификат при первом подключении и предупреждать, если он сменится. Выключено — принимается любой.</value></data>
+  <data name="Tree_AddFtp" xml:space="preserve"><value>FTP/SFTP-подключение</value></data>
 </root>

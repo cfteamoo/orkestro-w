@@ -27,14 +27,11 @@ public sealed partial class MainWindow
         {
             NodeKind.Rdp => new RdpSessionView(this, node.Id),
             NodeKind.Ssh => new SshSessionView(this, node.Id),
+            NodeKind.Ftp => new FilesSessionView(this, node.Id),
             _ => null,
         };
-        if (content is null)
-        {
-            ShowStatus(L.T("Ftp_NotYet"), InfoBarSeverity.Informational);
-            return;
-        }
-        AddTab(node.Name, node.Kind == NodeKind.Rdp ? "" : "", content);
+        if (content is null) return;
+        AddTab(node.Name, TabGlyph(node.Kind), content);
     }
 
     private void AddTab(string title, string glyph, ITabContent content)
@@ -65,6 +62,20 @@ public sealed partial class MainWindow
         UpdateEmptyState();
         UpdateTabTitles();
         UpdateLiveTree();
+    }
+
+    private static string TabGlyph(NodeKind kind) => kind switch
+    {
+        NodeKind.Rdp => "\uE7F4",
+        NodeKind.Ssh => "\uE756",
+        _ => "\uE8B7",
+    };
+
+    /// <summary>A file tab's "Open in terminal": an SSH session of the same server, in that folder.</summary>
+    public void OpenTerminal(string nodeId, string dir)
+    {
+        if (FindNode(nodeId) is not { IsConnection: true } node) return;
+        AddTab(node.Name, TabGlyph(NodeKind.Ssh), new SshSessionView(this, node.Id, dir));
     }
 
     /// <summary>

@@ -67,6 +67,20 @@ public sealed class AppSettings(JsonObject json)
         set => Json["sshHostKeyCheck"] = value;
     }
 
+    /// <summary>Check FTPS certificates: remember one at the first connection, warn when it changes (Orkestro Classic's field; off out of the box).</summary>
+    public bool FtpsCertCheck
+    {
+        get => B("ftpsCertCheck", false);
+        set => Json["ftpsCertCheck"] = value;
+    }
+
+    /// <summary>File tabs show hidden files (names starting with a dot); Orkestro Classic's field.</summary>
+    public bool FilesShowHidden
+    {
+        get => B("filesShowHidden", false);
+        set => Json["filesShowHidden"] = value;
+    }
+
     /// <summary>"window" or a fixed size such as "1920x1080".</summary>
     public string RdpResolution
     {

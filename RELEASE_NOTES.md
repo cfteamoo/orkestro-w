@@ -1,5 +1,26 @@
 # Release notes
 
+## 0.25
+
+- **FTP and SFTP connections open.** A file tab, as in Orkestro Classic: the server's folders
+  with back, forward, up, refresh and the path; a new folder, upload and hidden files; the list
+  with name, size, date, permissions and owner; the transfers at the bottom.
+  - SFTP (over SSH), FTPS with explicit or implicit TLS, and plain FTP. An empty username signs
+    in to FTP anonymously; a missing password is asked for.
+  - Double-click: a folder opens, a file opens in its program. Edit opens a file in Notepad and
+    sends it back on every save.
+  - Right-click: Edit, Open, Download (into Downloads; a finished download shows in Explorer on a
+    click), Rename, Permissions, Copy path, Open in terminal (SFTP: an SSH tab in that folder),
+    Delete.
+  - Files and folders dropped from Explorer are uploaded; dragged to Explorer, they are
+    downloaded there.
+  - Its VPN comes up first, as for the other connections. SFTP checks the server's key like SSH;
+    FTPS can check the certificate (Settings, off out of the box, as in Orkestro Classic).
+  - New connections: Add → FTP/SFTP connection, with the protocol, the start folder and the
+    security check in the connection's settings.
+- **The selected row is easier to see**: a pale accent fill with an accent border, no bar at the
+  left. In the connection list, the search results and the file list.
+
 ## 0.24
 
 - **Closing the shown Remote Desktop tab no longer flickers.** The closed session's window stayed on

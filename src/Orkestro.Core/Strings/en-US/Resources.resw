@@ -73,7 +73,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_Ssh" xml:space="preserve"><value>SSH connection</value></data>
   <data name="Editor_SshSection" xml:space="preserve"><value>Terminal</value></data>
   <data name="Editor_Username" xml:space="preserve"><value>User</value></data>
-  <data name="Ftp_NotYet" xml:space="preserve"><value>FTP/SFTP connections aren't supported here yet</value></data>
   <data name="Lock_Password" xml:space="preserve"><value>Master password</value></data>
   <data name="Lock_Title" xml:space="preserve"><value>Master password</value></data>
   <data name="Lock_Unlock" xml:space="preserve"><value>Unlock</value></data>
@@ -441,4 +440,83 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Tree_ExportRdmShort" xml:space="preserve"><value>Remote Desktop Manager…</value></data>
   <data name="Tree_ExportShareShort" xml:space="preserve"><value>Orkestro…</value></data>
   <data name="Menu_Exit" xml:space="preserve"><value>Exit</value></data>
+  <data name="Files_Back" xml:space="preserve"><value>Back</value></data>
+  <data name="Files_Forward" xml:space="preserve"><value>Forward</value></data>
+  <data name="Files_Up" xml:space="preserve"><value>Up one folder</value></data>
+  <data name="Files_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Files_Path" xml:space="preserve"><value>Folder on the server</value></data>
+  <data name="Files_NewFolder" xml:space="preserve"><value>New folder</value></data>
+  <data name="Files_Upload" xml:space="preserve"><value>Upload…</value></data>
+  <data name="Files_ShowHidden" xml:space="preserve"><value>Show hidden files</value></data>
+  <data name="Files_HideHidden" xml:space="preserve"><value>Hide hidden files</value></data>
+  <data name="Files_ColName" xml:space="preserve"><value>Name</value></data>
+  <data name="Files_ColSize" xml:space="preserve"><value>Size</value></data>
+  <data name="Files_ColModified" xml:space="preserve"><value>Modified</value></data>
+  <data name="Files_ColPerms" xml:space="preserve"><value>Permissions</value></data>
+  <data name="Files_ColOwner" xml:space="preserve"><value>Owner</value></data>
+  <data name="Files_Items_one" xml:space="preserve"><value>{0} item</value></data>
+  <data name="Files_Items_other" xml:space="preserve"><value>{0} items</value></data>
+  <data name="Files_Empty" xml:space="preserve"><value>This folder is empty</value></data>
+  <data name="Files_Transfers" xml:space="preserve"><value>Transfers</value></data>
+  <data name="Files_Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Files_Failed" xml:space="preserve"><value>That didn't work</value></data>
+  <data name="Files_Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="Files_EditHint" xml:space="preserve"><value>in a text editor</value></data>
+  <data name="Files_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Files_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Files_Rename" xml:space="preserve"><value>Rename…</value></data>
+  <data name="Files_RenameTitle" xml:space="preserve"><value>Rename</value></data>
+  <data name="Files_Perms" xml:space="preserve"><value>Permissions…</value></data>
+  <data name="Files_CopyPath" xml:space="preserve"><value>Copy path</value></data>
+  <data name="Files_OpenTerminal" xml:space="preserve"><value>Open in terminal</value></data>
+  <data name="Files_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Files_PathCopied" xml:space="preserve"><value>Path copied</value></data>
+  <data name="Files_FolderName" xml:space="preserve"><value>Folder name</value></data>
+  <data name="Files_InvalidName" xml:space="preserve"><value>A name can't be empty or contain “/”.</value></data>
+  <data name="Files_NewName" xml:space="preserve"><value>New name</value></data>
+  <data name="Files_PermsTitle" xml:space="preserve"><value>Permissions of “{0}”</value></data>
+  <data name="Files_PermsHint" xml:space="preserve"><value>An octal number: 644 for files, 755 for folders and scripts.</value></data>
+  <data name="Files_PermsInvalid" xml:space="preserve"><value>Enter three or four digits from 0 to 7.</value></data>
+  <data name="Files_ConfirmDelete" xml:space="preserve"><value>Delete “{0}”? This can't be undone.</value></data>
+  <data name="Files_ConfirmDeleteMany" xml:space="preserve"><value>Delete {0} items? This can't be undone.</value></data>
+  <data name="Files_ReplaceTitle" xml:space="preserve"><value>Replace files?</value></data>
+  <data name="Files_ReplaceText" xml:space="preserve"><value>These are already in {0}:
+{1}</value></data>
+  <data name="Files_Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Files_DropHint" xml:space="preserve"><value>Upload to {0}</value></data>
+  <data name="Files_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Files_Queued" xml:space="preserve"><value>queued</value></data>
+  <data name="Files_Progress" xml:space="preserve"><value>{0} of {1} · {2}/s</value></data>
+  <data name="Files_Done" xml:space="preserve"><value>done · {0}</value></data>
+  <data name="Files_Canceled" xml:space="preserve"><value>cancelled</value></data>
+  <data name="Files_TransferFailed" xml:space="preserve"><value>failed: {0}</value></data>
+  <data name="Files_ShowInFolder" xml:space="preserve"><value>Show in folder</value></data>
+  <data name="Files_CertificateRejected" xml:space="preserve"><value>The server's certificate was not accepted</value></data>
+  <data name="Files_TlsFailed" xml:space="preserve"><value>The secure connection failed (the server's certificate is not trusted)</value></data>
+  <data name="Files_Denied" xml:space="preserve"><value>Permission denied on the server</value></data>
+  <data name="Files_NotFound" xml:space="preserve"><value>Not found on the server</value></data>
+  <data name="Size_B" xml:space="preserve"><value>B</value></data>
+  <data name="Size_KB" xml:space="preserve"><value>KB</value></data>
+  <data name="Size_MB" xml:space="preserve"><value>MB</value></data>
+  <data name="Size_GB" xml:space="preserve"><value>GB</value></data>
+  <data name="Size_TB" xml:space="preserve"><value>TB</value></data>
+  <data name="Trust_CertNewTitle" xml:space="preserve"><value>Unknown server certificate</value></data>
+  <data name="Trust_CertNewText" xml:space="preserve"><value>{0} presents a certificate Windows does not trust. Check that it is the right one; it will be remembered.</value></data>
+  <data name="Trust_CertChangedTitle" xml:space="preserve"><value>The server's certificate changed</value></data>
+  <data name="Trust_CertChangedText" xml:space="preserve"><value>The certificate of {0} is not the one remembered. If it was not replaced, the connection may be intercepted.</value></data>
+  <data name="Trust_CertDetails" xml:space="preserve"><value>Issued to: {0}
+Issued by: {1}
+Valid until: {2}</value></data>
+  <data name="Editor_Protocol" xml:space="preserve"><value>Protocol</value></data>
+  <data name="Protocol_sftp" xml:space="preserve"><value>SFTP (over SSH)</value></data>
+  <data name="Protocol_explicit" xml:space="preserve"><value>FTPS — explicit TLS</value></data>
+  <data name="Protocol_implicit" xml:space="preserve"><value>FTPS — implicit TLS (port 990)</value></data>
+  <data name="Protocol_none" xml:space="preserve"><value>FTP — no encryption</value></data>
+  <data name="Editor_PlainWarn" xml:space="preserve"><value>Without encryption the password and the files go over the network as plain text.</value></data>
+  <data name="Editor_StartDir" xml:space="preserve"><value>Start folder</value></data>
+  <data name="Editor_StartDirPlaceholder" xml:space="preserve"><value>/ (the server's own)</value></data>
+  <data name="Editor_AnonymousHint" xml:space="preserve"><value>FTP and FTPS: an empty username signs in anonymously.</value></data>
+  <data name="Settings_FtpsCertCheck" xml:space="preserve"><value>Check FTPS certificates</value></data>
+  <data name="Settings_FtpsCertCheckHint" xml:space="preserve"><value>Remember the certificate at the first connection and warn when it changes. Off: any certificate is accepted.</value></data>
+  <data name="Tree_AddFtp" xml:space="preserve"><value>FTP/SFTP connection</value></data>
 </root>
