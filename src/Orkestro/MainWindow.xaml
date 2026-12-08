@@ -89,8 +89,11 @@
                                     <!-- SSH, FTP, SFTP: Orkestro's own icon font (Views/ConnectionIcons.cs). -->
                                     <FontIcon Glyph="{x:Bind OwnGlyph, Mode=OneWay}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
                                 </Grid>
-                                <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                           FontSize="{x:Bind FontSize, Mode=OneWay}" FontWeight="{x:Bind FontWeight, Mode=OneWay}"
+                                <!-- TextLineBounds Tight: the capitals stand in the middle of the row. The font's line keeps its
+                                     spare room above the letters (for Й, Ё), so centring the whole line put the letters 2 px low,
+                                     and at rows under 28 px the highlight border cut g, p, q, y. -->
+                                <TextBlock x:Name="RowName" Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           TextLineBounds="Tight" FontSize="{x:Bind FontSize, Mode=OneWay}" FontWeight="{x:Bind FontWeight, Mode=OneWay}"
                                            CharacterSpacing="{x:Bind CharacterSpacing, Mode=OneWay}" Foreground="{x:Bind TextBrush, Mode=OneWay}"
                                            Visibility="{x:Bind NameVisibility, Mode=OneWay}" />
                                 <!-- Rename: the name is typed here, in the row. -->

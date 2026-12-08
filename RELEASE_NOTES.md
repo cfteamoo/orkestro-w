@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.30
+
+- **Names in the list are no longer cut at the bottom** (g, p, q, y) at rows under 28 px, and
+  their letters stand in the middle of the row. The font's line keeps its spare room above the
+  letters, so the letters stood 2 px low and the highlight border cut their tails: now the middle
+  of the capitals is the middle of the row (0.29 removed only Windows' own padding).
+
 ## 0.29
 
 - **Names in the list are no longer cut at the bottom** (g, p, q, y) with a row height under 28 px,

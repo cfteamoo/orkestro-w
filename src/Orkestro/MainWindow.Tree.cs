@@ -156,7 +156,8 @@ public sealed partial class MainWindow
         if (_rowLogged || sender is not TreeViewItem item) return;
         if (Find(item, "ContentPresenterGrid") is not Grid grid) return;
         _rowLogged = true;
-        Log.Info($"tree row {item.ActualHeight:0.#} px: padding {grid.Padding}, margin {grid.Margin}, content {grid.ActualHeight:0.#} px");
+        var name = Find(item, "RowName") as TextBlock;
+        Log.Info($"tree row {item.ActualHeight:0.#} px: padding {grid.Padding}, margin {grid.Margin}, content {grid.ActualHeight:0.#} px, text {name?.ActualHeight:0.#} px ({name?.TextLineBounds})");
     }
 
     private static FrameworkElement? Find(DependencyObject parent, string name)
