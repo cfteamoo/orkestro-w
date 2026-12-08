@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.20
+
+- Fix: Orkestro 0.19 closed when a Remote Desktop tab was closed. The session was ended inside
+  the moment WinUI draws a frame; it is ended right after the frame now. The log notes a closed
+  tab and the end of its session.
+- The first tab is 3 closer to the sidebar (4 stay for the rounded foot of a selected tab).
+
 ## 0.19
 
 - Remote Desktop: the screen's scale goes to the server together with the connection, as Remote

@@ -10,27 +10,38 @@ namespace Orkestro.Services;
 /// </summary>
 public static class Frames
 {
-    /// <summary>After that many frames, or a quarter of a second (a minimized window draws no frames).</summary>
+    /// <summary>
+    /// After that many frames, or a quarter of a second (a minimized window draws no frames); the
+    /// action runs on the window's queue, not inside the frame.
+    /// </summary>
     public static void After(int frames, Action action)
     {
         var left = Math.Max(1, frames);
         var done = false;
         EventHandler<object>? frame = null;
-        var timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        var queue = DispatcherQueue.GetForCurrentThread();
+        var timer = queue.CreateTimer();
         void Run()
         {
             if (done) return;
             done = true;
             CompositionTarget.Rendering -= frame;
             timer.Stop();
-            try
+            // Never inside the frame itself: WinUI is drawing there. Ending a Remote Desktop session
+            // handles Windows messages, and WinUI ends the program when that happens while it draws
+            // (0.19 closed on every closed Remote Desktop tab). The work runs after the frame, on the
+            // window's queue, like any other event.
+            queue.TryEnqueue(() =>
             {
-                action();
-            }
-            catch (Exception e)
-            {
-                Log.Error("after frames", e);
-            }
+                try
+                {
+                    action();
+                }
+                catch (Exception e)
+                {
+                    Log.Error("after frames", e);
+                }
+            });
         }
         frame = (_, _) =>
         {

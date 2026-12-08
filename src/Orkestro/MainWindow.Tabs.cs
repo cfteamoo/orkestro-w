@@ -240,7 +240,12 @@ public sealed partial class MainWindow
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
-        Services.Frames.After(3, content.Close);
+        Log.Info($"tab closed: {content.GetType().Name}, {Tabs.TabItems.Count} left");
+        Services.Frames.After(3, () =>
+        {
+            content.Close();
+            Log.Info("tab closed: session ended");
+        });
     }
 
     private void CloseAllTabs()
