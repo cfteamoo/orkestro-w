@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.39
+
+- **"New folder" has Orkestro's own icon**, drawn on its folder after Windows 11's: the folder
+  with a round plus in its corner. On the toolbar, in the "Add" menus and on the file tab.
+
 ## 0.38
 
 - **All of Orkestro's connection icons are one set, as large in their box as Windows' own**:

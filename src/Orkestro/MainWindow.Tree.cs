@@ -409,7 +409,7 @@ public sealed partial class MainWindow
     }
 
     private MenuFlyoutSubItem AddMenu(string? folderId, bool writable) => Sub(L.T("Tree_Add"), "\uE710",
-        Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(folderId), writable),
+        Drawn(L.T("Tree_AddFolder"), ConnectionIcons.NewFolder, () => _ = NewFolderAsync(folderId), writable),
         new MenuFlyoutSeparator(),
         Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
         Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
@@ -574,7 +574,7 @@ public sealed partial class MainWindow
         menu.Items.Add(Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
-        menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(null), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddFolder"), ConnectionIcons.NewFolder, () => _ = NewFolderAsync(null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
         var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
         az.Click += async (_, _) => await SetSortAsync("az");

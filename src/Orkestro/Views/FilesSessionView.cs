@@ -108,7 +108,10 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         Grid.SetColumn(_path, 1);
         bar.Children.Add(_path);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        actions.Children.Add(ToolButton("", L.T("Files_NewFolder"), () => _ = NewFolderAsync()));
+        // "New folder": Orkestro's own icon, on its own folder (ConnectionIcons).
+        var newFolder = ToolButton(ConnectionIcons.NewFolder, L.T("Files_NewFolder"), () => _ = NewFolderAsync());
+        ((FontIcon)newFolder.Content).FontFamily = ConnectionIcons.Family;
+        actions.Children.Add(newFolder);
         actions.Children.Add(ToolButton("", L.T("Files_Upload"), () => _ = PickAndUploadAsync()));
         _hiddenButton = ToolButton("", "", () => _ = ToggleHiddenAsync());
         actions.Children.Add(_hiddenButton);

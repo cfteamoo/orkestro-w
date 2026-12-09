@@ -27,12 +27,13 @@ public sealed partial class MainWindow
         ("settings", "", "Settings"),
     ];
 
-    /// <summary>A toolbar button's icon: "Collapse all folders" and new RDP and SSH connections from Orkestro's own font (ConnectionIcons), the others Windows' glyphs.</summary>
+    /// <summary>A toolbar button's icon: "Collapse all folders", a new folder and new RDP and SSH connections from Orkestro's own font (ConnectionIcons), the others Windows' glyphs.</summary>
     public static IconElement ToolbarIcon(string key, string glyph, double size) => key switch
     {
         "collapse" => ConnectionIcons.Icon(ConnectionIcons.CollapseFolders, size),
         "new-ssh" => ConnectionIcons.Icon(ConnectionIcons.Ssh, size),
         "new-rdp" => ConnectionIcons.Icon(ConnectionIcons.Rdp, size),
+        "new-folder" => ConnectionIcons.Icon(ConnectionIcons.NewFolder, size),
         _ => new FontIcon { Glyph = glyph, FontSize = size },
     };
 

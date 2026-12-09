@@ -3,16 +3,19 @@ Orkestro's own icons as a font (src/Orkestro/Assets/OrkestroIcons.ttf), drawn on
 lines of 1.5 (about 1 px at 16 px), as large in their box as Windows' own icons (Segoe Fluent
 Icons): SSH (a terminal window, ">_"), FTP (a disk), SFTP (the disk with a lock), "Collapse all
 folders" (a folder with a minus), and, drawn after Windows 11's, VPN (a shield with a keyhole), a
-folder and RDP (a monitor), the same on Windows 10, whose own icons are other drawings (owner,
-0.37-0.38: one look everywhere). A font, as Windows' icons are: FontIcon and FontIconSource show
-them anywhere, as often as needed, in the colour of the text around them.
+folder, RDP (a monitor) and "New folder" (the folder with a round plus in its corner), the same on
+Windows 10, whose own icons are other drawings (owner, 0.37-0.39: one look everywhere). A font, as
+Windows' icons are: FontIcon and FontIconSource show them anywhere, as often as needed, in the
+colour of the text around them.
 
-    pip install fonttools
+    pip install fonttools shapely
     python tools/icons/make_icons.py
 """
 import math
 import os
 from fontTools.fontBuilder import FontBuilder
+from shapely.geometry import MultiPolygon, Point, Polygon
+from shapely.ops import unary_union
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 W=1.5  # line width on the 24-unit grid (about 1 px at 16 px, as Windows' own icons)
@@ -22,7 +25,8 @@ def fmt(v):
     return s if s!='-0' else '0'
 
 class Icon:
-    def __init__(self): self.polys=[]; self.circles=[]
+    # outline: the drawing as one shape (shapely), for an icon with parts cut out of it; else its lines
+    def __init__(self): self.polys=[]; self.circles=[]; self.outline=None
     def seg(self,p,q,w=W):
         (x1,y1),(x2,y2)=p,q
         dx,dy=x2-x1,y2-y1; L=math.hypot(dx,dy)
@@ -122,14 +126,43 @@ rdp.line(pts, closed=True)
 rdp.line([(8.25, 18.0), (8.25, 22.5)]); rdp.line([(15.75, 18.0), (15.75, 22.5)])
 rdp.line([(5.25, 23.0), (18.75, 23.0)])
 
+def united(ic):
+    """An icon's lines as one shape, to cut from or add to."""
+    return unary_union([Polygon(p) for p in ic.polys] + [Point(x, y).buffer(r, 8) for x, y, r in ic.circles])
+
+
+# New folder, after Windows 11's: the folder, its lower right corner cut away for a round badge with
+# a plus cut out of it
+newfolder = Icon()
+cx, cy, R = 18.25, 18.25, 5.75
+plus = Icon(); plus.line([(cx - 2.75, cy), (cx + 2.75, cy)]); plus.line([(cx, cy - 2.75), (cx, cy + 2.75)])
+newfolder.outline = (united(folder).difference(Point(cx, cy).buffer(R + 1.5, 16))
+                     .union(Point(cx, cy).buffer(R, 16)).difference(united(plus)))
+
 # Private-use code points; Views/ConnectionIcons.cs uses the same.
 GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn),
-          ("folder", 0xE006, folder), ("rdp", 0xE007, rdp)]
+          ("folder", 0xE006, folder), ("rdp", 0xE007, rdp), ("newfolder", 0xE008, newfolder)]
 EM = 2048
+
+
+def turned(pts, outer):
+    """
+    The points turning one way: outer edges as every other shape here (against the clock on the grid,
+    so clockwise in the font, whose y goes up), holes the other way.
+    """
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+    return pts[::-1] if (area > 0) == outer else pts
 
 
 def contours(ic):
     """Every shape as a closed polygon, all turning the same way (they are united, nonzero)."""
+    if ic.outline is not None:
+        out = []
+        polys = ic.outline.geoms if isinstance(ic.outline, MultiPolygon) else [ic.outline]
+        for poly in polys:
+            out.append(turned(list(poly.exterior.coords)[:-1], True))
+            out += [turned(list(hole.coords)[:-1], False) for hole in poly.interiors]
+        return out
     shapes = [list(p) for p in ic.polys]
     for x, y, r in ic.circles:
         shapes.append([(x + r * math.cos(2 * math.pi * i / 16), y + r * math.sin(2 * math.pi * i / 16)) for i in range(16)])

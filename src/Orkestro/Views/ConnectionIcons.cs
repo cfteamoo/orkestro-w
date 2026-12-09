@@ -9,7 +9,7 @@ namespace Orkestro.Views;
 /// Orkestro's own icons, where Windows' icon font has none that fits (owner's choice, 0.27): SSH
 /// (a terminal window with "&gt;_", not Windows' console with "C:\"), FTP (a disk), SFTP (the disk with a
 /// lock), "Collapse all folders" (a folder with a minus); and, drawn after Windows 11's so they look the
-/// same on Windows 10 (0.37-0.38), VPN (a shield with a keyhole), folders and RDP (a monitor). A font of their own
+/// same on Windows 10 (0.37-0.39), VPN (a shield with a keyhole), folders, RDP (a monitor) and "New folder". A font of their own
 /// (Assets/OrkestroIcons.ttf, made by tools/icons/make_icons.py), as Windows' icons are: FontIcon and
 /// FontIconSource show a glyph anywhere, as often as needed (a tab makes its icon more than once:
 /// a drawing given to it as a path could stand in one place only, and opening such a tab crashed
@@ -35,6 +35,9 @@ public static class ConnectionIcons
 
     /// <summary>A monitor, drawn after Windows 11's (Windows 10's is another drawing).</summary>
     public const string Rdp = "\uE007";
+
+    /// <summary>"New folder": the folder with a round plus in its corner, as Windows 11's.</summary>
+    public const string NewFolder = "\uE008";
 
     private static FontFamily? _family;
 
