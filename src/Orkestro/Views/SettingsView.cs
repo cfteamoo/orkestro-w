@@ -56,7 +56,7 @@ public sealed partial class SettingsView : Grid
 
         AddNav(Section.General, "", L.T("Settings_General"));
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
-        AddNav(Section.Rdp, "", L.T("Settings_NavRdp"));
+        AddNav(Section.Rdp, ConnectionIcons.Icon(ConnectionIcons.Rdp, 16), L.T("Settings_NavRdp"));
         AddNav(Section.Ssh, ConnectionIcons.Icon(ConnectionIcons.Ssh, 16), L.T("Settings_Ssh"));
         AddNav(Section.Files, ConnectionIcons.Icon(ConnectionIcons.Ftp, 16), L.T("Settings_Files"));
         AddNav(Section.Vpn, ConnectionIcons.Icon(ConnectionIcons.Vpn, 16), L.T("Settings_Vpn"));

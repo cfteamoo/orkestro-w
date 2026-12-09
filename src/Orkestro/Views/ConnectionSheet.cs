@@ -68,24 +68,11 @@ internal sealed class ConnectionSheet : Sheet
         var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        // Folders and RDP: Windows' glyphs; SSH, FTP, SFTP: Orkestro's own icon font, as in the list.
-        if (ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)) is { } own)
-        {
-            var icon = ConnectionIcons.Icon(own, 32);
-            icon.Style = FormLook.Styled("OrkAccentIcon");
-            icon.VerticalAlignment = VerticalAlignment.Center;
-            header.Children.Add(icon);
-        }
-        else
-        {
-            header.Children.Add(new FontIcon
-            {
-                Glyph = "\uE7F4",
-                FontSize = 32,
-                Style = FormLook.Styled("OrkAccentIcon"),
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-        }
+        // Orkestro's own icon font, as in the list.
+        var icon = ConnectionIcons.Icon(ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)), 32);
+        icon.Style = FormLook.Styled("OrkAccentIcon");
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        header.Children.Add(icon);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         names.Children.Add(_headerName);
         names.Children.Add(new TextBlock

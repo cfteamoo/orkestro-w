@@ -37,8 +37,8 @@ public sealed partial class TreeItem : INotifyPropertyChanged
 
     private bool _isSftp;
 
-    /// <summary>SSH, FTP, SFTP: a glyph of Orkestro's own icon font (Views.ConnectionIcons); empty for the others.</summary>
-    public string OwnGlyph => Views.ConnectionIcons.GlyphFor(Kind, _isSftp) ?? "";
+    /// <summary>Its glyph in Orkestro's own icon font (Views.ConnectionIcons).</summary>
+    public string OwnGlyph => Views.ConnectionIcons.GlyphFor(Kind, _isSftp);
 
     public Microsoft.UI.Xaml.Media.FontFamily OwnFont => Views.ConnectionIcons.Family;
 
@@ -98,7 +98,11 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     /// <summary>The pale green inside the icon of a connected server.</summary>
     public Microsoft.UI.Xaml.Media.Brush LiveTint => _isLive ? LiveFill : NoTint;
 
-    /// <summary>Where the inside of the icon is: the screen of the monitor, the window of the terminal.</summary>
+    /// <summary>
+    /// Where the inside of the icon is (tools/icons/make_icons.py, a 24 grid): the screen of the monitor, the
+    /// window of the terminal, the disk's lower box (SFTP: up to the lock). It goes a little under the line,
+    /// so no light seam shows between them.
+    /// </summary>
     public Microsoft.UI.Xaml.Thickness TintMargin
     {
         get
@@ -106,10 +110,9 @@ public sealed partial class TreeItem : INotifyPropertyChanged
             var s = IconSize;
             return Kind switch
             {
-                NodeKind.Rdp => new Microsoft.UI.Xaml.Thickness(0.1 * s, 0.14 * s, 0.1 * s, 0.32 * s),
-                // The drawn ones: the terminal's window, the disk's lower box.
-                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.12 * s, 0.12 * s, 0.12 * s, 0.12 * s),
-                _ => new Microsoft.UI.Xaml.Thickness(0.12 * s, 0.54 * s, _isSftp ? 0.42 * s : 0.12 * s, 0.16 * s),
+                NodeKind.Rdp => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.05 * s, 0.05 * s, 0.27 * s),
+                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.05 * s, 0.05 * s, 0.05 * s),
+                _ => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.53 * s, _isSftp ? 0.44 * s : 0.05 * s, 0.1 * s),
             };
         }
     }
@@ -132,15 +135,6 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     public string Detail { get; }
 
     public bool HasDetail => Detail.Length > 0;
-
-    /// <summary>Segoe Fluent Icons glyph.</summary>
-    public string Glyph => Kind switch
-    {
-        NodeKind.Folder => "", // Orkestro's own font: OwnGlyph
-        NodeKind.Rdp => "",
-        NodeKind.Ssh => "",
-        _ => "", // Orkestro's own font: OwnGlyph
-    };
 
     // How the row looks (Settings → Appearance), as it is now.
     public double FontSize => ListLook.Current.FontSize;

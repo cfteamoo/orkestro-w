@@ -338,6 +338,7 @@ public sealed partial class MainWindow : Window
         if (SidebarColumn.Width.Value != width) SidebarColumn.Width = new GridLength(width);
         var show = _sidebarHidden ? Visibility.Collapsed : Visibility.Visible;
         SidebarBackground.Visibility = show;
+        SidebarEdge.Visibility = show;
         SidebarTop.Visibility = show;
         Sidebar.Visibility = show;
         SidebarSplitter.Visibility = show;

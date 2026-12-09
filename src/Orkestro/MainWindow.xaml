@@ -26,8 +26,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- The sidebar's colour, under its top row and the tree. -->
-        <Border x:Name="SidebarBackground" Grid.RowSpan="2" Grid.Column="0" />
+        <!-- The sidebar's colour, under its top row and the tree. Its last column is the tab bar's: the
+             sidebar's edge (SidebarEdge) is drawn there, over the tab bar's colour, as the line under the tabs
+             is, so the two lines meet in one corner of one colour (owner, 0.38). -->
+        <Border x:Name="SidebarBackground" Grid.RowSpan="2" Grid.Column="0" Margin="0,0,1,0" />
 
         <!-- While a tab is dragged this one point is the part that moves the window (MainWindow.xaml.cs:
              Windows takes nothing dropped on the window's moving part, so the tab strip gives it up). -->
@@ -76,8 +78,7 @@
                                 <!-- A connected server: a pale green inside the icon (TreeItem.IsLive). -->
                                 <Grid Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center">
                                     <Border Background="{x:Bind LiveTint, Mode=OneWay}" Margin="{x:Bind TintMargin, Mode=OneWay}" CornerRadius="2" />
-                                    <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
-                                    <!-- SSH, FTP, SFTP: Orkestro's own icon font (Views/ConnectionIcons.cs). -->
+                                    <!-- Orkestro's own icon font (Views/ConnectionIcons.cs). -->
                                     <FontIcon Glyph="{x:Bind OwnGlyph, Mode=OneWay}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />
                                 </Grid>
                                 <!-- TextLineBounds Tight: the capitals stand in the middle of the row. The font's line keeps its
@@ -113,7 +114,6 @@
                                 BorderThickness="1" CornerRadius="4" Padding="11,0">
                         <StackPanel Orientation="Horizontal" Spacing="8" Padding="0,4">
                             <Grid Width="{x:Bind IconSize}" Height="{x:Bind IconSize}" VerticalAlignment="Center">
-                                <FontIcon Glyph="{x:Bind Glyph}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                                 <FontIcon Glyph="{x:Bind OwnGlyph}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize}" Foreground="{x:Bind IconBrush}" />
                             </Grid>
                             <StackPanel>
@@ -135,9 +135,10 @@
             <InfoBar x:Name="StatusBar" Grid.Row="3" Margin="6" IsOpen="False" />
         </Grid>
 
-        <!-- The sidebar's edge against the sessions' area (owner, 0.35): Windows' divider colour, in both themes. -->
+        <!-- The sidebar's edge against the sessions' area (owner, 0.35): the brush of the line under the tabs
+             (TabViewBorderBrush is CardStrokeColorDefault), over the same tab bar colour, so it goes on from that line. -->
         <Border x:Name="SidebarEdge" Grid.Row="1" Grid.Column="0" Width="1" HorizontalAlignment="Right"
-                IsHitTestVisible="False" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
+                IsHitTestVisible="False" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
 
         <local:Splitter x:Name="SidebarSplitter" Grid.RowSpan="2" Grid.Column="0" Width="6" Margin="0,0,-3,0"
                         HorizontalAlignment="Right" Background="Transparent"
@@ -150,6 +151,11 @@
                  TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
+            <!-- Its first 2 px (WinUI's empty header column, over the sidebar left of its edge) are not drawn: the
+                 line under the tabs starts at the sidebar's edge instead of sticking out 2 px over the sidebar. -->
+            <TabView.Clip>
+                <RectangleGeometry Rect="2,0,100000,100000" />
+            </TabView.Clip>
             <TabView.Resources>
                 <!-- The strip as high as Windows' own window buttons (32): tabs 30 with 2 above them, as
                      in File Explorer and Notepad (WinUI's own: 32 with 8). -->
@@ -176,7 +182,7 @@
                           DragOver="DragRegion_DragOver" Drop="DragRegion_Drop" />
                     <!-- The VPN button (Settings → VPN → Show on the tab bar): the VPN that is up, or "Several VPNs"; a click opens the VPN panel. -->
                     <Button x:Name="VpnButton" Grid.Column="1" Visibility="Collapsed" Click="VpnButton_Click"
-                            Padding="8,3,10,4" Margin="4,0,8,0" VerticalAlignment="Center" BorderThickness="0"
+                            Padding="8,4,8,4" Margin="4,0,8,0" VerticalAlignment="Center" BorderThickness="0"
                             Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <!-- Orkestro's own shield (Views/ConnectionIcons.cs: Windows 10's VPN icon is another
@@ -197,7 +203,8 @@
 
         <StackPanel x:Name="EmptyTabsPanel" Grid.Row="1" Grid.Column="1" Spacing="12"
                     HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-            <FontIcon Glyph="&#xE7F4;" FontSize="40" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+            <FontIcon Glyph="&#xE007;" FontFamily="ms-appx:///Assets/OrkestroIcons.ttf#Orkestro Icons" FontSize="40"
+                      Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
             <TextBlock x:Name="EmptyTabsText" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </StackPanel>

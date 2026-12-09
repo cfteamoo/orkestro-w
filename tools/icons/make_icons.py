@@ -2,9 +2,9 @@
 Orkestro's own icons as a font (src/Orkestro/Assets/OrkestroIcons.ttf), drawn on a 24 grid with
 lines of 1.5 (about 1 px at 16 px), as large in their box as Windows' own icons (Segoe Fluent
 Icons): SSH (a terminal window, ">_"), FTP (a disk), SFTP (the disk with a lock), "Collapse all
-folders" (a folder with a minus), VPN (a shield: Windows 10's own VPN icon is another drawing) and a
-folder, drawn after Windows 11's (owner, 0.37: Windows 10's folder icon is another, taller drawing,
-cut at low rows). A font, as Windows' icons are: FontIcon and FontIconSource show
+folders" (a folder with a minus), and, drawn after Windows 11's, VPN (a shield with a keyhole), a
+folder and RDP (a monitor), the same on Windows 10, whose own icons are other drawings (owner,
+0.37-0.38: one look everywhere). A font, as Windows' icons are: FontIcon and FontIconSource show
 them anywhere, as often as needed, in the colour of the text around them.
 
     pip install fonttools
@@ -53,35 +53,6 @@ def rrect(ic,x0,y0,x1,y1,r,steps=4):
     pts+=ic.arc(x0+r,y0+r,r,180,270,steps)
     ic.line(pts,closed=True)
 
-# SSH: a terminal window, ">" and "_" (no "C:\\"); as large as Windows' own icons (they fill the box)
-ssh=Icon(); rrect(ssh,2,2,22,22,2.75)
-ssh.line([(6.5,8),(10.25,11.75),(6.5,15.5)])
-ssh.line([(12.5,15.5),(17.75,15.5)])
-
-# Folder with a minus: collapse all folders
-fold=Icon()
-pts=[(4.5,3.5),(9,3.5),(11.25,6),(19.5,6)]+fold.arc(19.5,8.5,2.5,-90,0,3)[1:]+[(22,18.25)]+fold.arc(19.5,18.25,2.5,0,90,3)[1:]+[(4.5,20.75)]+fold.arc(4.5,18.25,2.5,90,180,3)[1:]+[(2,6)]+fold.arc(4.5,6,2.5,180,270,3)[1:]
-fold.line(pts,closed=True)
-fold.line([(8.25,13.5),(15.75,13.5)])
-
-def disk(ic, cut=False):
-    # top: a trapezoid down to the middle line; bottom: a box with round corners; two lights
-    ic.line([(2,12.25),(6.75,3.5),(17.25,3.5),(22,12.25)])
-    if not cut:
-        ic.line([(22,12.25),(22,18.5)]+ic.arc(19.5,18.5,2.5,0,90,3)[1:]+[(4.5,21)]+ic.arc(4.5,18.5,2.5,90,180,3)[1:]+[(2,12.25)])
-    else:
-        # the lower right is under the lock: the box stops short of it
-        ic.line([(12.75,21),(4.5,21)]+ic.arc(4.5,18.5,2.5,90,180,3)[1:]+[(2,12.25)])
-    ic.line([(2,12.25),(22,12.25)])
-    ic.dot(6,16.6,1.15); ic.dot(9.75,16.6,1.15)
-
-ftp=Icon(); disk(ftp)
-sftp=Icon(); disk(sftp,cut=True)
-# the lock: shackle and body
-sftp.line(sftp.arc(18.875,17.5,2.2,180,360,6))
-rrect(sftp,14.75,17.5,23,23.25,1.25,3)
-sftp.dot(18.875,20.4,0.85)
-
 def bezier(p0, p1, p2, p3, n=12):
     out = []
     for i in range(n + 1):
@@ -90,24 +61,70 @@ def bezier(p0, p1, p2, p3, n=12):
         out.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
     return out
 
-# VPN: a shield, its two halves alike
-vpn = Icon()
-right = [(12, 2.25), (19.75, 5.1), (19.75, 11.25)] + bezier((19.75, 11.25), (19.75, 16.2), (16.6, 19.6), (12, 21.75))[1:]
-vpn.line(right + [(24 - x, y) for x, y in reversed(right)][1:-1], closed=True)
+# Every icon fills its box, as Windows' own do: the outer edge of the line touches the box on the
+# longer side (lines from 0.75 to 23.25, half a line in from the edge).
+
+# SSH: a terminal window, ">" and "_" (no "C:\\")
+ssh = Icon(); rrect(ssh, 0.75, 0.75, 23.25, 23.25, 3)
+ssh.line([(5.75, 7.5), (10, 11.75), (5.75, 16)])
+ssh.line([(12.5, 16), (18.5, 16)])
+
+
+def disk(ic, cut=False):
+    # top: a trapezoid down to the middle line; bottom: a box with round corners; two lights
+    ic.line([(0.75, 12.25), (6.25, 2.5), (17.75, 2.5), (23.25, 12.25)])
+    if not cut:
+        ic.line([(23.25, 12.25), (23.25, 19.25)] + ic.arc(20.5, 19.25, 2.75, 0, 90, 4)[1:] + [(3.5, 22)]
+                + ic.arc(3.5, 19.25, 2.75, 90, 180, 4)[1:] + [(0.75, 12.25)])
+    else:
+        # the lower right is under the lock: the box stops short of it
+        ic.line([(12.75, 22), (3.5, 22)] + ic.arc(3.5, 19.25, 2.75, 90, 180, 4)[1:] + [(0.75, 12.25)])
+    ic.line([(0.75, 12.25), (23.25, 12.25)])
+    ic.dot(5.25, 17.1, 1.2); ic.dot(9.25, 17.1, 1.2)
+
+
+ftp = Icon(); disk(ftp)
+sftp = Icon(); disk(sftp, cut=True)
+# the lock in the lower right corner: shackle and body
+sftp.line(sftp.arc(19.25, 17.75, 2.3, 180, 360, 6))
+rrect(sftp, 15.25, 17.75, 23.25, 23.25, 1.25, 3)
+sftp.dot(19.25, 20.5, 0.85)
 
 # A folder, after Windows 11's: a box with round corners, the tab at the top left going down to the
-# box in a soft slope, and the tab's lower line across to that slope
+# box in a soft slope, and the tab's lower line across to that slope; as wide as its box
 folder = Icon()
-r = 1.87
-folder.line([(12.4, 6.5), (19.4, 6.5)] + folder.arc(19.4, 6.5 + r, r, -90, 0, 4)[1:] + [(21.25, 18.35)]
-            + folder.arc(19.4, 18.35, r, 0, 90, 4)[1:] + [(4.6, 20.22)] + folder.arc(4.6, 18.35, r, 90, 180, 4)[1:]
-            + [(2.75, 5.87)] + folder.arc(4.6, 5.87, r, 180, 270, 4)[1:] + [(8.8, 4.0)]
-            + bezier((8.8, 4.0), (10.7, 4.0), (10.3, 6.5), (12.4, 6.5), 10)[1:-1], closed=True)
-folder.line([(2.75, 7.45), (9.9, 7.45)] + bezier((9.9, 7.45), (11.1, 7.45), (11.1, 6.5), (12.4, 6.5), 8)[1:])
+r = 2.25
+folder.line([(12.5, 5.25), (21.0, 5.25)] + folder.arc(21.0, 7.5, r, -90, 0, 4)[1:] + [(23.25, 19.5)]
+            + folder.arc(21.0, 19.5, r, 0, 90, 4)[1:] + [(3.0, 21.75)] + folder.arc(3.0, 19.5, r, 90, 180, 4)[1:]
+            + [(0.75, 4.5)] + folder.arc(3.0, 4.5, r, 180, 270, 4)[1:] + [(8.12, 2.25)]
+            + bezier((8.12, 2.25), (10.43, 2.25), (9.94, 5.25), (12.5, 5.25), 10)[1:-1], closed=True)
+folder.line([(0.75, 6.39), (9.45, 6.39)] + bezier((9.45, 6.39), (10.91, 6.39), (10.91, 5.25), (12.5, 5.25), 8)[1:])
+
+# Collapse all folders: the folder with a minus
+fold = Icon(); fold.polys = list(folder.polys); fold.circles = list(folder.circles)
+fold.line([(8.25, 14.0), (15.75, 14.0)])
+
+# VPN: a shield after Windows 11's, its two halves alike, with a keyhole
+vpn = Icon()
+right = ([(12, 0.85)] + bezier((12, 0.85), (15.2, 2.0), (18.4, 3.4), (21.75, 4.5), 8)[1:] + [(21.75, 12.0)]
+         + bezier((21.75, 12.0), (21.75, 17.5), (17.0, 21.0), (12, 22.9), 12)[1:])
+vpn.line(right + [(24 - x, y) for x, y in reversed(right)][1:-1], closed=True)
+vpn.dot(12, 10.1, 2.25)
+vpn.polys.append([(11.2, 10.6), (12.8, 10.6), (13.05, 15.7), (10.95, 15.7)])
+vpn.dot(11.45, 15.65, 0.5); vpn.dot(12.55, 15.65, 0.5)
+vpn.polys.append([(10.95, 15.65), (13.05, 15.65), (12.55, 16.15), (11.45, 16.15)])
+
+# RDP: a monitor after Windows 11's: a screen with round corners, two legs, a base
+rdp = Icon(); r = 2.25
+pts = (rdp.arc(23.25 - r, 0.75 + r, r, -90, 0, 4) + rdp.arc(23.25 - r, 18.0 - r, r, 0, 90, 4)
+       + rdp.arc(0.75 + r, 18.0 - r, r, 90, 180, 4) + rdp.arc(0.75 + r, 0.75 + r, r, 180, 270, 4))
+rdp.line(pts, closed=True)
+rdp.line([(8.25, 18.0), (8.25, 22.5)]); rdp.line([(15.75, 18.0), (15.75, 22.5)])
+rdp.line([(5.25, 23.0), (18.75, 23.0)])
 
 # Private-use code points; Views/ConnectionIcons.cs uses the same.
 GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn),
-          ("folder", 0xE006, folder)]
+          ("folder", 0xE006, folder), ("rdp", 0xE007, rdp)]
 EM = 2048
 
 
@@ -147,7 +164,15 @@ def build(path):
     for n, _, ic in GLYPHS:
         glyphs[n] = glyph(ic)
     fb.setupGlyf(glyphs)
-    fb.setupHorizontalMetrics({n: (EM, 0) for n in names})
+    # The left side bearing is the drawing's own left edge: with 0 there, Windows moved every icon
+    # left by its blank margin (0.37's shield stood 2 px left of the middle of its button).
+    glyf = fb.font["glyf"]
+    lsb = {}
+    for n in names:
+        g = glyf[n]
+        g.recalcBounds(glyf)
+        lsb[n] = getattr(g, "xMin", 0)
+    fb.setupHorizontalMetrics({n: (EM, lsb[n]) for n in names})
     fb.setupHorizontalHeader(ascent=EM, descent=0)
     fb.setupNameTable({"familyName": "Orkestro Icons", "styleName": "Regular"})
     fb.setupOS2(sTypoAscender=EM, sTypoDescender=0, sTypoLineGap=0, usWinAscent=EM, usWinDescent=0)

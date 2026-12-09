@@ -58,6 +58,8 @@ public sealed partial class MainWindow
                 _ => L.T("Vpn_Several"),
             };
             VpnText.Visibility = up.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            // The shield alone stands in the middle of the button; with a name, the text's line keeps it as high.
+            VpnButton.Padding = up.Count > 0 ? new Thickness(8, 3, 10, 4) : new Thickness(8, 4, 8, 4);
             ToolTipService.SetToolTip(VpnButton, up.Count > 0 ? string.Join("\n", up) : L.T("Vpn_ButtonTip"));
         }
         finally

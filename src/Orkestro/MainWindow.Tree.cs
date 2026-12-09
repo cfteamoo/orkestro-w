@@ -411,7 +411,7 @@ public sealed partial class MainWindow
     private MenuFlyoutSubItem AddMenu(string? folderId, bool writable) => Sub(L.T("Tree_Add"), "\uE710",
         Item(L.T("Tree_AddFolder"), "\uE8F4", () => _ = NewFolderAsync(folderId), writable),
         new MenuFlyoutSeparator(),
-        Item(L.T("Tree_AddRdp"), "\uE7F4", () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
+        Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, folderId), writable),
         Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
         Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, folderId), writable));
 
@@ -571,7 +571,7 @@ public sealed partial class MainWindow
     {
         var writable = !_store.ReadOnly;
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(Item(L.T("Tree_AddFolder"), "", () => _ = NewFolderAsync(null), writable));
@@ -671,7 +671,7 @@ public sealed partial class MainWindow
         var writable = !_store.ReadOnly;
         var target = TargetFolderId();
         var menu = new MenuFlyout();
-        menu.Items.Add(Item(L.T("Tree_AddRdp"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
+        menu.Items.Add(Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, target), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, target), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, target), writable));
         ShowMenu(menu, (FrameworkElement)sender);

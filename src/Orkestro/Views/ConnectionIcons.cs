@@ -8,7 +8,8 @@ namespace Orkestro.Views;
 /// <summary>
 /// Orkestro's own icons, where Windows' icon font has none that fits (owner's choice, 0.27): SSH
 /// (a terminal window with "&gt;_", not Windows' console with "C:\"), FTP (a disk), SFTP (the disk with a
-/// lock), "Collapse all folders" (a folder with a minus), VPN (a shield) and folders. A font of their own
+/// lock), "Collapse all folders" (a folder with a minus); and, drawn after Windows 11's so they look the
+/// same on Windows 10 (0.37-0.38), VPN (a shield with a keyhole), folders and RDP (a monitor). A font of their own
 /// (Assets/OrkestroIcons.ttf, made by tools/icons/make_icons.py), as Windows' icons are: FontIcon and
 /// FontIconSource show a glyph anywhere, as often as needed (a tab makes its icon more than once:
 /// a drawing given to it as a path could stand in one place only, and opening such a tab crashed
@@ -26,23 +27,26 @@ public static class ConnectionIcons
 
     public const string CollapseFolders = "\uE004";
 
-    /// <summary>A shield, as Windows 11's VPN icon (Windows 10 has another drawing under that code).</summary>
+    /// <summary>A shield with a keyhole, as Windows 11's VPN icon (Windows 10 has another drawing under that code).</summary>
     public const string Vpn = "\uE005";
 
     /// <summary>A folder, drawn after Windows 11's: the same on Windows 10, whose own folder icon is taller and was cut at low rows.</summary>
     public const string Folder = "\uE006";
 
+    /// <summary>A monitor, drawn after Windows 11's (Windows 10's is another drawing).</summary>
+    public const string Rdp = "\uE007";
+
     private static FontFamily? _family;
 
     public static FontFamily Family => _family ??= new FontFamily(FontUri);
 
-    /// <summary>The glyph of a connection in this font, or null for one shown with Windows' own (folders, RDP).</summary>
-    public static string? GlyphFor(NodeKind? kind, bool sftp) => kind switch
+    /// <summary>The glyph of a connection or a folder (a node without a kind is a folder).</summary>
+    public static string GlyphFor(NodeKind? kind, bool sftp) => kind switch
     {
-        NodeKind.Folder => Folder,
+        NodeKind.Rdp => Rdp,
         NodeKind.Ssh => Ssh,
         NodeKind.Ftp => sftp ? Sftp : Ftp,
-        _ => null,
+        _ => Folder,
     };
 
     /// <summary>A file connection that goes over SSH.</summary>

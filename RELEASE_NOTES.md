@@ -1,5 +1,22 @@
 # Release notes
 
+## 0.38
+
+- **All of Orkestro's connection icons are one set, as large in their box as Windows' own**:
+  - the folder is full size;
+  - the VPN shield has a keyhole, as Windows 11's;
+  - RDP has Orkestro's own monitor, drawn after Windows 11's (also on Windows 10). It is used in the
+    tree, on the tabs, in the menus, on the toolbar, in Settings and in the connection window, and a
+    connected server's screen is still pale green;
+  - "Collapse all folders" uses the new folder;
+  - SSH, FTP and SFTP are redrawn full size, with lines as thick as the others'.
+- **The icons stand in the middle of their place**: the font told Windows to move each one left
+  by its blank margin (the shield stood 2 px left of the middle). The VPN button without a name
+  has the same room at both sides of its shield.
+- **The sidebar's edge and the line under the tabs meet in one clean corner**, in one colour: the
+  line under the tabs no longer sticks out 2 px over the sidebar, and both lines are drawn over
+  the tab bar's colour, so they look alike.
+
 ## 0.37
 
 - **The VPN icon is a shield on Windows 10 too**: Orkestro's own, drawn as its other own icons
