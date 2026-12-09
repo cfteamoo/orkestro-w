@@ -10,12 +10,39 @@ namespace Orkestro.Core.Vault;
 /// <param name="KeyFile">%APPDATA%\Orkestro\vault.key: the key when no master password is set.</param>
 /// <param name="BackupDir">Documents\Orkestro\Backups</param>
 /// <param name="VersionFile">This app's own record of the version that last opened the file.</param>
-public sealed record VaultPaths(string Vault, string KeyFile, string BackupDir, string VersionFile);
+public sealed record VaultPaths(string Vault, string KeyFile, string BackupDir, string VersionFile)
+{
+    /// <summary>
+    /// %APPDATA%\Orkestro\remembered.key, next to the key file: this computer's copy of the master password's
+    /// key, encrypted by Windows for this user (<see cref="IKeyProtection"/>), or "off" when the user chose not
+    /// to remember the password here. The password itself is kept nowhere.
+    /// </summary>
+    public string RememberedKeyFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "remembered.key");
+}
 
 public enum VaultStatus
 {
     Locked,
     Unlocked,
+}
+
+/// <summary>What this computer's copy of the master password's key did at the last opening.</summary>
+public enum RememberedKeyState
+{
+    /// <summary>No master password, no protection here, or locked by hand.</summary>
+    NotUsed,
+
+    /// <summary>The file opened with it, without the password.</summary>
+    Opened,
+
+    /// <summary>There is none: never remembered here, or its folder was removed.</summary>
+    Missing,
+
+    /// <summary>There is one, but it doesn't open here or doesn't open this file (another computer or user, Windows reinstalled, another password).</summary>
+    DidNotFit,
+
+    /// <summary>The user chose not to remember the password on this computer.</summary>
+    TurnedOff,
 }
 
 public enum BackupKind
@@ -55,10 +82,16 @@ public sealed class VaultException(string key) : Exception(key)
 /// The connections file plus its key, as in Orkestro Classic (src/main/vault/store.ts):
 /// the key file, the old keys (vault.key.old), the master password, backups and restoring them.
 /// Keys are never deleted; the one exception is turning the master password on, after every
-/// backup has been re-encrypted and checked.
+/// backup has been re-encrypted and checked. With a master password, this computer may keep a
+/// copy of its key protected by Windows (<paramref name="keyProtection"/>, the remembered key):
+/// then the file opens without the password, and the password is asked only when the copy is
+/// gone or doesn't fit.
 /// </summary>
-public sealed class VaultStore(VaultPaths paths)
+public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection = null)
 {
+    /// <summary>The remembered key file's content when the user chose not to remember the password here.</summary>
+    private const string RememberOff = "off";
+
     /// <summary>Backups made before a new version and before a restore: the last 5 are kept.</summary>
     public const int BackupsKept = 5;
 
@@ -82,6 +115,30 @@ public sealed class VaultStore(VaultPaths paths)
 
     public bool HasMasterPassword => _file?.Kdf is not null;
 
+    /// <summary>This computer can keep the master password's key for this user (Windows).</summary>
+    public bool CanRemember => keyProtection is not null;
+
+    /// <summary>What the remembered key did at the last opening (the lock screen says why the password is asked).</summary>
+    public RememberedKeyState Remembered { get; private set; }
+
+    /// <summary>This computer keeps a copy of the master password's key (Settings → Security → Remember the password).</summary>
+    public bool IsRemembered => keyProtection is not null && RememberedText() is { Length: > 0 } text && text != RememberOff;
+
+    /// <summary>The user chose not to remember the master password on this computer.</summary>
+    public bool RememberTurnedOff => RememberedText() == RememberOff;
+
+    private string? RememberedText()
+    {
+        try
+        {
+            return System.IO.File.Exists(Paths.RememberedKeyFile) ? System.IO.File.ReadAllText(Paths.RememberedKeyFile).Trim() : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Set while Orkestro Classic is open: nothing is written to the connections file.</summary>
     public bool ReadOnly { get; set; }
 
@@ -90,11 +147,12 @@ public sealed class VaultStore(VaultPaths paths)
 
     /// <summary>
     /// Open the file. Without a file a new one is made (no master password). Without a master
-    /// password it unlocks right away with the key file; with one it stays locked until
-    /// <see cref="UnlockAsync"/>.
+    /// password it unlocks right away with the key file; with one, with this computer's
+    /// remembered key if there is one that fits, else it stays locked until <see cref="UnlockAsync"/>.
     /// </summary>
     public async Task<VaultStatus> OpenAsync()
     {
+        Remembered = RememberedKeyState.NotUsed;
         if (!System.IO.File.Exists(Paths.Vault))
         {
             if (ReadOnly) throw new VaultReadOnlyException();
@@ -104,7 +162,7 @@ public sealed class VaultStore(VaultPaths paths)
         var text = await System.IO.File.ReadAllTextAsync(Paths.Vault);
         var file = VaultFile.Parse(text);
         _key = null;
-        if (file.Kdf is null) _key = await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly);
+        _key = file.Kdf is null ? await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly) : await RememberedKeyForAsync(file);
         _file = file;
         _diskText = text;
         return Status;
@@ -112,15 +170,19 @@ public sealed class VaultStore(VaultPaths paths)
 
     /// <summary>
     /// Read the file again after another program wrote it. The key stays if it still opens it;
-    /// otherwise the key file and old keys are tried (no master password), or it is locked.
+    /// otherwise the key file and old keys are tried (no master password) or, if it was open, the
+    /// remembered key (master password), or it is locked.
     /// </summary>
     public async Task<VaultStatus> ReloadAsync()
     {
         if (!System.IO.File.Exists(Paths.Vault)) return Status;
         var text = await System.IO.File.ReadAllTextAsync(Paths.Vault);
         var file = VaultFile.Parse(text);
-        var key = _key is not null && VaultCrypto.CheckKey(file.Sentinel, _key) ? _key : null;
+        var wasUnlocked = _key is not null;
+        var key = wasUnlocked && VaultCrypto.CheckKey(file.Sentinel, _key!) ? _key : null;
+        // Locked (by hand or at the start) stays locked; an open file whose key changed elsewhere tries the remembered one.
         if (key is null && file.Kdf is null) key = await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly);
+        else if (key is null && wasUnlocked) key = await RememberedKeyForAsync(file);
         _file = file;
         _key = key;
         _diskText = text;
@@ -145,17 +207,34 @@ public sealed class VaultStore(VaultPaths paths)
         }
     }
 
-    public async Task UnlockAsync(string password)
+    /// <summary>
+    /// Unlock with the master password. <paramref name="remember"/>: true keeps a copy of its key on this
+    /// computer (the next start needs no password), false records that the user doesn't want that here,
+    /// null leaves the copy as it is.
+    /// </summary>
+    public async Task UnlockAsync(string password, bool? remember = null)
     {
         var kdf = _file?.Kdf ?? throw new VaultException("Vault_MasterNotOn");
         var key = await VaultCrypto.DeriveKeyAsync(password, kdf);
         if (!VaultCrypto.CheckKey(_file.Sentinel, key)) throw new WrongPasswordException();
         _key = key;
+        if (remember is { } r) await RememberAsync(key, r);
     }
 
+    /// <summary>Lock (the master password is asked again, even when this computer remembers it).</summary>
     public void Lock()
     {
-        if (_file?.Kdf is not null) _key = null;
+        if (_file?.Kdf is null) return;
+        _key = null;
+        Remembered = RememberedKeyState.NotUsed;
+    }
+
+    /// <summary>Settings → Security → Remember the password on this computer: keep a copy of the key here, or not.</summary>
+    public async Task SetRememberedAsync(bool remember)
+    {
+        var key = RequireKey();
+        if (File.Kdf is null) throw new VaultException("Vault_MasterNotOn");
+        await RememberAsync(key, remember);
     }
 
     public Secret Encrypt(string plaintext) => VaultCrypto.Encrypt(plaintext, RequireKey());
@@ -201,7 +280,7 @@ public sealed class VaultStore(VaultPaths paths)
     /// too; only when all of them are done are the keys deleted (vault.key and the old keys): the
     /// one case where keys are deleted, so that no key is left on the disk.
     /// </summary>
-    public async Task EnableMasterPasswordAsync(string password)
+    public async Task EnableMasterPasswordAsync(string password, bool remember = false)
     {
         var oldKey = RequireKey();
         RequireWritable();
@@ -218,6 +297,7 @@ public sealed class VaultStore(VaultPaths paths)
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        await TryRememberAsync(newKey, remember);
         DeleteIfExists(Paths.KeyFile);
         DeleteIfExists(OldKeysFile);
     }
@@ -248,6 +328,9 @@ public sealed class VaultStore(VaultPaths paths)
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        // The copy of the password's key opens nothing now: everything is re-encrypted with the new key.
+        DeleteIfExists(Paths.RememberedKeyFile);
+        Remembered = RememberedKeyState.NotUsed;
     }
 
     /// <summary>Change the master password; the current one is checked first.</summary>
@@ -267,6 +350,8 @@ public sealed class VaultStore(VaultPaths paths)
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        // A remembered copy follows the new password.
+        if (IsRemembered) await TryRememberAsync(newKey, true);
     }
 
     /// <summary>
@@ -502,6 +587,70 @@ public sealed class VaultStore(VaultPaths paths)
             ?? throw new VaultException("Vault_NoKey");
         if (switchIfOld) await MakeCurrentKeyAsync(old);
         return old;
+    }
+
+    /// <summary>
+    /// This computer's copy of the master password's key, if there is one that opens <paramref name="file"/>;
+    /// <see cref="Remembered"/> says what happened.
+    /// </summary>
+    private async Task<byte[]?> RememberedKeyForAsync(VaultFile file)
+    {
+        if (file.Kdf is null || keyProtection is null)
+        {
+            Remembered = RememberedKeyState.NotUsed;
+            return null;
+        }
+        string text;
+        try
+        {
+            text = (await System.IO.File.ReadAllTextAsync(Paths.RememberedKeyFile)).Trim();
+        }
+        catch (Exception)
+        {
+            Remembered = RememberedKeyState.Missing;
+            return null;
+        }
+        if (text == RememberOff)
+        {
+            Remembered = RememberedKeyState.TurnedOff;
+            return null;
+        }
+        byte[]? key = null;
+        try
+        {
+            key = keyProtection.Unprotect(Convert.FromBase64String(text));
+        }
+        catch (Exception)
+        {
+            // damaged
+        }
+        if (key is null || key.Length != VaultCrypto.KeyLength || !VaultCrypto.CheckKey(file.Sentinel, key))
+        {
+            Remembered = RememberedKeyState.DidNotFit;
+            return null;
+        }
+        Remembered = RememberedKeyState.Opened;
+        return key;
+    }
+
+    /// <summary>Keep a copy of the master password's key on this computer, or record "off" (the user doesn't want it here).</summary>
+    private async Task RememberAsync(byte[] key, bool remember)
+    {
+        if (keyProtection is null) return;
+        await WriteAtomicAsync(Paths.RememberedKeyFile, remember ? Convert.ToBase64String(keyProtection.Protect(key)) : RememberOff);
+    }
+
+    /// <summary>As <see cref="RememberAsync"/>, after the password is already set: a failure here only means the password is asked at the next start.</summary>
+    private async Task TryRememberAsync(byte[] key, bool remember)
+    {
+        try
+        {
+            await RememberAsync(key, remember);
+        }
+        catch (Exception)
+        {
+            // the master password still opens everything
+        }
     }
 
     private async Task CreateNewAsync()

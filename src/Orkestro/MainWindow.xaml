@@ -221,7 +221,11 @@
             <StackPanel Width="320" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <FontIcon Glyph="&#xE72E;" FontSize="40" />
                 <TextBlock x:Name="LockTitle" HorizontalAlignment="Center" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <!-- This computer remembers the password, but its copy is gone or doesn't fit (Windows reinstalled, folder removed). -->
+                <TextBlock x:Name="LockNote" Visibility="Collapsed" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <PasswordBox x:Name="LockPassword" KeyDown="LockPassword_KeyDown" />
+                <CheckBox x:Name="LockRemember" IsChecked="True" Visibility="Collapsed" />
                 <TextBlock x:Name="LockError" Visibility="Collapsed" TextWrapping="Wrap"
                            Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                 <Button x:Name="UnlockButton" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="UnlockButton_Click" />

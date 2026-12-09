@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.40
+
+- **A master password from the first start**: a new installation, and the first start of this
+  version without one, ask to set it, and the program opens once it is set. The connections file
+  and every backup are then locked by the password, not by a key kept only on this computer (a
+  key that was lost with its folder took the file and the backups with it). Turned off in
+  Settings → Security, it is not asked for again.
+- **This computer remembers the master password** (on by default): a copy of its key, encrypted by
+  Windows for your account (as the Remote Desktop client's saved passwords), so it is not typed
+  at every start. The password itself is kept nowhere. When the copy is gone or doesn't fit
+  (Windows reinstalled, the folder removed, another computer), the program asks for the password
+  once, says why, and remembers it again. Settings → Security → "Remember the password on this
+  computer" turns it off.
+
 ## 0.39
 
 - **"New folder" has Orkestro's own icon**, drawn on its folder after Windows 11's: the folder

@@ -213,6 +213,62 @@ public static class Dialogs
         return await ShowAsync(d) == ContentDialogResult.Primary ? first.Password : null;
     }
 
+    /// <summary>
+    /// A new master password, and whether this computer remembers it (checked: owner, 0.40). <paramref name="mustSet"/>:
+    /// asked at the start of the program, which opens only when it is set — no Cancel, Esc does nothing.
+    /// </summary>
+    public static async Task<(string Password, bool Remember)?> MasterPasswordAsync(bool mustSet)
+    {
+        var first = new PasswordBox { Header = L.T("Common_Password") };
+        var second = new PasswordBox { Header = L.T("Common_PasswordAgain") };
+        var remember = new CheckBox { IsChecked = true, Margin = new Thickness(0, 4, 0, 0) };
+        var rememberText = new StackPanel { Spacing = 2 };
+        rememberText.Children.Add(new TextBlock { Text = L.T("Master_Remember"), TextWrapping = TextWrapping.Wrap });
+        rememberText.Children.Add(new TextBlock { Text = L.T("Master_RememberHint"), Style = FormLook.Styled("OrkHint") });
+        remember.Content = rememberText;
+        var warning = mustSet ? string.Concat(L.T("Master_Warning"), " ", L.T("Master_WarningTurnOff")) : L.T("Master_Warning");
+        var note = new Border
+        {
+            Style = FormLook.Styled("OrkNote"),
+            Child = new TextBlock { Text = warning, Style = FormLook.Styled("OrkHint") },
+        };
+        var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = ErrorBrush() };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 320, MaxWidth = 420 };
+        panel.Children.Add(Text(mustSet ? L.T("Master_SetNote") : L.T("Settings_MasterHint")));
+        panel.Children.Add(first);
+        panel.Children.Add(second);
+        panel.Children.Add(remember);
+        panel.Children.Add(note);
+        panel.Children.Add(error);
+        var d = new ContentDialog
+        {
+            Title = mustSet ? L.T("Master_SetTitle") : L.T("Settings_MasterTurnOnTitle"),
+            Content = panel,
+            PrimaryButtonText = L.T("Master_TurnOn"),
+            DefaultButton = ContentDialogButton.Primary,
+        };
+        if (!mustSet) d.CloseButtonText = L.T("Common_Cancel");
+        var accepted = false;
+        d.PrimaryButtonClick += (_, args) =>
+        {
+            string? problem = first.Password.Length < 4 ? L.T("Settings_TooShort")
+                : first.Password != second.Password ? L.T("Common_PasswordsDiffer")
+                : null;
+            if (problem is null)
+            {
+                accepted = true;
+                return;
+            }
+            args.Cancel = true;
+            error.Text = problem;
+            error.Visibility = Visibility.Visible;
+        };
+        // Asked at the start: only "Turn on" closes it.
+        if (mustSet) d.Closing += (_, args) => args.Cancel = !accepted;
+        d.Opened += (_, _) => first.Focus(FocusState.Programmatic);
+        return await ShowAsync(d) == ContentDialogResult.Primary ? (first.Password, remember.IsChecked == true) : null;
+    }
+
     public static Task<string?> NewSharePasswordAsync() =>
         NewPasswordAsync(L.T("Share_ExportTitle"), L.T("Share_PasswordHint"), L.T("Share_ExportButton"), ShareFile.MinPasswordLength, "Share_TooShort");
 

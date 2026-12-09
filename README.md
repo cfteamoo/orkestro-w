@@ -10,7 +10,9 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
   MIT): browse, upload and download (drag and drop with Explorer), edit in Notepad, rename,
   permissions, delete.
 - **Connection tree** with folders, drag and drop, search; sessions in tabs.
-- **Passwords encrypted** (AES-256-GCM), optionally with a master password (Argon2id).
+- **Passwords encrypted** (AES-256-GCM) with a master password (Argon2id), asked for at the first
+  start. This computer can remember it: a copy of its key protected by Windows (DPAPI) for your
+  account, so the password is asked only on another computer or when that copy is gone.
 - **Backups** of the connections file, restore, re-encryption with the master password.
 - **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
 - **Remote Desktop Manager**: import and export of `.rdm` files, passwords included.
@@ -18,7 +20,8 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
 - English and Russian.
 
 Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups
-next to it in `Backups`, the key in `%APPDATA%\Orkestro`. The file formats are the same as in
+next to it in `Backups`, the key (or the remembered copy of the master password's key,
+`remembered.key`) in `%APPDATA%\Orkestro`. The file formats are the same as in
 Orkestro Classic (the Electron app, [cfteamoo/orkestro](https://github.com/cfteamoo/orkestro)), which
 keeps its own folders (`Orkestro Classic`): files and `.orkestro-share` exports open in both.
 

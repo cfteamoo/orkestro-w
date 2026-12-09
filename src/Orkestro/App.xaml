@@ -45,6 +45,12 @@
                 <Setter Property="CornerRadius" Value="6" />
                 <Setter Property="Padding" Value="3" />
             </Style>
+            <!-- A note set apart in a window (the master password's warning). -->
+            <Style x:Key="OrkNote" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                <Setter Property="CornerRadius" Value="6" />
+                <Setter Property="Padding" Value="10,8" />
+            </Style>
             <Style x:Key="OrkSwatch" TargetType="Border">
                 <Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />

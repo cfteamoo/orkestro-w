@@ -21,11 +21,13 @@ namespace Orkestro;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
-    private readonly VaultStore _store = new(AppPaths.Vault);
+    // Windows keeps this computer's copy of the master password's key (Settings → Security → Remember the password).
+    private readonly VaultStore _store = new(AppPaths.Vault, new WindowsKeyProtection());
     private readonly DispatcherQueueTimer _reloadTimer;
     private readonly DispatcherQueueTimer _statusTimer;
     private FileSystemWatcher? _watcher;
     private bool _started;
+    private bool _masterOffered;
 
     /// <summary>Dialogs and menus over the window: the Remote Desktop pictures hide meanwhile (they are separate windows and would cover them).</summary>
     private int _overlays;
@@ -208,6 +210,7 @@ public sealed partial class MainWindow : Window
 
         ApplySettingsToUi();
         StartWatching();
+        if (_store.HasMasterPassword) Log.Info($"master password: remembered key {_store.Remembered}");
         if (status == VaultStatus.Locked) ShowLock();
         else await AfterUnlockAsync();
     }
@@ -228,6 +231,8 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("backup on start", e);
         }
+        // After the backup of a new version: turning the master password on re-encrypts it too.
+        await OfferMasterPasswordAsync();
         StartVpnWatch();
         // Settings → General → Check at start (on by default, as in Orkestro Classic).
         if (Settings.CheckUpdates) _ = CheckUpdatesAsync(manual: false);
@@ -292,6 +297,8 @@ public sealed partial class MainWindow : Window
         EmptyTreeText.Text = L.T("Tree_Empty");
         EmptyTabsText.Text = L.T("Tabs_Empty");
         LockTitle.Text = L.T("Lock_Title");
+        LockNote.Text = L.T("Lock_RememberedMissing");
+        LockRemember.Content = L.T("Master_Remember");
         LockPassword.PlaceholderText = L.T("Lock_Password");
         UnlockButton.Content = L.T("Lock_Unlock");
         ErrorFolderButton.Content = L.T("Settings_OpenFolder");

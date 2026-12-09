@@ -24,6 +24,12 @@ public static class AppPaths
     /// <summary>This app's own small files (version, window position).</summary>
     public static string OwnAppData => Path.Combine(SharedAppData, "WinUI");
 
+    /// <summary>
+    /// Written when the user turns the master password off in Settings → Security: then it is not asked
+    /// for at the start any more (owner, 0.40).
+    /// </summary>
+    public static string MasterPasswordTurnedOffFile => Path.Combine(OwnAppData, "master-password-turned-off");
+
     /// <summary>The log and the WebView2 data of the terminal.</summary>
     public static string OwnLocalData =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orkestro", "WinUI");

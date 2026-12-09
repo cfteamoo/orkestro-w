@@ -133,6 +133,11 @@ public sealed partial class MainWindow
         _results.Clear();
         LockOverlay.Visibility = Visibility.Visible;
         LockError.Visibility = Visibility.Collapsed;
+        // Why the password is asked although this computer remembers it: its copy is gone or doesn't fit.
+        LockNote.Visibility = _store.Remembered is RememberedKeyState.Missing or RememberedKeyState.DidNotFit
+            ? Visibility.Visible : Visibility.Collapsed;
+        LockRemember.Visibility = _store.CanRemember ? Visibility.Visible : Visibility.Collapsed;
+        LockRemember.IsChecked = !_store.RememberTurnedOff;
         UpdateNativeViews();
         UpdateEmptyState();
         LockPassword.Focus(FocusState.Programmatic);
@@ -166,7 +171,9 @@ public sealed partial class MainWindow
         LockError.Visibility = Visibility.Collapsed;
         try
         {
-            await _store.UnlockAsync(password);
+            bool? remember = _store.CanRemember ? LockRemember.IsChecked == true : null;
+            await _store.UnlockAsync(password, remember);
+            Log.Info($"master password: unlocked, remembered {remember}");
             await AfterUnlockAsync();
         }
         catch (WrongPasswordException)
@@ -184,6 +191,54 @@ public sealed partial class MainWindow
         finally
         {
             UnlockButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// The first start of this version, or a new installation: without a master password the program asks
+    /// for one and opens only when it is set (owner, 0.40: a key kept only on this computer is lost with its
+    /// folder, and the file and every backup with it). Not asked once the user turned it off in Settings →
+    /// Security, nor while Orkestro Classic has the file open (next start). If turning it on fails, the
+    /// program opens as it is and asks again at the next start.
+    /// </summary>
+    private async Task OfferMasterPasswordAsync()
+    {
+        if (_masterOffered || !_store.IsOpen || _store.Status != VaultStatus.Unlocked || _store.HasMasterPassword || _store.ReadOnly) return;
+        if (File.Exists(AppPaths.MasterPasswordTurnedOffFile)) return;
+        _masterOffered = true;
+        Log.Info("master password: asked at start");
+        var answer = await Dialogs.MasterPasswordAsync(mustSet: true);
+        if (answer is not { } a) return;
+        try
+        {
+            await _store.EnableMasterPasswordAsync(a.Password, a.Remember);
+            Log.Info($"master password: on, remembered {a.Remember}");
+        }
+        catch (Exception e)
+        {
+            Log.Error("master password at start", e);
+            await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message));
+        }
+    }
+
+    /// <summary>Settings → Security: the master password was turned off (true) or on (false) by the user.</summary>
+    public static void RecordMasterPasswordTurnedOff(bool off)
+    {
+        try
+        {
+            if (off)
+            {
+                Directory.CreateDirectory(AppPaths.OwnAppData);
+                File.WriteAllText(AppPaths.MasterPasswordTurnedOffFile, DateTime.UtcNow.ToString("O"));
+            }
+            else if (File.Exists(AppPaths.MasterPasswordTurnedOffFile))
+            {
+                File.Delete(AppPaths.MasterPasswordTurnedOffFile);
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error("master password turned off record", e);
         }
     }
 

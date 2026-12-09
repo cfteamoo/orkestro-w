@@ -792,6 +792,28 @@ public sealed partial class SettingsView : Grid
             buttons.Children.Add(MakeButton(L.T("Settings_MasterTurnOn"), unlocked, EnableMasterAsync));
         }
         Row(master ? L.T("Settings_MasterOn") : L.T("Settings_MasterOff"), L.T("Settings_MasterHint"), buttons);
+        if (master && _window.Store.CanRemember)
+        {
+            // This computer's copy of the password's key (Windows keeps it for this user): no password at the start.
+            var remember = FormLook.Switch(_window.Store.IsRemembered, async on =>
+            {
+                if (_building) return;
+                try
+                {
+                    await _window.Store.SetRememberedAsync(on);
+                    Log.Info($"master password: remembered {on} (settings)");
+                }
+                catch (Exception e)
+                {
+                    Log.Error("remember master password", e);
+                    await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message));
+                    Build();
+                }
+            });
+            remember.IsHitTestVisible = unlocked;
+            remember.Opacity = unlocked ? 1 : 0.5;
+            Row(L.T("Master_Remember"), L.T("Settings_RememberHint"), remember);
+        }
 
         Group(L.T("Settings_VaultFile"));
         Row(L.T("Settings_VaultFile"), AppPaths.VaultFile, MakeButton(L.T("Settings_OpenFolder"), true, () =>
@@ -852,9 +874,10 @@ public sealed partial class SettingsView : Grid
 
     private async Task EnableMasterAsync()
     {
-        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterTurnOn"), L.T("Settings_MasterHint"), L.T("Settings_MasterTurnOn"), 4, "Settings_TooShort");
-        if (pw is null) return;
-        await RunAsync(() => _window.Store.EnableMasterPasswordAsync(pw), L.T("Settings_MasterEnabled"));
+        if (await Dialogs.MasterPasswordAsync(mustSet: false) is not { } answer) return;
+        await RunAsync(() => _window.Store.EnableMasterPasswordAsync(answer.Password, answer.Remember),
+            answer.Remember ? L.T("Settings_MasterEnabledRemembered") : L.T("Settings_MasterEnabled"));
+        if (_window.Store.HasMasterPassword) MainWindow.RecordMasterPasswordTurnedOff(false);
     }
 
     /// <summary>
@@ -881,6 +904,8 @@ public sealed partial class SettingsView : Grid
         });
         if (!ok || current is null) return;
         await RunAsync(() => _window.Store.DisableMasterPasswordAsync(current), L.T("Settings_MasterDisabled"));
+        // Turned off by the user: it is not asked for at the start any more.
+        if (!_window.Store.HasMasterPassword) MainWindow.RecordMasterPasswordTurnedOff(true);
     }
 
     private async Task ChangeMasterAsync()
