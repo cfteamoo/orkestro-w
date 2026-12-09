@@ -20,6 +20,10 @@ public sealed class VpnPanel
     private readonly VpnController _vpn;
     private readonly Flyout _flyout;
     private readonly StackPanel _rows = new();
+
+    /// <summary>The list in its scroller, made once (an element stands in one place only: one made anew
+    /// at each opening around the same list was refused, and the panel opened only the first time, 0.32).</summary>
+    private readonly ScrollViewer _scroll;
     private readonly Dictionary<string, Row> _byName = new(StringComparer.OrdinalIgnoreCase);
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
     private bool _refreshing;
@@ -47,6 +51,14 @@ public sealed class VpnPanel
             Placement = FlyoutPlacementMode.BottomEdgeAlignedRight,
             FlyoutPresenterStyle = PresenterStyle(),
         };
+        _scroll = new ScrollViewer
+        {
+            Content = _rows,
+            Width = 330,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Padding = new Thickness(0, 6, 0, 6),
+        };
+        _flyout.Content = _scroll;
         _timer = window.DispatcherQueue.CreateTimer();
         _timer.Interval = TimeSpan.FromSeconds(2);
         _timer.Tick += (_, _) => _ = RefreshAsync(false);
@@ -65,23 +77,22 @@ public sealed class VpnPanel
         return style;
     }
 
+    /// <summary>Down to the bottom of the window as it is now; anything that goes wrong is in the log.</summary>
     public async Task ShowAsync(FrameworkElement button, FrameworkElement root)
     {
-        var bottom = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, button.ActualHeight)).Y;
-        var height = Math.Max(160, root.ActualHeight - bottom - 6);
-        _byName.Clear();
-        _rows.Children.Clear();
-        _flyout.Content = new ScrollViewer
+        try
         {
-            Content = _rows,
-            Width = 330,
-            Height = height,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Padding = new Thickness(0, 6, 0, 6),
-        };
-        await RefreshAsync(true);
-        _flyout.ShowAt(button);
-        _timer.Start();
+            var bottom = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, button.ActualHeight)).Y;
+            _scroll.Height = Math.Max(160, root.ActualHeight - bottom - 6);
+            await RefreshAsync(true);
+            _flyout.ShowAt(button);
+            _timer.Start();
+            Log.Info($"vpn panel: open, {_byName.Count} vpn(s)");
+        }
+        catch (Exception e)
+        {
+            Log.Error("vpn panel", e);
+        }
     }
 
     /// <summary>The VPNs of Windows and their states; <paramref name="build"/>: the rows anew (connected first).</summary>

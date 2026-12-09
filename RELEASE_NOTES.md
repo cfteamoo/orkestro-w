@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.33
+
+- **The VPN panel opens every time**, not only the first time (0.32: its list was put into a new
+  scroller at each opening, which Windows refused, and the button did nothing). What goes wrong
+  when it opens is now in the log.
+
 ## 0.32
 
 - **The VPN button on the tab bar is always there** (Settings → VPN → Show on the tab bar): its
