@@ -28,6 +28,9 @@ public sealed class VpnPanel
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _timer;
     private bool _refreshing;
 
+    /// <summary>Between the tab bar and the panel.</summary>
+    public const double Gap = 4;
+
     private sealed class Row
     {
         public required string Name { get; init; }
@@ -90,13 +93,14 @@ public sealed class VpnPanel
     /// foot, 0.32–0.34) down to the bottom of the window as it is now; anything that goes wrong is in
     /// the log.
     /// </summary>
-    public async Task ShowAsync(FrameworkElement button, FrameworkElement root, double barBottom)
+    /// <param name="room">How tall it may be: down to the bottom of the window or of the screen without the taskbar.</param>
+    public async Task ShowAsync(FrameworkElement button, FrameworkElement root, double barBottom, double room)
     {
-        const double gap = 4;
+        const double gap = Gap;
         try
         {
             var top = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
-            _scroll.Height = Math.Max(160, root.ActualHeight - barBottom - gap - 8);
+            _scroll.Height = Math.Max(160, room);
             _flyout.FlyoutPresenterStyle = PresenterStyle(_window.VpnPanelColor());
             await RefreshAsync(true);
             _flyout.ShowAt(button, new FlyoutShowOptions

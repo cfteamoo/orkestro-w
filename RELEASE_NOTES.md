@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.37
+
+- **The VPN icon is a shield on Windows 10 too**: Orkestro's own, drawn as its other own icons
+  (Windows 10 has another drawing under Windows' VPN icon). On the tab bar and in Settings → VPN.
+- **The VPN panel stays under its button** when the window goes under the taskbar or off the
+  screen: it is as tall as the room on the screen, not as the window (Windows moved a taller one
+  up, away from the button).
+
 ## 0.36
 
 - **The program starts again** (0.35 closed at once: it asked Windows for its resources before

@@ -179,8 +179,9 @@
                             Padding="8,3,10,4" Margin="4,0,8,0" VerticalAlignment="Center" BorderThickness="0"
                             Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
-                            <!-- As large as the toolbar's icons (owner, 0.35). -->
-                            <FontIcon Glyph="&#xE705;" FontSize="15" />
+                            <!-- Orkestro's own shield (Views/ConnectionIcons.cs: Windows 10's VPN icon is another
+                                 drawing), as large as the toolbar's icons (owner, 0.35). -->
+                            <FontIcon Glyph="&#xE005;" FontFamily="ms-appx:///Assets/OrkestroIcons.ttf#Orkestro Icons" FontSize="15" />
                             <TextBlock x:Name="VpnText" FontSize="12" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
                         </StackPanel>
                     </Button>

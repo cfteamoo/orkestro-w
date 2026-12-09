@@ -1,8 +1,8 @@
 """
 Orkestro's own icons as a font (src/Orkestro/Assets/OrkestroIcons.ttf), drawn on a 24 grid with
 lines of 1.5 (about 1 px at 16 px), as large in their box as Windows' own icons (Segoe Fluent
-Icons): SSH (a terminal window, ">_"), FTP (a disk), SFTP (the disk with a lock) and "Collapse all
-folders" (a folder with a minus). A font, as Windows' icons are: FontIcon and FontIconSource show
+Icons): SSH (a terminal window, ">_"), FTP (a disk), SFTP (the disk with a lock), "Collapse all
+folders" (a folder with a minus) and VPN (a shield: Windows 10's own VPN icon is another drawing). A font, as Windows' icons are: FontIcon and FontIconSource show
 them anywhere, as often as needed, in the colour of the text around them.
 
     pip install fonttools
@@ -80,10 +80,21 @@ sftp.line(sftp.arc(18.875,17.5,2.2,180,360,6))
 rrect(sftp,14.75,17.5,23,23.25,1.25,3)
 sftp.dot(18.875,20.4,0.85)
 
+def bezier(p0, p1, p2, p3, n=12):
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        a, b, c, e = (1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3
+        out.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
+    return out
 
+# VPN: a shield, its two halves alike
+vpn = Icon()
+right = [(12, 2.25), (19.75, 5.1), (19.75, 11.25)] + bezier((19.75, 11.25), (19.75, 16.2), (16.6, 19.6), (12, 21.75))[1:]
+vpn.line(right + [(24 - x, y) for x, y in reversed(right)][1:-1], closed=True)
 
 # Private-use code points; Views/ConnectionIcons.cs uses the same.
-GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold)]
+GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn)]
 EM = 2048
 
 

@@ -8,7 +8,7 @@ namespace Orkestro.Views;
 /// <summary>
 /// Orkestro's own icons, where Windows' icon font has none that fits (owner's choice, 0.27): SSH
 /// (a terminal window with "&gt;_", not Windows' console with "C:\"), FTP (a disk), SFTP (the disk with a
-/// lock) and "Collapse all folders" (a folder with a minus). A font of their own
+/// lock), "Collapse all folders" (a folder with a minus) and VPN (a shield). A font of their own
 /// (Assets/OrkestroIcons.ttf, made by tools/icons/make_icons.py), as Windows' icons are: FontIcon and
 /// FontIconSource show a glyph anywhere, as often as needed (a tab makes its icon more than once:
 /// a drawing given to it as a path could stand in one place only, and opening such a tab crashed
@@ -25,6 +25,9 @@ public static class ConnectionIcons
     public const string Sftp = "\uE003";
 
     public const string CollapseFolders = "\uE004";
+
+    /// <summary>A shield, as Windows 11's VPN icon (Windows 10 has another drawing under that code).</summary>
+    public const string Vpn = "\uE005";
 
     private static FontFamily? _family;
 

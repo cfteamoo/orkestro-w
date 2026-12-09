@@ -1,3 +1,4 @@
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Orkestro.Core.Vpn;
@@ -79,6 +80,44 @@ public sealed partial class MainWindow
     private void VpnButton_Click(object sender, RoutedEventArgs e)
     {
         _vpnPanel ??= new VpnPanel(this, Vpn);
-        _ = _vpnPanel.ShowAsync(VpnButton, Root, TopRow.ActualHeight);
+        _ = _vpnPanel.ShowAsync(VpnButton, Root, TopRow.ActualHeight, VpnPanelRoom(TopRow.ActualHeight + VpnPanel.Gap));
     }
+
+    /// <summary>
+    /// How tall the VPN panel may be from <paramref name="top"/> (in the window) down: to the bottom of
+    /// the window or of the screen without the taskbar, whichever comes first. A window that goes under
+    /// the taskbar or off the screen made the panel taller than the room under its button, and Windows
+    /// moved it up, away from the button (0.32–0.36).
+    /// </summary>
+    private double VpnPanelRoom(double top)
+    {
+        var fallback = Root.ActualHeight - top - 8;
+        try
+        {
+            var scale = Root.XamlRoot?.RasterizationScale ?? 1;
+            var origin = new NativePoint();
+            if (!ClientToScreen(Hwnd, ref origin)) return fallback;
+            var work = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).WorkArea;
+            var windowBottom = origin.Y + Root.ActualHeight * scale;
+            var bottom = Math.Min(windowBottom, work.Y + work.Height);
+            var room = (bottom - (origin.Y + top * scale)) / scale - 8;
+            Log.Info($"vpn panel: room {room:0} (window bottom {windowBottom:0}, work area bottom {work.Y + work.Height}, scale {scale:0.##})");
+            return room;
+        }
+        catch (Exception e)
+        {
+            Log.Error("vpn panel room", e);
+            return fallback;
+        }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hwnd, ref NativePoint point);
 }
