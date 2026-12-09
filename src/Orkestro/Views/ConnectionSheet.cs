@@ -80,7 +80,7 @@ internal sealed class ConnectionSheet : Sheet
         {
             header.Children.Add(new FontIcon
             {
-                Glyph = node.Kind == NodeKind.Folder ? "\uE8B7" : "\uE7F4",
+                Glyph = "\uE7F4",
                 FontSize = 32,
                 Style = FormLook.Styled("OrkAccentIcon"),
                 VerticalAlignment = VerticalAlignment.Center,

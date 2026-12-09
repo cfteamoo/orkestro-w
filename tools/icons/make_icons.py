@@ -2,7 +2,9 @@
 Orkestro's own icons as a font (src/Orkestro/Assets/OrkestroIcons.ttf), drawn on a 24 grid with
 lines of 1.5 (about 1 px at 16 px), as large in their box as Windows' own icons (Segoe Fluent
 Icons): SSH (a terminal window, ">_"), FTP (a disk), SFTP (the disk with a lock), "Collapse all
-folders" (a folder with a minus) and VPN (a shield: Windows 10's own VPN icon is another drawing). A font, as Windows' icons are: FontIcon and FontIconSource show
+folders" (a folder with a minus), VPN (a shield: Windows 10's own VPN icon is another drawing) and a
+folder, drawn after Windows 11's (owner, 0.37: Windows 10's folder icon is another, taller drawing,
+cut at low rows). A font, as Windows' icons are: FontIcon and FontIconSource show
 them anywhere, as often as needed, in the colour of the text around them.
 
     pip install fonttools
@@ -93,8 +95,19 @@ vpn = Icon()
 right = [(12, 2.25), (19.75, 5.1), (19.75, 11.25)] + bezier((19.75, 11.25), (19.75, 16.2), (16.6, 19.6), (12, 21.75))[1:]
 vpn.line(right + [(24 - x, y) for x, y in reversed(right)][1:-1], closed=True)
 
+# A folder, after Windows 11's: a box with round corners, the tab at the top left going down to the
+# box in a soft slope, and the tab's lower line across to that slope
+folder = Icon()
+r = 1.87
+folder.line([(12.4, 6.5), (19.4, 6.5)] + folder.arc(19.4, 6.5 + r, r, -90, 0, 4)[1:] + [(21.25, 18.35)]
+            + folder.arc(19.4, 18.35, r, 0, 90, 4)[1:] + [(4.6, 20.22)] + folder.arc(4.6, 18.35, r, 90, 180, 4)[1:]
+            + [(2.75, 5.87)] + folder.arc(4.6, 5.87, r, 180, 270, 4)[1:] + [(8.8, 4.0)]
+            + bezier((8.8, 4.0), (10.7, 4.0), (10.3, 6.5), (12.4, 6.5), 10)[1:-1], closed=True)
+folder.line([(2.75, 7.45), (9.9, 7.45)] + bezier((9.9, 7.45), (11.1, 7.45), (11.1, 6.5), (12.4, 6.5), 8)[1:])
+
 # Private-use code points; Views/ConnectionIcons.cs uses the same.
-GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn)]
+GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn),
+          ("folder", 0xE006, folder)]
 EM = 2048
 
 

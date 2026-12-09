@@ -4,6 +4,9 @@
 
 - **The VPN icon is a shield on Windows 10 too**: Orkestro's own, drawn as its other own icons
   (Windows 10 has another drawing under Windows' VPN icon). On the tab bar and in Settings → VPN.
+- **Folders have Orkestro's own icon, drawn after Windows 11's**, everywhere: the tree, the
+  folder window, the import and export windows, the file tab. Windows 10's folder icon is
+  another, taller drawing, and at rows of 22 and 24 px its top and bottom were cut.
 - **The VPN panel stays under its button** when the window goes under the taskbar or off the
   screen: it is as tall as the room on the screen, not as the window (Windows moved a taller one
   up, away from the button).

@@ -217,7 +217,7 @@ public static class TransferDialogs
             foreach (var row in rows)
             {
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                content.Children.Add(new FontIcon { Glyph = "", FontSize = 14 });
+                content.Children.Add(ConnectionIcons.Icon(ConnectionIcons.Folder, 14));
                 content.Children.Add(new TextBlock { Text = row.Name, TextTrimming = TextTrimming.CharacterEllipsis });
                 var box = new CheckBox
                 {

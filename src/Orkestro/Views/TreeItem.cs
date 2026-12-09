@@ -136,7 +136,7 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     /// <summary>Segoe Fluent Icons glyph.</summary>
     public string Glyph => Kind switch
     {
-        NodeKind.Folder => "",
+        NodeKind.Folder => "", // Orkestro's own font: OwnGlyph
         NodeKind.Rdp => "",
         NodeKind.Ssh => "",
         _ => "", // Orkestro's own font: OwnGlyph

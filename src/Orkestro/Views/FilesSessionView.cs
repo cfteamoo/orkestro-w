@@ -592,12 +592,26 @@ public sealed partial class FilesSessionView : Grid, ITabContent
 
     private static string SizeText(long bytes) => FileFormat.Size(bytes, SizeUnitKeys.Select(L.T).ToArray(), CultureInfo.CurrentCulture);
 
+    /// <summary>Windows' icon font (the value of WinUI's SymbolThemeFontFamily).</summary>
+    private static readonly FontFamily SymbolFont = new("Segoe Fluent Icons,Segoe MDL2 Assets");
+
     private static void FillRow(Grid grid, FileRow row)
     {
         var e = row.Entry;
         var name = (StackPanel)grid.Children[0];
         var icon = (FontIcon)name.Children[0];
-        icon.Glyph = e.IsDirectory ? "" : e.IsLink ? "" : "";
+        // Folders: Orkestro's own folder, as in the tree; links and files: Windows' icons. Rows are reused:
+        // the font is set both ways.
+        if (e.IsDirectory)
+        {
+            icon.FontFamily = ConnectionIcons.Family;
+            icon.Glyph = ConnectionIcons.Folder;
+        }
+        else
+        {
+            icon.FontFamily = SymbolFont;
+            icon.Glyph = e.IsLink ? "\uE71B" : "\uE8A5";
+        }
         icon.Foreground = e.IsDirectory ? ListLook.Current.IconFor(NodeKind.Folder) : ListLook.Current.IconFor(NodeKind.Ftp);
         var text = (TextBlock)name.Children[1];
         text.Text = e.Name;
