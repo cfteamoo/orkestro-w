@@ -73,6 +73,30 @@ jobs:
       - name: Build
         run: dotnet publish src/Orkestro/Orkestro.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -o out/app
 
+      # The program must start (0.35 closed at once on every computer): run it, show its log and
+      # Windows' errors about it, stop it. No installer, no release when it does not get to its window.
+      - name: Starts
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:LOCALAPPDATA 'Orkestro\WinUI\orkestro.log'
+          Remove-Item $log -ErrorAction SilentlyContinue
+          $since = Get-Date
+          $p = Start-Process -FilePath (Resolve-Path out\app\Orkestro.exe) -PassThru
+          for ($i = 0; $i -lt 40 -and -not $p.HasExited; $i++) {
+            if ((Test-Path $log) -and (Select-String -Path $log -Pattern 'window shown' -Quiet)) { break }
+            Start-Sleep -Seconds 1
+          }
+          Start-Sleep -Seconds 3
+          $alive = -not $p.HasExited
+          if ($alive) { Stop-Process -Id $p.Id -Force }
+          Write-Host '--- orkestro.log ---'
+          if (Test-Path $log) { Get-Content $log | Write-Host } else { Write-Host '(no log)' }
+          Write-Host '--- Windows errors ---'
+          Get-WinEvent -FilterHashtable @{LogName='Application'; Level=2; StartTime=$since} -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'Orkestro' } | Format-List TimeCreated, ProviderName, Message | Out-String -Width 300 | Write-Host
+          if (-not $alive) { throw "Orkestro closed at its start (exit code $($p.ExitCode))" }
+          if (-not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'window shown' -Quiet))) { throw 'Orkestro did not get to its window' }
+
       - name: Installer
         shell: pwsh
         run: |

@@ -13,8 +13,8 @@ public partial class App : Application
 
     public App()
     {
-        InitializeComponent();
-        SelectionLook.Register(Resources);
+        // Before the styles load (App.xaml): an error there is in the log. 0.35 closed at its start
+        // with nothing in it, the handlers being set only after the styles.
         UnhandledException += (_, e) =>
         {
             Log.Error("unhandled", e.Exception);
@@ -26,6 +26,25 @@ public partial class App : Application
             Log.Error("unobserved task", e.Exception);
             e.SetObserved();
         };
+        // A style or template that names a resource there is not: said in the log, with its name.
+        DebugSettings.XamlResourceReferenceFailed += (_, e) => Log.Info($"xaml resource not found: {e.Message}");
+        try
+        {
+            InitializeComponent();
+        }
+        catch (Exception e)
+        {
+            Log.Error("app styles (App.xaml)", e);
+            throw;
+        }
+        try
+        {
+            SelectionLook.Register(Resources);
+        }
+        catch (Exception e)
+        {
+            Log.Error("selection look", e);
+        }
     }
 
     public static MainWindow? Window => (Current as App)?._window;
@@ -59,8 +78,18 @@ public partial class App : Application
         // Settings → Appearance → Accent colour: Windows takes it before the first window is made.
         if (settings is not null) ApplyAccent(Orkestro.Core.Model.Look.AccentHex(settings.AccentColor, settings.AccentCustomColor));
 
-        _window = new MainWindow();
-        _window.Activate();
+        try
+        {
+            _window = new MainWindow();
+            _window.Activate();
+            // Checked by the build (build.yml, "Starts"): the program got as far as its window.
+            Log.Info("window shown");
+        }
+        catch (Exception e)
+        {
+            Log.Error("main window", e);
+            throw;
+        }
     }
 
     /// <summary>Start a new copy (after the language changes) and close this one.</summary>
