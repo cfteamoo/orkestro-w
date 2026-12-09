@@ -317,7 +317,7 @@ public sealed partial class MainWindow : Window
         // Only what a setting changed is made again: making the toolbar and the tree again for
         // every setting made the window flicker.
         var s = Settings;
-        var toolbar = string.Join('|', s.ToolbarButtons) + $"|{s.ToolbarSize}|{s.Language}";
+        var toolbar = string.Join('|', s.ToolbarButtons) + $"|{s.Language}";
         if (toolbar != _toolbarLook)
         {
             _toolbarLook = toolbar;
@@ -390,12 +390,10 @@ public sealed partial class MainWindow : Window
         string? sidebar = null;
         string? bar = null;
         var lightText = false;
-        var fullWidth = false;
         if (_store.IsOpen)
         {
             sidebar = Look.SidebarColor(Settings.SidebarColor, Settings.SidebarCustomColor, dark);
             (bar, lightText) = Look.TabBarColor(Settings.TabBarColor, Settings.TabBarCustomColor, dark);
-            fullWidth = Settings.TabBarFullWidth;
         }
         var barColor = bar is null ? (dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6)) : Hex(bar);
         var mica = bar is null && MicaSupported;
@@ -422,17 +420,8 @@ public sealed partial class MainWindow : Window
         SidebarBackground.Background = sidebar is not null ? new SolidColorBrush(Hex(sidebar))
             : mica ? layer
             : new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : _store.IsOpen ? Rgb(0xff, 0xff, 0xff) : Rgb(0xec, 0xed, 0xee));
-        // Across the full width: the sidebar's top row is part of the tab bar.
-        Grid.SetRow(SidebarBackground, fullWidth ? 1 : 0);
-        Grid.SetRowSpan(SidebarBackground, fullWidth ? 1 : 2);
-        SidebarTop.Background = fullWidth && !mica ? new SolidColorBrush(barColor) : null;
         var light = lightText || dark;
         _tabText = lightText ? new SolidColorBrush(Colors.White) : null;
-        foreach (var b in new[] { MenuButton }.Concat(ToolbarPanel.Children.OfType<Button>()))
-        {
-            if (fullWidth && lightText) b.Foreground = new SolidColorBrush(Colors.White);
-            else b.ClearValue(Control.ForegroundProperty);
-        }
         var tb = AppWindow.TitleBar;
         tb.ButtonForegroundColor = light ? Colors.White : Colors.Black;
         tb.ButtonInactiveForegroundColor = light ? Rgb(0xc0, 0xc0, 0xc0) : Rgb(0x70, 0x70, 0x70);

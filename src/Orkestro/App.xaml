@@ -14,6 +14,19 @@
               are in (Settings → General → Theme): looked up in code they came from the theme of
               Windows instead, and the dark theme got light cards.
             -->
+            <!-- The line under a field in use: 1 px (owner, 0.35; Windows' is 2). -->
+            <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
+            <!--
+              The selection look of the lists (SelectionLook.cs puts its shared brushes under these keys
+              when the program starts): the menus' highlighted item and the drop-down lists' chosen one
+              look as the tree's selected row (owner, 0.35).
+            -->
+            <SolidColorBrush x:Key="OrkSelectionFill" Color="#1f0078d4" />
+            <SolidColorBrush x:Key="OrkSelectionBorder" Color="#800078d4" />
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="10,4,10,6" />
+            </Style>
             <Style x:Key="OrkCard" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
@@ -68,7 +81,8 @@
               padding, margins, text and icons. WinUI's padding for mouse menus is a static resource
               of its own template, so the template has to be a copy.
             -->
-            <Thickness x:Key="CompactMenuItemPadding">10,2,10,3</Thickness>
+            <!-- 1 px less than before on each side: the items have a 1 px border (transparent until highlighted). -->
+            <Thickness x:Key="CompactMenuItemPadding">9,1,9,2</Thickness>
             <Thickness x:Key="CompactMenuItemMargin">4,1,4,1</Thickness>
             <Style TargetType="MenuFlyoutSeparator" x:Key="CompactMenuFlyoutSeparator">
               <Setter Property="Background" Value="{ThemeResource MenuFlyoutSeparatorBackground}" />
@@ -83,8 +97,8 @@
             </Style>
             <Style TargetType="MenuFlyoutItem" x:Key="CompactMenuFlyoutItem">
               <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}" />
-              <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutItemBackgroundBrush}" />
-              <Setter Property="BorderThickness" Value="{ThemeResource MenuFlyoutItemBorderThickness}" />
+              <Setter Property="BorderBrush" Value="Transparent" />
+              <Setter Property="BorderThickness" Value="1" />
               <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}" />
               <Setter Property="Padding" Value="{StaticResource CompactMenuItemPadding}" />
               <Setter Property="FontSize" Value="13" />
@@ -102,7 +116,8 @@
                           <VisualState x:Name="Normal" />
                           <VisualState x:Name="PointerOver">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPointerOver}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
                               <Setter Target="KeyboardAcceleratorTextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPointerOver}" />
@@ -110,7 +125,8 @@
                           </VisualState>
                           <VisualState x:Name="Pressed">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutItemBackgroundPressed}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPressed}" />
                               <Setter Target="KeyboardAcceleratorTextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemKeyboardAcceleratorTextForegroundPressed}" />
@@ -183,6 +199,8 @@
             </Style>
             <Style x:Key="CompactRadioMenuFlyoutItem" TargetType="controls:RadioMenuFlyoutItem">
               <Setter Property="Background" Value="{ThemeResource MenuFlyoutItemBackground}" />
+              <Setter Property="BorderBrush" Value="Transparent" />
+              <Setter Property="BorderThickness" Value="1" />
               <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutItemForeground}" />
               <Setter Property="Padding" Value="{StaticResource CompactMenuItemPadding}" />
               <Setter Property="FontSize" Value="13" />
@@ -193,13 +211,14 @@
               <Setter Property="Template">
                 <Setter.Value>
                   <ControlTemplate TargetType="ToggleMenuFlyoutItem">
-                    <Grid x:Name="LayoutRoot" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" Margin="{StaticResource CompactMenuItemMargin}" CornerRadius="{TemplateBinding CornerRadius}">
+                    <Grid x:Name="LayoutRoot" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Margin="{StaticResource CompactMenuItemMargin}" CornerRadius="{TemplateBinding CornerRadius}">
                       <VisualStateManager.VisualStateGroups>
                         <VisualStateGroup x:Name="CommonStates">
                           <VisualState x:Name="Normal" />
                           <VisualState x:Name="PointerOver">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutSubItemBackgroundPointerOver}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
                               <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutItemForegroundPointerOver}" />
@@ -208,7 +227,8 @@
                           </VisualState>
                           <VisualState x:Name="Pressed">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutSubItemBackgroundPressed}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPressed}" />
                               <Setter Target="CheckGlyph.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPressed}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPressed}" />
@@ -284,8 +304,8 @@
             </Style>
             <Style TargetType="MenuFlyoutSubItem" x:Key="CompactMenuFlyoutSubItem">
               <Setter Property="Background" Value="{ThemeResource MenuFlyoutSubItemBackground}" />
-              <Setter Property="BorderBrush" Value="{ThemeResource MenuFlyoutSubItemBackgroundBrush}" />
-              <Setter Property="BorderThickness" Value="{ThemeResource MenuFlyoutSubItemBorderThickness}" />
+              <Setter Property="BorderBrush" Value="Transparent" />
+              <Setter Property="BorderThickness" Value="1" />
               <Setter Property="Foreground" Value="{ThemeResource MenuFlyoutSubItemForeground}" />
               <Setter Property="Padding" Value="{StaticResource CompactMenuItemPadding}" />
               <Setter Property="FontSize" Value="13" />
@@ -302,7 +322,8 @@
                           <VisualState x:Name="Normal" />
                           <VisualState x:Name="PointerOver">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutSubItemBackgroundPointerOver}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPointerOver}" />
                               <Setter Target="SubItemChevron.Foreground" Value="{ThemeResource MenuFlyoutSubItemChevronPointerOver}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPointerOver}" />
@@ -310,7 +331,8 @@
                           </VisualState>
                           <VisualState x:Name="Pressed">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutSubItemBackgroundPressed}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPressed}" />
                               <Setter Target="SubItemChevron.Foreground" Value="{ThemeResource MenuFlyoutSubItemChevronPressed}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundPressed}" />
@@ -318,7 +340,8 @@
                           </VisualState>
                           <VisualState x:Name="SubMenuOpened">
                             <VisualState.Setters>
-                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource MenuFlyoutSubItemBackgroundSubMenuOpened}" />
+                              <Setter Target="LayoutRoot.Background" Value="{ThemeResource OrkSelectionFill}" />
+                              <Setter Target="LayoutRoot.BorderBrush" Value="{ThemeResource OrkSelectionBorder}" />
                               <Setter Target="TextBlock.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundSubMenuOpened}" />
                               <Setter Target="SubItemChevron.Foreground" Value="{ThemeResource MenuFlyoutSubItemChevronSubMenuOpened}" />
                               <Setter Target="IconContent.Foreground" Value="{ThemeResource MenuFlyoutSubItemForegroundSubMenuOpened}" />
@@ -375,6 +398,164 @@
                         </Viewbox>
                         <TextBlock x:Name="TextBlock" Grid.Column="0" Foreground="{TemplateBinding Foreground}" Text="{TemplateBinding Text}" TextTrimming="{ThemeResource MenuFlyoutItemTextTrimming}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                         <FontIcon x:Name="SubItemChevron" Grid.Column="1" Glyph="&#xE974;" FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" AutomationProperties.AccessibilityView="Raw" Foreground="{ThemeResource MenuFlyoutSubItemChevron}" Margin="{ThemeResource MenuFlyoutItemChevronMargin}" MirroredWhenRightToLeft="True" />
+                      </Grid>
+                    </Grid>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+            <!--
+              A row of the connections' tree: WinUI's own template (Windows App SDK 1.8,
+              TreeViewItem.xaml, MIT licence) with Orkestro Classic's spacing (owner, 0.35): the arrow
+              2 px from the row's edge and the icon 6 px after it (WinUI: 14 px on both sides of the
+              arrow, the icon 44 px from the edge); no padding of its own inside a row (WinUI's is 3
+              above, 5 below), so its height is the one of Settings → Appearance.
+            -->
+            <Style TargetType="controls:TreeViewItem" BasedOn="{StaticResource DefaultListViewItemStyle}" x:Key="OrkTreeViewItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="Background" Value="{ThemeResource TreeViewItemBackground}" />
+              <Setter Property="BorderBrush" Value="{ThemeResource TreeViewItemBorderBrush}" />
+              <Setter Property="BorderThickness" Value="{ThemeResource TreeViewItemBorderThemeThickness}" />
+              <Setter Property="GlyphBrush" Value="{ThemeResource TreeViewItemForeground}" />
+              <Setter Property="MinHeight" Value="0" />
+              <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+              <Setter Property="FocusVisualMargin" Value="0,-1,0,-1" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="controls:TreeViewItem">
+                    <Grid x:Name="ContentPresenterGrid" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Margin="{ThemeResource TreeViewItemPresenterMargin}" Padding="0" CornerRadius="{TemplateBinding CornerRadius}">
+                      <VisualStateManager.VisualStateGroups>
+                        <VisualStateGroup x:Name="CommonStates">
+                          <VisualState x:Name="Normal" />
+                          <VisualState x:Name="PointerOver">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundPointerOver}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundPointerOver}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundPointerOver}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundPointerOver}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundPointerOver}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushPointerOver}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="0" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="Pressed">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundPressed}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundPressed}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundPressed}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundPressed}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundPressed}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushPressed}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="0" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="Selected">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundSelected}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundSelected}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForeground}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelected}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelected}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushSelected}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="1" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundDisabled}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundDisabled}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundDisabled}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundDisabled}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundDisabled}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushDisabled}" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="PointerOverSelected">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundSelectedPointerOver}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPointerOver}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundPointerOver}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPointerOver}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPointerOver}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushSelectedPointerOver}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="1" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="PressedSelected">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundSelectedPressed}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPressed}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundPressed}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPressed}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedPressed}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushSelectedPressed}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="1" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="SelectedDisabled">
+                            <VisualState.Setters>
+                              <Setter Target="ContentPresenterGrid.Background" Value="{ThemeResource TreeViewItemBackgroundSelectedDisabled}" />
+                              <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedDisabled}" />
+                              <Setter Target="SelectionIndicator.Fill" Value="{ThemeResource TreeViewItemSelectionIndicatorForegroundDisabled}" />
+                              <Setter Target="CollapsedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedDisabled}" />
+                              <Setter Target="ExpandedGlyph.Foreground" Value="{ThemeResource TreeViewItemForegroundSelectedDisabled}" />
+                              <Setter Target="ContentPresenterGrid.BorderBrush" Value="{ThemeResource TreeViewItemBorderBrushSelectedDisabled}" />
+                              <Setter Target="SelectionIndicator.Opacity" Value="1" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="ReorderedPlaceholder">
+                            <Storyboard>
+                              <FadeOutThemeAnimation TargetName="MultiSelectGrid" />
+                            </Storyboard>
+                          </VisualState>
+                        </VisualStateGroup>
+                        <VisualStateGroup x:Name="TreeViewMultiSelectStates">
+                          <VisualState x:Name="TreeViewMultiSelectDisabled" />
+                          <VisualState x:Name="TreeViewMultiSelectEnabledUnselected">
+                            <VisualState.Setters>
+                              <Setter Target="MultiSelectCheckBox.Visibility" Value="Visible" />
+                              <Setter Target="ExpandCollapseChevron.Padding" Value="0,0,14,0" />
+                              <Setter Target="ContentPresenterGrid.Padding" Value="0" />
+                            </VisualState.Setters>
+                          </VisualState>
+                          <VisualState x:Name="TreeViewMultiSelectEnabledSelected">
+                            <VisualState.Setters>
+                              <Setter Target="MultiSelectCheckBox.Visibility" Value="Visible" />
+                              <Setter Target="MultiSelectGrid.Background" Value="{ThemeResource TreeViewItemBackgroundSelected}" />
+                              <Setter Target="MultiSelectGrid.BorderBrush" Value="{ThemeResource TreeViewItemMultiSelectBorderBrushSelected}" />
+                              <Setter Target="ExpandCollapseChevron.Padding" Value="0,0,14,0" />
+                              <Setter Target="ContentPresenterGrid.Padding" Value="0" />
+                            </VisualState.Setters>
+                          </VisualState>
+                        </VisualStateGroup>
+                        <VisualStateGroup x:Name="DragStates">
+                          <VisualState x:Name="NotDragging" />
+                          <VisualState x:Name="MultipleDraggingPrimary">
+                            <VisualState.Setters>
+                              <Setter Target="MultiSelectCheckBox.Opacity" Value="0" />
+                              <Setter Target="MultiArrangeOverlayTextBorder.Visibility" Value="Visible" />
+                            </VisualState.Setters>
+                          </VisualState>
+                        </VisualStateGroup>
+                      </VisualStateManager.VisualStateGroups>
+                      <Rectangle x:Name="SelectionIndicator" Width="3" Height="16" Fill="{ThemeResource TreeViewItemSelectionIndicatorForeground}" Opacity="0" HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="2" RadiusY="2" />
+                      <Grid x:Name="MultiSelectGrid" Margin="{ThemeResource TreeViewItemMultiSelectSelectedItemBorderMargin}" Padding="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TreeViewItemTemplateSettings.Indentation}" BorderBrush="Transparent" BorderThickness="{ThemeResource TreeViewItemBorderThemeThickness}" CornerRadius="{ThemeResource ControlCornerRadius}">
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <Grid Grid.Column="0">
+                          <CheckBox x:Name="MultiSelectCheckBox" Width="32" MinWidth="32" MinHeight="{ThemeResource TreeViewItemMultiSelectCheckBoxMinHeight}" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" IsTabStop="False" AutomationProperties.AccessibilityView="Raw" />
+                          <Border x:Name="MultiArrangeOverlayTextBorder" Visibility="Collapsed" IsHitTestVisible="False" MinWidth="20" Height="20" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{ThemeResource SystemControlBackgroundAccentBrush}" BorderThickness="1" BorderBrush="{ThemeResource SystemControlBackgroundChromeWhiteBrush}" CornerRadius="{ThemeResource ControlCornerRadius}">
+                            <TextBlock x:Name="MultiArrangeOverlayText" Text="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TreeViewItemTemplateSettings.DragItemsCount}" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemControlForegroundChromeWhiteBrush}" IsHitTestVisible="False" VerticalAlignment="Center" HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                          </Border>
+                        </Grid>
+                        <Grid x:Name="ExpandCollapseChevron" Grid.Column="1" Padding="2,0,6,0" Width="Auto" Opacity="{TemplateBinding GlyphOpacity}" Background="Transparent">
+                          <TextBlock x:Name="CollapsedGlyph" Foreground="{TemplateBinding GlyphBrush}" Width="12" Height="12" Visibility="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TreeViewItemTemplateSettings.CollapsedGlyphVisibility}" FontSize="{TemplateBinding GlyphSize}" Text="{TemplateBinding CollapsedGlyph}" FontFamily="{StaticResource SymbolThemeFontFamily}" Padding="2" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" IsTextScaleFactorEnabled="False" IsHitTestVisible="False" />
+                          <TextBlock x:Name="ExpandedGlyph" Foreground="{TemplateBinding GlyphBrush}" Width="12" Height="12" Visibility="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TreeViewItemTemplateSettings.ExpandedGlyphVisibility}" FontSize="{TemplateBinding GlyphSize}" Text="{TemplateBinding ExpandedGlyph}" FontFamily="{StaticResource SymbolThemeFontFamily}" Padding="2" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" IsTextScaleFactorEnabled="False" IsHitTestVisible="False" />
+                        </Grid>
+                        <ContentPresenter x:Name="ContentPresenter" Grid.Column="2" ContentTransitions="{TemplateBinding ContentTransitions}" ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" MinHeight="0" Margin="{TemplateBinding Padding}" />
                       </Grid>
                     </Grid>
                   </ControlTemplate>

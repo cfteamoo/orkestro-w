@@ -290,8 +290,6 @@
   <data name="Appearance_SidebarColor" xml:space="preserve"><value>Цвет боковой панели</value></data>
   <data name="Appearance_SidebarColorHint" xml:space="preserve"><value>В тёмной теме панель остаётся тёмной.</value></data>
   <data name="Appearance_TabBarColor" xml:space="preserve"><value>Цвет панели вкладок</value></data>
-  <data name="Appearance_FullWidth" xml:space="preserve"><value>Панель вкладок на всю ширину</value></data>
-  <data name="Appearance_FullWidthHint" xml:space="preserve"><value>Цвет панели вкладок продолжается и над боковой панелью.</value></data>
   <data name="Appearance_List" xml:space="preserve"><value>Список подключений</value></data>
   <data name="Appearance_TextSize" xml:space="preserve"><value>Размер текста</value></data>
   <data name="Appearance_Px" xml:space="preserve"><value>{0} px</value></data>
@@ -322,9 +320,6 @@
   <data name="Appearance_CompanyPlain" xml:space="preserve"><value>Название компании без скобок</value></data>
   <data name="Appearance_CompanyPlainHint" xml:space="preserve"><value>«Пример (АБ-3)» показывается как «Пример».</value></data>
   <data name="Appearance_Toolbar" xml:space="preserve"><value>Панель инструментов</value></data>
-  <data name="Appearance_ToolbarSize" xml:space="preserve"><value>Размер</value></data>
-  <data name="ToolbarSize_Medium" xml:space="preserve"><value>Средняя</value></data>
-  <data name="ToolbarSize_Large" xml:space="preserve"><value>Крупная</value></data>
   <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Кнопки</value></data>
   <data name="Appearance_ToolbarAdd" xml:space="preserve"><value>Добавить кнопку</value></data>
   <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Галочка убирает кнопку с панели; перетаскивание меняет порядок.</value></data>

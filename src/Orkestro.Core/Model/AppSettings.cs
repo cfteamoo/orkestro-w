@@ -304,8 +304,8 @@ public sealed class AppSettings(JsonObject json)
     /// <summary>What a Remote Desktop server draws (the fields of Orkestro Classic, "rdpPerf"): font smoothing, desktop composition, visual styles, desktop background, menu animations, window contents while dragging.</summary>
     public static readonly string[] RdpPerfKeys = ["font", "comp", "themes", "wallpaper", "menuanim", "fulldrag"];
 
-    /// <summary>Out of the box: font smoothing on, the rest off (as in Orkestro Classic).</summary>
-    public static bool RdpPerfDefault(string key) => key == "font";
+    /// <summary>Out of the box: font smoothing and the desktop background on (owner, 0.35), the rest off.</summary>
+    public static bool RdpPerfDefault(string key) => key is "font" or "wallpaper";
 
     public bool RdpPerf(string key) =>
         Json["rdpPerf"] is JsonObject o && o[key] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : RdpPerfDefault(key);
@@ -362,13 +362,6 @@ public sealed class AppSettings(JsonObject json)
     {
         get => S("tabBarCustomColor", "");
         set => Json["tabBarCustomColor"] = value;
-    }
-
-    /// <summary>The tab bar's colour runs over the sidebar's top row too.</summary>
-    public bool TabBarFullWidth
-    {
-        get => B("tabBarFullWidth", false);
-        set => Json["tabBarFullWidth"] = value;
     }
 
     /// <summary>Text size of the connection list, px.</summary>
@@ -441,14 +434,6 @@ public sealed class AppSettings(JsonObject json)
         get => B("tabCompanyPlain", true);
         set => Json["tabCompanyPlain"] = value;
     }
-
-    /// <summary>medium or large.</summary>
-    public string ToolbarSize
-    {
-        get => S("toolbarSize", "medium");
-        set => Json["toolbarSize"] = value;
-    }
-
 
     /// <summary>Buttons of this app's toolbar (its own field: Orkestro Classic's toolbar has other buttons).</summary>
     public static readonly string[] AllToolbarButtons =

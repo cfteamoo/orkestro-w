@@ -1,5 +1,21 @@
 # Release notes
 
+## 0.35
+
+- **A thin line between the sidebar and the sessions' area**, in Windows' divider colour: they no
+  longer run together on Windows 11.
+- **The connections' tree is spaced as in Orkestro Classic**: the arrow near the row's edge and
+  the icon right after it (the icon stood 44 px from the edge, now about 24).
+- **The menus' highlighted item and the drop-down lists' chosen one look as the tree's selected
+  row**: a pale fill of the accent colour with an accent border.
+- **The VPN panel** starts just under the tab bar (it covered its foot), has the 8 px corners of
+  the menus, and with the tab bar "As in Windows" it is white as they are (it was grey). Its
+  colour still follows the tab bar's otherwise.
+- **The VPN icon on the tab bar is as large as the toolbar's icons.**
+- **The line under a field in use is 1 px** (it was 2).
+- **Remote Desktop: the desktop background is on out of the box** (a choice made before stays).
+- **Removed: "Tab bar across the full width" and the toolbar's size** (always the medium one).
+
 ## 0.34
 
 - **The VPN panel takes a light shade of the tab bar's colour** (Settings → Appearance → Tab

@@ -71,7 +71,11 @@ public sealed class VpnPanel
     /// </summary>
     private static Style PresenterStyle(Windows.UI.Color? color)
     {
+        // Windows' own look underneath (its 8 px corners, its background): without it the panel had
+        // square corners and a grey background (0.32–0.34).
         var style = new Style(typeof(FlyoutPresenter));
+        if (Application.Current.Resources.TryGetValue("DefaultFlyoutPresenterStyle", out var standard) && standard is Style based) style.BasedOn = based;
+        else Log.Info("vpn panel: no DefaultFlyoutPresenterStyle");
         if (color is { } c) style.Setters.Add(new Setter(Control.BackgroundProperty, new Microsoft.UI.Xaml.Media.SolidColorBrush(c)));
         style.Setters.Add(new Setter(FrameworkElement.MaxHeightProperty, double.PositiveInfinity));
         style.Setters.Add(new Setter(FrameworkElement.MaxWidthProperty, double.PositiveInfinity));
@@ -81,16 +85,25 @@ public sealed class VpnPanel
         return style;
     }
 
-    /// <summary>Down to the bottom of the window as it is now; anything that goes wrong is in the log.</summary>
-    public async Task ShowAsync(FrameworkElement button, FrameworkElement root)
+    /// <summary>
+    /// From just under the tab bar (<paramref name="barBottom"/>, a small gap: it covered the bar's
+    /// foot, 0.32–0.34) down to the bottom of the window as it is now; anything that goes wrong is in
+    /// the log.
+    /// </summary>
+    public async Task ShowAsync(FrameworkElement button, FrameworkElement root, double barBottom)
     {
+        const double gap = 4;
         try
         {
-            var bottom = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, button.ActualHeight)).Y;
-            _scroll.Height = Math.Max(160, root.ActualHeight - bottom - 6);
+            var top = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+            _scroll.Height = Math.Max(160, root.ActualHeight - barBottom - gap - 8);
             _flyout.FlyoutPresenterStyle = PresenterStyle(_window.VpnPanelColor());
             await RefreshAsync(true);
-            _flyout.ShowAt(button);
+            _flyout.ShowAt(button, new FlyoutShowOptions
+            {
+                Position = new Windows.Foundation.Point(button.ActualWidth, barBottom - top + gap),
+                Placement = FlyoutPlacementMode.BottomEdgeAlignedRight,
+            });
             _timer.Start();
             Log.Info($"vpn panel: open, {_byName.Count} vpn(s)");
         }

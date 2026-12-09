@@ -14,6 +14,7 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        SelectionLook.Register(Resources);
         UnhandledException += (_, e) =>
         {
             Log.Error("unhandled", e.Exception);

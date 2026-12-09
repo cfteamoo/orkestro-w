@@ -214,11 +214,6 @@ public sealed partial class SettingsView : Grid
                 if (custom is not null) S.TabBarCustomColor = custom;
                 await SaveAndApply();
             });
-        Toggle(L.T("Appearance_FullWidth"), L.T("Appearance_FullWidthHint"), S.TabBarFullWidth, async v =>
-        {
-            S.TabBarFullWidth = v;
-            await SaveAndApply();
-        });
         Toggle(L.T("Appearance_ClassicMenu"), L.T("Appearance_ClassicMenuHint"), S.ClassicMenu, async v =>
         {
             S.ClassicMenu = v;
@@ -316,11 +311,6 @@ public sealed partial class SettingsView : Grid
         });
 
         Group(L.T("Appearance_Toolbar"));
-        Combo(L.T("Appearance_ToolbarSize"), "", new[] { ("medium", L.T("ToolbarSize_Medium")), ("large", L.T("ToolbarSize_Large")) }, S.ToolbarSize, async v =>
-        {
-            S.ToolbarSize = v;
-            await SaveAndApply();
-        });
         ToolbarButtonsCard();
     }
 

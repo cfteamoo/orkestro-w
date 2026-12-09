@@ -23,6 +23,23 @@ public static class SelectionLook
         Border.Color = Color.FromArgb(dark ? (byte)0x99 : (byte)0x80, accent.R, accent.G, accent.B);
     }
 
+    /// <summary>
+    /// The menus' highlighted item and the drop-down lists' chosen one take the same brushes (owner,
+    /// 0.35): App.xaml's OrkSelectionFill / OrkSelectionBorder, and the colours of a drop-down list's
+    /// item (its bar at the left taken away, as in the tree). At the program's start.
+    /// </summary>
+    public static void Register(ResourceDictionary app)
+    {
+        app["OrkSelectionFill"] = Fill;
+        app["OrkSelectionBorder"] = Border;
+        foreach (var state in new[] { "Selected", "SelectedUnfocused", "SelectedPointerOver", "SelectedPressed" })
+        {
+            app["ComboBoxItemBackground" + state] = Fill;
+            app["ComboBoxItemBorderBrush" + state] = Border;
+        }
+        app["ComboBoxItemPillFillBrush"] = None;
+    }
+
     /// <summary>A tree's own selection look replaced by these brushes, a 1 px border, and no bar.</summary>
     public static void ApplyToTree(ResourceDictionary r)
     {

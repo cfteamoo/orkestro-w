@@ -226,13 +226,14 @@ public class ListLookDefaultsTests
 public class RdpPerfTests
 {
     [Fact]
-    public void Font_smoothing_on_the_rest_off_out_of_the_box()
+    public void Font_smoothing_and_the_desktop_background_on_the_rest_off_out_of_the_box()
     {
         var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
         Assert.True(s.RdpPerf("font"));
-        Assert.False(s.RdpPerf("wallpaper"));
-        s.SetRdpPerf("wallpaper", true);
         Assert.True(s.RdpPerf("wallpaper"));
+        Assert.False(s.RdpPerf("themes"));
+        s.SetRdpPerf("wallpaper", false);
+        Assert.False(s.RdpPerf("wallpaper"));
     }
 }
 

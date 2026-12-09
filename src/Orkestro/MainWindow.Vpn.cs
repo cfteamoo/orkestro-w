@@ -79,6 +79,6 @@ public sealed partial class MainWindow
     private void VpnButton_Click(object sender, RoutedEventArgs e)
     {
         _vpnPanel ??= new VpnPanel(this, Vpn);
-        _ = _vpnPanel.ShowAsync(VpnButton, Root);
+        _ = _vpnPanel.ShowAsync(VpnButton, Root, TopRow.ActualHeight);
     }
 }

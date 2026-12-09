@@ -304,25 +304,25 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
     /// <summary>
     /// Settings → Remote Desktop → Performance (and the connection's own choices): what the server
-    /// draws. As in Orkestro Classic: font smoothing on, the rest off unless chosen.
+    /// draws. Unless chosen, the defaults of AppSettings.RdpPerfDefault (one place for them).
     /// </summary>
     private int PerformanceFlags(Node node)
     {
         var global = _window.Settings.Json["rdpPerf"] as System.Text.Json.Nodes.JsonObject;
         var own = node.Json["perf"] as System.Text.Json.Nodes.JsonObject;
-        bool On(string key, bool fallback) => (string?)own?[key] switch
+        bool On(string key) => (string?)own?[key] switch
         {
             "on" => true,
             "off" => false,
-            _ => global?[key] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<bool>(out var b) ? b : fallback,
+            _ => global?[key] is System.Text.Json.Nodes.JsonValue v && v.TryGetValue<bool>(out var b) ? b : AppSettings.RdpPerfDefault(key),
         };
         var flags = 0;
-        if (!On("wallpaper", false)) flags |= 0x01; // TS_PERF_DISABLE_WALLPAPER
-        if (!On("fulldrag", false)) flags |= 0x02; // TS_PERF_DISABLE_FULLWINDOWDRAG
-        if (!On("menuanim", false)) flags |= 0x04; // TS_PERF_DISABLE_MENUANIMATIONS
-        if (!On("themes", false)) flags |= 0x08; // TS_PERF_DISABLE_THEMING
-        if (On("font", true)) flags |= 0x80; // TS_PERF_ENABLE_FONT_SMOOTHING
-        if (On("comp", false)) flags |= 0x100; // TS_PERF_ENABLE_DESKTOP_COMPOSITION
+        if (!On("wallpaper")) flags |= 0x01; // TS_PERF_DISABLE_WALLPAPER
+        if (!On("fulldrag")) flags |= 0x02; // TS_PERF_DISABLE_FULLWINDOWDRAG
+        if (!On("menuanim")) flags |= 0x04; // TS_PERF_DISABLE_MENUANIMATIONS
+        if (!On("themes")) flags |= 0x08; // TS_PERF_DISABLE_THEMING
+        if (On("font")) flags |= 0x80; // TS_PERF_ENABLE_FONT_SMOOTHING
+        if (On("comp")) flags |= 0x100; // TS_PERF_ENABLE_DESKTOP_COMPOSITION
         return flags;
     }
 

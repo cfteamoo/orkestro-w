@@ -40,37 +40,17 @@ public sealed partial class MainWindow
         ToolTipService.SetToolTip(MenuButton, L.T("Menu_Title"));
         ToolbarPanel.Children.Clear();
         var keys = _store.IsOpen ? Settings.ToolbarButtons : AppSettings.DefaultToolbarButtons.ToList();
-        var large = _store.IsOpen && Settings.ToolbarSize == "large";
         var style = (Style)Root.Resources["ToolButton"];
         foreach (var key in keys)
         {
             var (_, glyph, name) = ToolbarCatalog.FirstOrDefault(c => c.Key == key);
             if (name is null) continue;
             var button = new Button { Style = style, IsEnabled = _toolbarEnabled, Tag = key };
-            button.Content = ToolbarIcon(key, glyph, large ? 18 : 15);
-            if (large)
-            {
-                button.Width = 40;
-                button.Height = 36;
-            }
+            button.Content = ToolbarIcon(key, glyph, 15);
             ToolTipService.SetToolTip(button, L.T(string.Concat("Toolbar_Name_", name)));
             button.Click += Toolbar_Click;
             ToolbarPanel.Children.Add(button);
         }
-        if (MenuButton.Content is FontIcon menuIcon) menuIcon.FontSize = large ? 18 : 16;
-        if (large)
-        {
-            MenuButton.Width = 40;
-            MenuButton.Height = 36;
-        }
-        else
-        {
-            MenuButton.ClearValue(FrameworkElement.WidthProperty);
-            MenuButton.ClearValue(FrameworkElement.HeightProperty);
-        }
-        // The tab strip is 32 (Windows' window buttons); larger toolbar buttons make the row taller, the tabs stay at its foot.
-        TopRow.Height = new GridLength(large ? 40 : StripHeight);
-        Tabs.VerticalAlignment = large ? VerticalAlignment.Bottom : VerticalAlignment.Stretch;
     }
 
     private void Toolbar_Click(object sender, RoutedEventArgs e)

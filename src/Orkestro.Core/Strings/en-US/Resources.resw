@@ -282,8 +282,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_SidebarColor" xml:space="preserve"><value>Sidebar colour</value></data>
   <data name="Appearance_SidebarColorHint" xml:space="preserve"><value>In the dark theme the sidebar stays dark.</value></data>
   <data name="Appearance_TabBarColor" xml:space="preserve"><value>Tab bar colour</value></data>
-  <data name="Appearance_FullWidth" xml:space="preserve"><value>Tab bar across the full width</value></data>
-  <data name="Appearance_FullWidthHint" xml:space="preserve"><value>The tab bar's colour runs over the top of the sidebar too.</value></data>
   <data name="Appearance_List" xml:space="preserve"><value>Connection list</value></data>
   <data name="Appearance_TextSize" xml:space="preserve"><value>Text size</value></data>
   <data name="Appearance_Px" xml:space="preserve"><value>{0} px</value></data>
@@ -314,9 +312,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_CompanyPlain" xml:space="preserve"><value>Company name without brackets</value></data>
   <data name="Appearance_CompanyPlainHint" xml:space="preserve"><value>“Example (AB-3)” is shown as “Example”.</value></data>
   <data name="Appearance_Toolbar" xml:space="preserve"><value>Toolbar</value></data>
-  <data name="Appearance_ToolbarSize" xml:space="preserve"><value>Size</value></data>
-  <data name="ToolbarSize_Medium" xml:space="preserve"><value>Medium</value></data>
-  <data name="ToolbarSize_Large" xml:space="preserve"><value>Large</value></data>
   <data name="Appearance_ToolbarButtons" xml:space="preserve"><value>Buttons</value></data>
   <data name="Appearance_ToolbarAdd" xml:space="preserve"><value>Add a button</value></data>
   <data name="Appearance_ToolbarButtonsHint" xml:space="preserve"><value>Untick a button to take it off the toolbar; drag to change the order.</value></data>
