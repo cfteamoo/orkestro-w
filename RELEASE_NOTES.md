@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.34
+
+- **The VPN panel takes a light shade of the tab bar's colour** (Settings → Appearance → Tab
+  bar colour): a blue tab bar, a light blue panel; a custom colour, a light shade of it; in the
+  dark theme a dark shade. With the tab bar "As in Windows" it keeps Windows' own colour, as the
+  menus do.
+- **"Switch off another company's VPN" is off out of the box** (Settings → VPN): Windows keeps
+  several VPNs up at once. A choice made before stays as it is.
+
 ## 0.33
 
 - **The VPN panel opens every time**, not only the first time (0.32: its list was put into a new

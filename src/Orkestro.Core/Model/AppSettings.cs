@@ -290,7 +290,8 @@ public sealed class AppSettings(JsonObject json)
     /// <summary>Before a company's VPN connects, disconnect another company's VPN.</summary>
     public bool VpnSwitchOthers
     {
-        get => B("vpnSwitchOthers", true);
+        // Off out of the box (owner, 0.34): Windows keeps several VPNs up at once.
+        get => B("vpnSwitchOthers", false);
         set => Json["vpnSwitchOthers"] = value;
     }
 

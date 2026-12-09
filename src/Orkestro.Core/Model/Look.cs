@@ -108,6 +108,34 @@ public static class Look
     /// <summary>White text reads better than black on this colour.</summary>
     public static bool WantsLightText(string hex) => Luminance(hex) < 0.179;
 
+    /// <summary>
+    /// The VPN panel's colour (owner's choice, 0.34): a light shade of the tab bar's — the sidebar
+    /// colour of the same name, a custom colour mixed with white —, in the dark theme a dark shade
+    /// of it. Null: Windows' own (the standard tab bar; white and grey ones in the dark theme).
+    /// </summary>
+    public static string? PanelColor(string choice, string custom, bool dark)
+    {
+        string? bar = choice switch
+        {
+            "standard" => null,
+            "custom" => IsHex(custom) ? custom.ToLowerInvariant() : null,
+            _ => TabBar.GetValueOrDefault(choice),
+        };
+        if (bar is null) return null;
+        if (dark) return choice is "white" or "gray" ? null : Mix(bar, "#202020", 0.75);
+        if (choice != "custom" && Sidebar.TryGetValue(choice, out var pale)) return pale;
+        return Shade(bar, 0.88);
+    }
+
+    /// <summary><paramref name="amount"/> of <paramref name="other"/> into <paramref name="hex"/>.</summary>
+    public static string Mix(string hex, string other, double amount)
+    {
+        var (r, g, b) = Rgb(hex);
+        var (r2, g2, b2) = Rgb(other);
+        byte M(byte v, byte w) => (byte)Math.Round(v * (1 - amount) + w * amount);
+        return $"#{M(r, r2):x2}{M(g, g2):x2}{M(b, b2):x2}";
+    }
+
     public static string MixBlack(string hex, double amount)
     {
         var (r, g, b) = Rgb(hex);

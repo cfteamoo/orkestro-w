@@ -260,6 +260,28 @@ public class VpnPlanTests
     }
 
     [Fact]
+    public void The_vpn_panel_takes_a_shade_of_the_tab_bar()
+    {
+        Assert.Null(Orkestro.Core.Model.Look.PanelColor("standard", "", false));
+        Assert.Equal("#eef2f9", Orkestro.Core.Model.Look.PanelColor("blue", "", false));
+        Assert.Equal("#ffffff", Orkestro.Core.Model.Look.PanelColor("white", "", false));
+        // A custom colour: mixed with white, light enough for black text.
+        var custom = Orkestro.Core.Model.Look.PanelColor("custom", "#336699", false)!;
+        Assert.False(Orkestro.Core.Model.Look.WantsLightText(custom));
+        // The dark theme: a dark shade, for white text; the white and grey bars keep Windows' own.
+        var dark = Orkestro.Core.Model.Look.PanelColor("blue", "", true)!;
+        Assert.True(Orkestro.Core.Model.Look.WantsLightText(dark));
+        Assert.Null(Orkestro.Core.Model.Look.PanelColor("gray", "", true));
+        Assert.Null(Orkestro.Core.Model.Look.PanelColor("custom", "nonsense", false));
+    }
+
+    [Fact]
+    public void Switching_off_other_companies_vpns_is_off_out_of_the_box()
+    {
+        Assert.False(new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject()).VpnSwitchOthers);
+    }
+
+    [Fact]
     public void A_folder_inside_another_can_say_no_vpn()
     {
         var file = Orkestro.Core.Vault.VaultFile.CreateNew(Orkestro.Core.Vault.VaultCrypto.NewKey());

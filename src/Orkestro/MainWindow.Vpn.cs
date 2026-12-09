@@ -65,6 +65,14 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>The VPN panel's colour: a shade of the tab bar's (Look.PanelColor); null: Windows' own.</summary>
+    public Windows.UI.Color? VpnPanelColor()
+    {
+        if (!_store.IsOpen) return null;
+        var hex = Orkestro.Core.Model.Look.PanelColor(Settings.TabBarColor, Settings.TabBarCustomColor, Root.ActualTheme == ElementTheme.Dark);
+        return hex is null ? null : Hex(hex);
+    }
+
     /// <summary>For the VPN panel: after a switch.</summary>
     public Task RefreshVpnButtonAsync() => RefreshVpnAsync();
 

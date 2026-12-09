@@ -49,7 +49,7 @@ public sealed class VpnPanel
         {
             ShouldConstrainToRootBounds = false,
             Placement = FlyoutPlacementMode.BottomEdgeAlignedRight,
-            FlyoutPresenterStyle = PresenterStyle(),
+            FlyoutPresenterStyle = PresenterStyle(null),
         };
         _scroll = new ScrollViewer
         {
@@ -65,10 +65,14 @@ public sealed class VpnPanel
         _flyout.Closed += (_, _) => _timer.Stop();
     }
 
-    /// <summary>No padding or height limit of its own: the list fills it, down to the bottom of the window.</summary>
-    private static Style PresenterStyle()
+    /// <summary>
+    /// No padding or height limit of its own: the list fills it, down to the bottom of the window. Its
+    /// colour: a shade of the tab bar's (null: Windows' own), as it is when the panel opens.
+    /// </summary>
+    private static Style PresenterStyle(Windows.UI.Color? color)
     {
         var style = new Style(typeof(FlyoutPresenter));
+        if (color is { } c) style.Setters.Add(new Setter(Control.BackgroundProperty, new Microsoft.UI.Xaml.Media.SolidColorBrush(c)));
         style.Setters.Add(new Setter(FrameworkElement.MaxHeightProperty, double.PositiveInfinity));
         style.Setters.Add(new Setter(FrameworkElement.MaxWidthProperty, double.PositiveInfinity));
         style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0)));
@@ -84,6 +88,7 @@ public sealed class VpnPanel
         {
             var bottom = button.TransformToVisual(root).TransformPoint(new Windows.Foundation.Point(0, button.ActualHeight)).Y;
             _scroll.Height = Math.Max(160, root.ActualHeight - bottom - 6);
+            _flyout.FlyoutPresenterStyle = PresenterStyle(_window.VpnPanelColor());
             await RefreshAsync(true);
             _flyout.ShowAt(button);
             _timer.Start();
