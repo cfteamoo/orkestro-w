@@ -37,14 +37,6 @@ public partial class App : Application
             Log.Error("app styles (App.xaml)", e);
             throw;
         }
-        try
-        {
-            SelectionLook.Register(Resources);
-        }
-        catch (Exception e)
-        {
-            Log.Error("selection look", e);
-        }
     }
 
     public static MainWindow? Window => (Current as App)?._window;
@@ -75,6 +67,16 @@ public partial class App : Application
         // The language is in the connections file's settings, which can be read before it is unlocked.
         var settings = VaultFile.TryReadSettings(AppPaths.VaultFile);
         Strings.Language = settings?.Language ?? "en";
+        // The selection look's brushes for the menus and drop-down lists. Here, not in the constructor:
+        // there the application's resources are not to be had yet ("Catastrophic failure", 0.35).
+        try
+        {
+            SelectionLook.Register(Resources);
+        }
+        catch (Exception e)
+        {
+            Log.Error("selection look", e);
+        }
         // Settings → Appearance → Accent colour: Windows takes it before the first window is made.
         if (settings is not null) ApplyAccent(Orkestro.Core.Model.Look.AccentHex(settings.AccentColor, settings.AccentCustomColor));
 

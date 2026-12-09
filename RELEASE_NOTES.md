@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.36
+
+- **The program starts again** (0.35 closed at once: it asked Windows for its resources before
+  Windows had them ready). Everything of 0.35 is in it.
+- An error at the very start of the program now goes into its log, and every build runs the
+  program on Windows: no release is published when it does not get to its window or writes an
+  error at its start.
+
 ## 0.35
 
 - **A thin line between the sidebar and the sessions' area**, in Windows' divider colour: they no

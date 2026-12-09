@@ -96,6 +96,7 @@ jobs:
             Where-Object { $_.Message -match 'Orkestro' } | Format-List TimeCreated, ProviderName, Message | Out-String -Width 300 | Write-Host
           if (-not $alive) { throw "Orkestro closed at its start (exit code $($p.ExitCode))" }
           if (-not ((Test-Path $log) -and (Select-String -Path $log -Pattern 'window shown' -Quiet))) { throw 'Orkestro did not get to its window' }
+          if (Select-String -Path $log -Pattern '\[error\]' -Quiet) { throw 'Orkestro wrote errors into its log at its start' }
 
       - name: Installer
         shell: pwsh
