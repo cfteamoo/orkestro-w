@@ -59,8 +59,16 @@ public sealed class ShareEntry
             Username = Json.Str(o, "username"),
             Domain = Json.Str(o, "domain"),
             Password = Json.Str(o, "password"),
-            Extra = o["extra"] is JsonObject e ? (JsonObject)e.DeepClone() : new JsonObject(),
+            Extra = Extras(kind, o["extra"]),
         };
+    }
+
+    /// <summary>A folder's "vpnMode" may only say "none" (and then there is no "vpn").</summary>
+    private static JsonObject Extras(string kind, JsonNode? node)
+    {
+        var extra = node is JsonObject e ? (JsonObject)e.DeepClone() : new JsonObject();
+        if (kind == "folder") Vpn.VpnPlan.CleanFolder(extra);
+        return extra;
     }
 }
 
@@ -167,6 +175,7 @@ public static class ShareTree
                 {
                     if (!BaseKeys.Contains(k)) e.Extra[k] = v?.DeepClone();
                 }
+                if (n.IsFolder) Vpn.VpnPlan.CleanFolder(e.Extra);
                 if (!n.IsFolder)
                 {
                     e.Host = n.Host;
@@ -225,7 +234,12 @@ public static class ShareImport
                 var id = EnsureFolder(e.Path.Append(e.Name));
                 if (id is not null && file.Find(id) is { } folder)
                 {
-                    foreach (var (k, v) in e.Extra) folder.Json[k] = v?.DeepClone();
+                    var extra = (JsonObject)e.Extra.DeepClone();
+                    Vpn.VpnPlan.CleanFolder(extra);
+                    // A VPN from the file replaces this folder's "no VPN", and the other way round.
+                    if (extra["vpn"] is not null) folder.Json.Remove("vpnMode");
+                    if (extra["vpnMode"] is not null) folder.Json.Remove("vpn");
+                    foreach (var (k, v) in extra) folder.Json[k] = v?.DeepClone();
                 }
                 continue;
             }

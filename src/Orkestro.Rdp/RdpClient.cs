@@ -76,6 +76,7 @@ public sealed class RdpClient : IDisposable
             _host.CreateControl();
             _ = _ax.Handle; // makes sure the control itself is created
             _host.Visible = false;
+            lock (SessionWindows) SessionWindows.Add(_host.Handle);
         }
         finally
         {
@@ -84,6 +85,24 @@ public sealed class RdpClient : IDisposable
         }
         Trace?.Invoke($"created in {made.ElapsedMilliseconds} ms");
     }
+
+    private static readonly HashSet<IntPtr> SessionWindows = [];
+
+    /// <summary>A session's window (the one that has the keyboard while one works in a session).</summary>
+    public static bool IsSessionWindow(IntPtr hwnd)
+    {
+        lock (SessionWindows) return SessionWindows.Contains(hwnd);
+    }
+
+    /// <summary>
+    /// A session's window gave the keyboard to <c>window</c> (Windows' WM_ACTIVATE: another app's
+    /// window, the main window, another session's window or none): the main window, which keeps the
+    /// look of an active window while its own session has the keyboard, learns when to stop.
+    /// </summary>
+    public static event Action<IntPtr>? SessionWindowLeft;
+
+    /// <summary>A session's window took the keyboard (Windows' WM_ACTIVATE).</summary>
+    public static event Action? SessionWindowEntered;
 
     /// <summary>Steps of a session, for the app's log (never passwords).</summary>
     public static Action<string>? Trace { get; set; }
@@ -376,6 +395,7 @@ public sealed class RdpClient : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
+        lock (SessionWindows) SessionWindows.Remove(_host.Handle);
         Disconnect();
         try
         {
@@ -474,6 +494,15 @@ public sealed class RdpClient : IDisposable
                 cp.ExStyle = WsExToolWindow;
                 return cp;
             }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            const int wmActivate = 0x0006, waInactive = 0;
+            base.WndProc(ref m);
+            if (m.Msg != wmActivate) return;
+            if ((m.WParam.ToInt64() & 0xFFFF) == waInactive) SessionWindowLeft?.Invoke(m.LParam);
+            else SessionWindowEntered?.Invoke();
         }
     }
 }

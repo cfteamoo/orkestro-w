@@ -245,6 +245,26 @@
   <data name="Vault_OpenFailed" xml:space="preserve"><value>Не удалось открыть файл подключений</value></data>
   <data name="Menu_ImportRdm" xml:space="preserve"><value>Импорт из Remote Desktop Manager…</value></data>
   <data name="Menu_ExportRdm" xml:space="preserve"><value>Экспорт для Remote Desktop Manager…</value></data>
+  <data name="Menu_ImportRdcMan" xml:space="preserve"><value>Импорт из RDCMan…</value></data>
+  <data name="Transfer_ImportShareTitle" xml:space="preserve"><value>Импорт из файла Orkestro</value></data>
+  <data name="Transfer_ImportRdmTitle" xml:space="preserve"><value>Импорт из Remote Desktop Manager</value></data>
+  <data name="Transfer_ImportRdcManTitle" xml:space="preserve"><value>Импорт из RDCMan</value></data>
+  <data name="Transfer_ExportRdmTitle" xml:space="preserve"><value>Экспорт для Remote Desktop Manager</value></data>
+  <data name="Transfer_FileInfo" xml:space="preserve"><value>{0}: RDP {1}, SSH {2}, FTP {3}</value></data>
+  <data name="Transfer_Where" xml:space="preserve"><value>Куда импортировать</value></data>
+  <data name="Transfer_Root" xml:space="preserve"><value>В корень</value></data>
+  <data name="Transfer_WhatImport" xml:space="preserve"><value>Что импортировать</value></data>
+  <data name="Transfer_AllFile" xml:space="preserve"><value>Всё из файла</value></data>
+  <data name="Transfer_WhatExport" xml:space="preserve"><value>Что экспортировать</value></data>
+  <data name="Transfer_AllTree" xml:space="preserve"><value>Всё дерево</value></data>
+  <data name="Transfer_Checked" xml:space="preserve"><value>Отмеченные папки</value></data>
+  <data name="Transfer_FolderAndInside" xml:space="preserve"><value>Папка «{0}» и всё внутри неё</value></data>
+  <data name="Transfer_CheckedCount" xml:space="preserve"><value>Отмеченные папки: {0}</value></data>
+  <data name="Transfer_SelectAll" xml:space="preserve"><value>Выбрать все</value></data>
+  <data name="Transfer_ClearAll" xml:space="preserve"><value>Снять все</value></data>
+  <data name="Transfer_NoFolders" xml:space="preserve"><value>Папок нет</value></data>
+  <data name="Transfer_NoneChecked" xml:space="preserve"><value>Отметьте хотя бы одну папку.</value></data>
+  <data name="Transfer_ImportButton" xml:space="preserve"><value>Импортировать</value></data>
   <data name="Menu_CheckUpdates" xml:space="preserve"><value>Проверить обновления…</value></data>
   <data name="Tab_SendCad" xml:space="preserve"><value>Отправить Ctrl+Alt+Del</value></data>
   <data name="Rdm_FileType" xml:space="preserve"><value>Remote Desktop Manager</value></data>
@@ -404,6 +424,9 @@
   <data name="Editor_VpnMode" xml:space="preserve"><value>VPN</value></data>
   <data name="Editor_VpnHint" xml:space="preserve"><value>Перед подключением Orkestro поднимет этот VPN и дождётся соединения. VPN задаётся у папки; здесь можно отказаться от него или выбрать другой.</value></data>
   <data name="Editor_FolderVpnHint" xml:space="preserve"><value>Подключения в этой папке и во вложенных папках сначала поднимают этот VPN. Подключение может обойтись без VPN или выбрать другой.</value></data>
+  <data name="Editor_SubfolderVpnHint" xml:space="preserve"><value>Как у папки выше — эта папка следует её VPN. Без VPN — подключения в этой папке и во вложенных идут без VPN, что бы ни было у папок выше. VPN — они сначала поднимают его. Подключение всё равно может выбрать своё.</value></data>
+  <data name="Editor_VpnAbove" xml:space="preserve"><value>Как у папки выше ({0})</value></data>
+  <data name="Editor_VpnAboveNone" xml:space="preserve"><value>без VPN</value></data>
   <data name="Editor_VpnFolder" xml:space="preserve"><value>Как у папки ({0})</value></data>
   <data name="Editor_VpnNoneName" xml:space="preserve"><value>нет</value></data>
   <data name="Editor_VpnNone" xml:space="preserve"><value>Без VPN</value></data>

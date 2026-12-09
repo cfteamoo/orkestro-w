@@ -189,9 +189,7 @@ internal sealed class ConnectionSheet : Sheet
         if (_node.IsFolder)
         {
             Row(rows, L.T("Editor_Name"), "", _name);
-            var service = VpnServiceBox(_node.Get("vpn"), L.T("Editor_VpnNone"));
-            Row(rows, L.T("Editor_VpnService"), L.T("Editor_FolderVpnHint"), service.Box);
-            _choices.Add(() => _node.Set("vpn", service.Selected()));
+            FolderVpnRow(rows);
             return;
         }
         _name.PlaceholderText = L.T("Editor_NamePlaceholder");
@@ -560,7 +558,7 @@ internal sealed class ConnectionSheet : Sheet
     /// A list of Windows' VPN connections, with <paramref name="empty"/> first (no VPN / choose);
     /// a VPN chosen before that Windows no longer has stays in the list as "(not found)".
     /// </summary>
-    private static (ComboBox Box, Func<string?> Selected, int Count) VpnServiceBox(string? current, string empty)
+    private static VpnBox VpnServiceBox(string? current, string empty)
     {
         var names = Core.Vpn.WindowsVpn.List().Select(v => v.Name).ToList();
         var count = names.Count;
@@ -573,7 +571,64 @@ internal sealed class ConnectionSheet : Sheet
             box.Items.Add(L.F("Editor_VpnNotFound", current));
         }
         box.SelectedIndex = string.IsNullOrEmpty(current) ? 0 : names.FindIndex(n => string.Equals(n, current, StringComparison.OrdinalIgnoreCase)) + 1;
-        return (box, () => box.SelectedIndex > 0 ? names[box.SelectedIndex - 1] : null, count);
+        return new VpnBox(box, names, count);
+    }
+
+    /// <summary>A VPN list: <see cref="Box"/> has one item before the VPN names (<see cref="Selected"/>).</summary>
+    private sealed record VpnBox(ComboBox Box, List<string> Names, int Count)
+    {
+        public string? Selected() => Box.SelectedIndex > 0 ? Names[Box.SelectedIndex - 1] : null;
+
+        /// <summary>The VPN at <paramref name="index"/> of the names (not of the list's items).</summary>
+        public string? Name(int index) => index >= 0 && index < Names.Count ? Names[index] : null;
+    }
+
+    /// <summary>
+    /// A folder's VPN. A folder at the top: "No VPN" or one of Windows' VPNs. A folder inside another
+    /// (Orkestro X 0.54): "As the folder above (its VPN)" — no field of its own —, "No VPN"
+    /// ("vpnMode": "none": none for what is inside, whatever the folders above have) or a VPN.
+    /// </summary>
+    private void FolderVpnRow(StackPanel rows)
+    {
+        var nested = _node.ParentId is not null && _w.Store.File.Find(_node.ParentId) is not null;
+        var own = _node.Get("vpn");
+        var service = VpnServiceBox(own, L.T("Editor_VpnNone"));
+        if (!nested)
+        {
+            Row(rows, L.T("Editor_VpnService"), L.T("Editor_FolderVpnHint"), service.Box);
+            _choices.Add(() =>
+            {
+                var name = service.Selected();
+                _node.Set("vpn", name);
+                if (name is not null) _node.Set("vpnMode", null);
+            });
+            return;
+        }
+        var above = Core.Vpn.VpnPlan.FolderVpn(_w.Store.File, _node.ParentId);
+        var box = service.Box;
+        box.Items.Insert(0, L.F("Editor_VpnAbove", above ?? L.T("Editor_VpnAboveNone")));
+        var none = _node.Get("vpnMode") == "none";
+        var at = string.IsNullOrWhiteSpace(own) ? -1 : service.Names.FindIndex(n => string.Equals(n, own, StringComparison.OrdinalIgnoreCase));
+        box.SelectedIndex = none ? 1 : at >= 0 ? at + 2 : 0;
+        Row(rows, L.T("Editor_VpnService"), L.T("Editor_SubfolderVpnHint"), box);
+        _choices.Add(() =>
+        {
+            switch (box.SelectedIndex)
+            {
+                case 0:
+                    _node.Set("vpnMode", null);
+                    _node.Set("vpn", null);
+                    break;
+                case 1:
+                    _node.Set("vpnMode", "none");
+                    _node.Set("vpn", null);
+                    break;
+                default:
+                    _node.Set("vpn", service.Name(box.SelectedIndex - 2));
+                    _node.Set("vpnMode", null);
+                    break;
+            }
+        });
     }
 
     private void UpdateHeader()

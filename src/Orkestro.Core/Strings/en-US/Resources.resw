@@ -240,6 +240,26 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Vault_OpenFailed" xml:space="preserve"><value>The connections file couldn't be opened</value></data>
   <data name="Menu_ImportRdm" xml:space="preserve"><value>Import from Remote Desktop Manager…</value></data>
   <data name="Menu_ExportRdm" xml:space="preserve"><value>Export for Remote Desktop Manager…</value></data>
+  <data name="Menu_ImportRdcMan" xml:space="preserve"><value>Import from RDCMan…</value></data>
+  <data name="Transfer_ImportShareTitle" xml:space="preserve"><value>Import from an Orkestro file</value></data>
+  <data name="Transfer_ImportRdmTitle" xml:space="preserve"><value>Import from Remote Desktop Manager</value></data>
+  <data name="Transfer_ImportRdcManTitle" xml:space="preserve"><value>Import from RDCMan</value></data>
+  <data name="Transfer_ExportRdmTitle" xml:space="preserve"><value>Export for Remote Desktop Manager</value></data>
+  <data name="Transfer_FileInfo" xml:space="preserve"><value>{0}: RDP {1}, SSH {2}, FTP {3}</value></data>
+  <data name="Transfer_Where" xml:space="preserve"><value>Import into</value></data>
+  <data name="Transfer_Root" xml:space="preserve"><value>The top of the list</value></data>
+  <data name="Transfer_WhatImport" xml:space="preserve"><value>What to import</value></data>
+  <data name="Transfer_AllFile" xml:space="preserve"><value>Everything in the file</value></data>
+  <data name="Transfer_WhatExport" xml:space="preserve"><value>What to export</value></data>
+  <data name="Transfer_AllTree" xml:space="preserve"><value>The whole tree</value></data>
+  <data name="Transfer_Checked" xml:space="preserve"><value>The checked folders</value></data>
+  <data name="Transfer_FolderAndInside" xml:space="preserve"><value>The folder “{0}” and everything in it</value></data>
+  <data name="Transfer_CheckedCount" xml:space="preserve"><value>Checked folders: {0}</value></data>
+  <data name="Transfer_SelectAll" xml:space="preserve"><value>Select all</value></data>
+  <data name="Transfer_ClearAll" xml:space="preserve"><value>Clear all</value></data>
+  <data name="Transfer_NoFolders" xml:space="preserve"><value>No folders</value></data>
+  <data name="Transfer_NoneChecked" xml:space="preserve"><value>Check at least one folder.</value></data>
+  <data name="Transfer_ImportButton" xml:space="preserve"><value>Import</value></data>
   <data name="Menu_CheckUpdates" xml:space="preserve"><value>Check for updates…</value></data>
   <data name="Tab_SendCad" xml:space="preserve"><value>Send Ctrl+Alt+Del</value></data>
   <data name="Rdm_FileType" xml:space="preserve"><value>Remote Desktop Manager</value></data>
@@ -396,6 +416,9 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_VpnMode" xml:space="preserve"><value>VPN</value></data>
   <data name="Editor_VpnHint" xml:space="preserve"><value>Before connecting, Orkestro brings this VPN up and waits for it. A folder chooses the VPN; here the connection can go without it or choose another.</value></data>
   <data name="Editor_FolderVpnHint" xml:space="preserve"><value>Connections in this folder and its folders bring this VPN up first. A connection can go without it or choose another.</value></data>
+  <data name="Editor_SubfolderVpnHint" xml:space="preserve"><value>As the folder above: this folder follows its VPN. No VPN: connections in this folder and its folders go without VPN, whatever the folders above have. A VPN: they bring it up first. A connection can still choose its own.</value></data>
+  <data name="Editor_VpnAbove" xml:space="preserve"><value>As the folder above ({0})</value></data>
+  <data name="Editor_VpnAboveNone" xml:space="preserve"><value>no VPN</value></data>
   <data name="Editor_VpnFolder" xml:space="preserve"><value>As the folder ({0})</value></data>
   <data name="Editor_VpnNoneName" xml:space="preserve"><value>none</value></data>
   <data name="Editor_VpnNone" xml:space="preserve"><value>No VPN</value></data>

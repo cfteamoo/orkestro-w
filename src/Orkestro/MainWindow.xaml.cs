@@ -46,6 +46,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         Hwnd = WindowNative.GetWindowHandle(this);
         Title = "Orkestro";
+        // Not dimmed while one of its sessions has the keyboard.
+        ActiveLook.Attach(Hwnd);
         try
         {
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Orkestro.ico"));
@@ -399,8 +401,8 @@ public sealed partial class MainWindow : Window
         var mica = bar is null && MicaSupported;
         try
         {
-            if (mica && SystemBackdrop is not MicaBackdrop)
-                SystemBackdrop = new MicaBackdrop { Kind = Microsoft.UI.Composition.SystemBackdrops.MicaKind.BaseAlt };
+            if (mica && SystemBackdrop is not OrkestroMica)
+                SystemBackdrop = new OrkestroMica();
             else if (!mica && SystemBackdrop is not null)
                 SystemBackdrop = null;
         }

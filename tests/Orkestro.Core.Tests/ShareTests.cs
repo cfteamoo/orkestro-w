@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Orkestro.Core.Model;
 using Orkestro.Core.Share;
 using Orkestro.Core.Vault;
@@ -86,6 +87,55 @@ public class ShareTests
         Assert.Equal("Склад Север", entries[0].Name);
         Assert.Empty(entries[0].Path);
         Assert.Equal(new[] { "Склад Север" }, entries[1].Path);
+    }
+
+    [Fact]
+    public async Task A_folders_no_vpn_travels_in_a_share_file()
+    {
+        var key = VaultCrypto.NewKey();
+        var source = VaultFile.CreateNew(key);
+        var company = Node.NewFolder("Ромашка", null, 0);
+        company.Set("vpn", "Ромашка VPN");
+        var local = Node.NewFolder("Склад", company.Id, 0);
+        local.Set("vpnMode", "none");
+        source.AddNode(company);
+        source.AddNode(local);
+
+        var entries = ShareTree.ToEntries(source.Nodes, null, _ => "x");
+        var localEntry = entries.Single(e => e.Name == "Склад");
+        Assert.Equal("none", Json.Str(localEntry.Extra, "vpnMode"));
+        Assert.False(localEntry.Extra.ContainsKey("vpn"));
+
+        var back = await ShareFile.DecodeAsync(await ShareFile.EncodeAsync(entries, "secret-123"), "secret-123");
+        var target = VaultFile.CreateNew(key);
+        var old = Node.NewFolder("Ромашка", null, 0);
+        target.AddNode(old);
+        var oldLocal = Node.NewFolder("Склад", old.Id, 0);
+        oldLocal.Set("vpn", "Старый VPN");
+        target.AddNode(oldLocal);
+        ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, key));
+        Assert.Equal("none", oldLocal.Get("vpnMode"));
+        Assert.Null(oldLocal.Get("vpn"));
+        Assert.Equal("Ромашка VPN", old.Get("vpn"));
+    }
+
+    [Fact]
+    public void A_folder_in_a_share_file_keeps_only_no_vpn()
+    {
+        var entry = ShareEntry.FromJson(JsonNode.Parse("""
+            { "kind": "folder", "path": [], "name": "Склад", "extra": { "vpnMode": "custom", "vpn": "Ромашка VPN" } }
+            """))!;
+        Assert.False(entry.Extra.ContainsKey("vpnMode"));
+        Assert.Equal("Ромашка VPN", Json.Str(entry.Extra, "vpn"));
+        var none = ShareEntry.FromJson(JsonNode.Parse("""
+            { "kind": "folder", "path": [], "name": "Склад", "extra": { "vpnMode": "none", "vpn": "Ромашка VPN" } }
+            """))!;
+        Assert.Equal("none", Json.Str(none.Extra, "vpnMode"));
+        Assert.False(none.Extra.ContainsKey("vpn"));
+        var server = ShareEntry.FromJson(JsonNode.Parse("""
+            { "kind": "rdp", "path": [], "name": "Сервер", "extra": { "vpnMode": "custom", "vpn": "Ромашка VPN" } }
+            """))!;
+        Assert.Equal("custom", Json.Str(server.Extra, "vpnMode"));
     }
 
     [Fact]

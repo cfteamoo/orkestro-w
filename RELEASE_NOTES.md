@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.31
+
+- **Import and export windows, as in Orkestro Classic.** Importing asks where to put the file's
+  connections (the top of the list or any folder; by default the folder of the menu, or the one
+  chosen in the list) and what to take: everything in the file or the checked folders.
+  Exporting asks for the whole tree or the checked folders; opened from a folder's menu that
+  folder is checked and named ("The folder … and everything in it"). An Orkestro file's
+  password is asked in the same window. The same for Orkestro, Remote Desktop Manager and RDCMan
+  files.
+- **Import from RDCMan** (Remote Desktop Connection Manager, Microsoft Sysinternals, .rdg):
+  groups become folders, servers Remote Desktop connections with their name, address, port,
+  user, domain and password, also when a group or server takes them from the one above it or
+  from a profile. RDCMan's passwords are encrypted by Windows for the user who saved them: they
+  come along on that computer, for that Windows user; otherwise the connections come without
+  them, and the count is shown.
+- **"No VPN" for a folder inside another**, as in Orkestro X 0.54. A folder inside another offers
+  "As the folder above (its VPN)", "No VPN" and the VPNs: with "No VPN" the connections in it and
+  in its folders go without VPN, whatever the folders above have. A folder at the top is as
+  before. In the file it is the folder's "vpnMode": "none" (as for connections); .orkestro-share
+  files carry it too.
+- **The window no longer looks inactive while a Remote Desktop session has the keyboard.** The
+  session needs the keyboard (Ctrl+V and the other keys go to the server), and Windows drew
+  Orkestro as a window in the background: its title bar buttons and the Mica material stay
+  active now, until another program takes the keyboard.
+
 ## 0.30
 
 - **Names in the list are no longer cut at the bottom** (g, p, q, y) at rows under 28 px, and

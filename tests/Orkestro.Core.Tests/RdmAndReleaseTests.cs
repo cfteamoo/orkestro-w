@@ -258,6 +258,38 @@ public class VpnPlanTests
         Assert.Equal("Другой VPN", Orkestro.Core.Vpn.VpnPlan.Resolve(file, server));
         Assert.Equal(new[] { "Другой VPN", "Ромашка VPN" }, Orkestro.Core.Vpn.VpnPlan.CompanyVpns(file.Nodes).OrderBy(x => x));
     }
+
+    [Fact]
+    public void A_folder_inside_another_can_say_no_vpn()
+    {
+        var file = Orkestro.Core.Vault.VaultFile.CreateNew(Orkestro.Core.Vault.VaultCrypto.NewKey());
+        var company = Orkestro.Core.Model.Node.NewFolder("Ромашка", null, 0);
+        company.Set("vpn", "Ромашка VPN");
+        var local = Orkestro.Core.Model.Node.NewFolder("Склад", company.Id, 0);
+        local.Set("vpnMode", "none");
+        var deeper = Orkestro.Core.Model.Node.NewFolder("Касса", local.Id, 0);
+        var other = Orkestro.Core.Model.Node.NewFolder("Филиал", local.Id, 1);
+        other.Set("vpn", "Филиал VPN");
+        var inLocal = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Rdp, "Сервер 1", local.Id, 0);
+        var inDeeper = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Ssh, "Сервер 2", deeper.Id, 0);
+        var inOther = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Rdp, "Сервер 3", other.Id, 0);
+        var own = Orkestro.Core.Model.Node.NewConnection(Orkestro.Core.Model.NodeKind.Rdp, "Сервер 4", local.Id, 1);
+        own.Set("vpnMode", "custom");
+        own.Set("vpn", "Свой VPN");
+        foreach (var n in new[] { company, local, deeper, other, inLocal, inDeeper, inOther, own }) file.AddNode(n);
+
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.Resolve(file, inLocal));
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.Resolve(file, inDeeper));
+        Assert.Equal("Филиал VPN", Orkestro.Core.Vpn.VpnPlan.Resolve(file, inOther));
+        Assert.Equal("Свой VPN", Orkestro.Core.Vpn.VpnPlan.Resolve(file, own));
+        Assert.Equal("Ромашка VPN", Orkestro.Core.Vpn.VpnPlan.FolderVpn(file, company.Id));
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.FolderVpn(file, deeper.Id));
+
+        // Kept when the file is written and read again.
+        var back = Orkestro.Core.Vault.VaultFile.Parse(file.Serialize());
+        Assert.Equal("none", back.Find(local.Id)!.Get("vpnMode"));
+        Assert.Null(Orkestro.Core.Vpn.VpnPlan.Resolve(back, back.Find(inDeeper.Id)!));
+    }
 }
 
 public class AccentTests

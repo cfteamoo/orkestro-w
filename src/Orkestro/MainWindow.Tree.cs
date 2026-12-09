@@ -432,7 +432,8 @@ public sealed partial class MainWindow
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Sub(L.T("Tree_Import"), "\uE8B5",
                 Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(node.Id), writable),
-                Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(node.Id), writable)));
+                Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(node.Id), writable),
+                Item(L.T("Menu_ImportRdcMan"), "\uE8B5", () => _ = ImportRdcManAsync(node.Id), writable)));
             menu.Items.Add(Sub(L.T("Tree_Export"), "\uEDE1",
                 Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(node.Id)),
                 Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(node.Id))));
@@ -616,6 +617,7 @@ public sealed partial class MainWindow
         {
             menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), writable));
             menu.Items.Add(Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(), writable));
+            menu.Items.Add(Item(L.T("Menu_ImportRdcMan"), "\uE8B5", () => _ = ImportRdcManAsync(), writable));
             menu.Items.Add(Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(), unlocked));
             menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
         }
@@ -819,95 +821,6 @@ public sealed partial class MainWindow
         timer.Start();
     }
 
-    // ---- .orkestro-share ----
-
-    private async Task ExportShareAsync(string? folderId)
-    {
-        if (_store.Status != VaultStatus.Unlocked) return;
-        var nodes = _store.File.Nodes;
-        HashSet<string>? folders = null;
-        var suggested = "Orkestro";
-        if (folderId is not null && FindNode(folderId) is { } folder)
-        {
-            folders = TreeOps.DescendantIds(nodes, folderId).Where(id => nodes.First(n => n.Id == id).IsFolder).ToHashSet();
-            folders.Add(folderId);
-            suggested = folder.Name;
-        }
-        var password = await Dialogs.NewSharePasswordAsync();
-        if (password is null) return;
-
-        var picker = new FileSavePicker { SuggestedFileName = suggested, SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeChoices.Add(L.T("Share_FileType"), [ShareFile.Extension]);
-        InitializeWithWindow.Initialize(picker, Hwnd);
-        var file = await picker.PickSaveFileAsync();
-        if (file is null) return;
-        try
-        {
-            var entries = ShareTree.ToEntries(nodes, folders, _store.Decrypt);
-            var text = await ShareFile.EncodeAsync(entries, password);
-            await File.WriteAllTextAsync(file.Path, text, new System.Text.UTF8Encoding(false));
-            await Dialogs.MessageAsync(L.T("Share_ExportDone"), L.P("Share_Saved", entries.Count(e => e.Password is not null)));
-        }
-        catch (Exception e)
-        {
-            Log.Error("export", e);
-            await Dialogs.MessageAsync(L.T("Share_ExportFailed"), e.Message);
-        }
-    }
-
-    private async Task ImportShareAsync(string? folderId, string? path = null)
-    {
-        if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
-        if (path is null)
-        {
-            var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-            picker.FileTypeFilter.Add(ShareFile.Extension);
-            InitializeWithWindow.Initialize(picker, Hwnd);
-            var file = await picker.PickSingleFileAsync();
-            if (file is null) return;
-            path = file.Path;
-        }
-        var fileName = Path.GetFileName(path);
-        try
-        {
-            var text = await File.ReadAllTextAsync(path);
-            if (!ShareFile.IsShareFile(text))
-            {
-                await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Share_NotShareFile"));
-                return;
-            }
-            List<ShareEntry>? entries = null;
-            var ok = await Dialogs.PasswordAsync(L.T("Share_UnlockTitle"), L.F("Share_UnlockNote", fileName), L.T("Share_Unlock"), async pw =>
-            {
-                try
-                {
-                    entries = await ShareFile.DecodeAsync(text, pw);
-                    return null;
-                }
-                catch (WrongSharePasswordException)
-                {
-                    return L.T("Share_WrongPassword");
-                }
-            });
-            if (!ok || entries is null) return;
-            var result = ShareImport.Merge(_store.File, entries, _store.Encrypt, folderId);
-            if (!await SaveAsync()) return;
-            RebuildTree();
-            var lines = new List<string> { L.F("Share_Counts", result.Folders, result.Rdp, result.Ssh, result.Ftp) };
-            if (result.Updated > 0) lines.Add(L.P("Share_Updated", result.Updated));
-            if (result.PasswordsImported > 0) lines.Add(L.P("Share_PasswordsImported", result.PasswordsImported));
-            await Dialogs.MessageAsync(L.T("Share_ImportDone"), string.Join("\n", lines));
-        }
-        catch (VaultFormatException e)
-        {
-            await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T(e.Key));
-        }
-        catch (Exception e)
-        {
-            Log.Error("import", e);
-            await Dialogs.MessageAsync(L.T("Share_ImportFailed"), e.Message);
-        }
-    }
 }
 
 /// <summary>A one-shot timer that can be pushed back.</summary>

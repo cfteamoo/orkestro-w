@@ -11,105 +11,181 @@ using WinRT.Interop;
 
 namespace Orkestro;
 
-/// <summary>Remote Desktop Manager files and the update check (☰ menu).</summary>
+/// <summary>Import and export (Orkestro, Remote Desktop Manager and RDCMan files) and the update check (☰ menu).</summary>
 public sealed partial class MainWindow
 {
-    // ---- Remote Desktop Manager (.rdm) ----
+    // ---- import and export: Orkestro (.orkestro-share), Remote Desktop Manager (.rdm), RDCMan (.rdg) ----
+
+    private enum ImportKind
+    {
+        Any,
+        Share,
+        Rdm,
+        RdcMan,
+    }
+
+    private Task ImportAnyAsync(string? folderId) => ImportFileAsync(folderId, ImportKind.Any);
+
+    private Task ImportShareAsync(string? folderId) => ImportFileAsync(folderId, ImportKind.Share);
+
+    private Task ImportRdmAsync(string? folderId = null) => ImportFileAsync(folderId, ImportKind.Rdm);
+
+    private Task ImportRdcManAsync(string? folderId = null) => ImportFileAsync(folderId, ImportKind.RdcMan);
 
     /// <summary>
-    /// Classic menus → Import…: one file picker for both kinds, as in Orkestro Classic — a file of
-    /// another Orkestro (.orkestro-share) or of Remote Desktop Manager (.rdm, .xml).
+    /// A file of another Orkestro, of Remote Desktop Manager or of RDCMan (Classic menus → Import…:
+    /// one picker for every kind, as in Orkestro Classic), then the import window: where to put it
+    /// (by default the folder of the menu, or the one chosen in the list) and which of its folders.
     /// </summary>
-    private async Task ImportAnyAsync(string? folderId)
+    private async Task ImportFileAsync(string? folderId, ImportKind kind)
     {
         if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeFilter.Add(ShareFile.Extension);
-        picker.FileTypeFilter.Add(RdmFile.Extension);
-        picker.FileTypeFilter.Add(".xml");
+        if (kind is ImportKind.Any or ImportKind.Share) picker.FileTypeFilter.Add(ShareFile.Extension);
+        if (kind is ImportKind.Any or ImportKind.Rdm)
+        {
+            picker.FileTypeFilter.Add(RdmFile.Extension);
+            picker.FileTypeFilter.Add(".xml");
+        }
+        if (kind is ImportKind.Any or ImportKind.RdcMan) picker.FileTypeFilter.Add(RdcManFile.Extension);
         InitializeWithWindow.Initialize(picker, Hwnd);
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
-        string text;
-        try
-        {
-            text = await File.ReadAllTextAsync(file.Path);
-        }
-        catch (Exception e)
-        {
-            await Dialogs.MessageAsync(L.T("Share_ImportFailed"), e.Message);
-            return;
-        }
-        if (ShareFile.IsShareFile(text)) await ImportShareAsync(folderId, file.Path);
-        else await ImportRdmAsync(folderId, file.Path);
-    }
-
-    private async Task ImportRdmAsync(string? folderId = null, string? path = null)
-    {
-        if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
-        if (path is null)
-        {
-            var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-            picker.FileTypeFilter.Add(RdmFile.Extension);
-            picker.FileTypeFilter.Add(".xml");
-            InitializeWithWindow.Initialize(picker, Hwnd);
-            var file = await picker.PickSingleFileAsync();
-            if (file is null) return;
-            path = file.Path;
-        }
+        var path = file.Path;
+        var fileName = Path.GetFileName(path);
         try
         {
             var text = await File.ReadAllTextAsync(path);
-            if (RdmFile.IsProtected(text))
+            List<ShareEntry>? entries = null;
+            var passwordsFailed = 0;
+            var skipped = 0;
+            string title;
+            if (ShareFile.IsShareFile(text))
             {
-                await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Rdm_Protected"));
+                title = L.T("Transfer_ImportShareTitle");
+                var ok = await Dialogs.PasswordAsync(L.T("Share_UnlockTitle"), L.F("Share_UnlockNote", fileName), L.T("Share_Unlock"), async pw =>
+                {
+                    try
+                    {
+                        entries = await ShareFile.DecodeAsync(text, pw);
+                        return null;
+                    }
+                    catch (WrongSharePasswordException)
+                    {
+                        return L.T("Share_WrongPassword");
+                    }
+                });
+                if (!ok || entries is null) return;
+            }
+            else if (kind == ImportKind.Share)
+            {
+                await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Share_NotShareFile"));
                 return;
             }
-            var parsed = RdmFile.Parse(text);
-            var result = ShareImport.Merge(_store.File, parsed.Entries, _store.Encrypt, folderId ?? TargetFolderId());
+            else if (RdcManFile.IsRdcMan(text))
+            {
+                title = L.T("Transfer_ImportRdcManTitle");
+                var parsed = RdcManFile.Parse(text, RdcManSettings(), RdcManFile.Unprotect);
+                entries = parsed.Entries;
+                passwordsFailed = parsed.PasswordsFailed;
+            }
+            else
+            {
+                title = L.T("Transfer_ImportRdmTitle");
+                if (RdmFile.IsProtected(text))
+                {
+                    await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Rdm_Protected"));
+                    return;
+                }
+                var parsed = RdmFile.Parse(text);
+                entries = parsed.Entries;
+                passwordsFailed = parsed.PasswordsFailed;
+                skipped = parsed.Skipped.Count;
+            }
+
+            var info = L.F("Transfer_FileInfo", fileName, entries.Count(e => e.Kind == "rdp"), entries.Count(e => e.Kind == "ssh"), entries.Count(e => e.Kind == "ftp"));
+            var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId ?? TargetFolderId());
+            if (choice is null) return;
+            var picked = choice.Folders is null ? entries : ShareSelect.Folders(entries, choice.Folders);
+            Log.Info($"import {kind}: {entries.Count} entries, {picked.Count} chosen, {(choice.TargetId is null ? "at the top" : "into a folder")}");
+            var result = ShareImport.Merge(_store.File, picked, _store.Encrypt, choice.TargetId);
             if (!await SaveAsync()) return;
             RebuildTree();
             var lines = new List<string> { L.F("Share_Counts", result.Folders, result.Rdp, result.Ssh, result.Ftp) };
             if (result.Updated > 0) lines.Add(L.P("Share_Updated", result.Updated));
             if (result.PasswordsImported > 0) lines.Add(L.P("Share_PasswordsImported", result.PasswordsImported));
-            if (parsed.PasswordsFailed > 0) lines.Add(L.P("Rdm_PasswordsFailed", parsed.PasswordsFailed));
-            if (parsed.Skipped.Count > 0) lines.Add(L.P("Rdm_Skipped", parsed.Skipped.Count));
+            if (passwordsFailed > 0) lines.Add(L.P("Rdm_PasswordsFailed", passwordsFailed));
+            if (skipped > 0) lines.Add(L.P("Rdm_Skipped", skipped));
             await Dialogs.MessageAsync(L.T("Share_ImportDone"), string.Join("\n", lines));
+        }
+        catch (VaultFormatException e)
+        {
+            await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T(e.Key));
         }
         catch (Exception e)
         {
-            Log.Error("import rdm", e);
+            Log.Error("import", e);
             await Dialogs.MessageAsync(L.T("Share_ImportFailed"), e.Message);
         }
     }
 
-    private async Task ExportRdmAsync(string? folderId = null)
+    /// <summary>RDCMan's own settings (its sign-in profiles), if it is installed for this user.</summary>
+    private static string? RdcManSettings()
+    {
+        try
+        {
+            var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Remote Desktop Connection Manager", "RDCMan.settings");
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch (Exception e)
+        {
+            Log.Error("rdcman settings", e);
+            return null;
+        }
+    }
+
+    private Task ExportShareAsync(string? folderId) => ExportFileAsync(true, folderId);
+
+    private Task ExportRdmAsync(string? folderId = null) => ExportFileAsync(false, folderId);
+
+    /// <summary>
+    /// The export window (the whole tree or the checked folders; from a folder's menu that folder,
+    /// said in words), then the file: another Orkestro's (encrypted with its own password) or
+    /// Remote Desktop Manager's.
+    /// </summary>
+    private async Task ExportFileAsync(bool share, string? folderId)
     {
         if (_store.Status != VaultStatus.Unlocked) return;
         var nodes = _store.File.Nodes;
-        HashSet<string>? folders = null;
-        var suggested = "Orkestro";
-        if (folderId is not null && FindNode(folderId) is { } folder)
-        {
-            folders = Orkestro.Core.Model.Tree.DescendantIds(nodes, folderId).Where(id => nodes.First(n => n.Id == id).IsFolder).ToHashSet();
-            folders.Add(folderId);
-            suggested = folder.Name;
-        }
+        var choice = await TransferDialogs.ExportAsync(share, nodes, Settings.Sort, folderId);
+        if (choice is null) return;
+        var suggested = folderId is not null && FindNode(folderId) is { } folder && choice.Folders?.Contains(folderId) == true ? folder.Name : "Orkestro";
         var picker = new FileSavePicker { SuggestedFileName = suggested, SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        picker.FileTypeChoices.Add(L.T("Rdm_FileType"), new[] { RdmFile.Extension });
+        if (share) picker.FileTypeChoices.Add(L.T("Share_FileType"), [ShareFile.Extension]);
+        else picker.FileTypeChoices.Add(L.T("Rdm_FileType"), [RdmFile.Extension]);
         InitializeWithWindow.Initialize(picker, Hwnd);
         var file = await picker.PickSaveFileAsync();
         if (file is null) return;
         try
         {
-            var entries = ShareTree.ToEntries(nodes, folders, _store.Decrypt);
-            await File.WriteAllTextAsync(file.Path, RdmFile.Export(entries), new System.Text.UTF8Encoding(false));
-            var written = entries.Count(e => e.Password is not null && e.Kind is "rdp" or "ssh");
-            await Dialogs.MessageAsync(L.T("Share_ExportDone"), L.P("Rdm_Saved", written));
+            var entries = ShareTree.ToEntries(nodes, choice.Folders, _store.Decrypt);
+            Log.Info($"export {(share ? "share" : "rdm")}: {entries.Count} entries, {(choice.Folders is null ? "the whole tree" : $"{choice.Folders.Count} folders")}");
+            if (share)
+            {
+                var text = await ShareFile.EncodeAsync(entries, choice.Password!);
+                await File.WriteAllTextAsync(file.Path, text, new System.Text.UTF8Encoding(false));
+                await Dialogs.MessageAsync(L.T("Share_ExportDone"), L.P("Share_Saved", entries.Count(e => e.Password is not null)));
+            }
+            else
+            {
+                await File.WriteAllTextAsync(file.Path, RdmFile.Export(entries), new System.Text.UTF8Encoding(false));
+                var written = entries.Count(e => e.Password is not null && e.Kind is "rdp" or "ssh");
+                await Dialogs.MessageAsync(L.T("Share_ExportDone"), L.P("Rdm_Saved", written));
+            }
         }
         catch (Exception e)
         {
-            Log.Error("export rdm", e);
+            Log.Error("export", e);
             await Dialogs.MessageAsync(L.T("Share_ExportFailed"), e.Message);
         }
     }
