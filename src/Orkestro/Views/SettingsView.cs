@@ -874,8 +874,9 @@ public sealed partial class SettingsView : Grid
 
     private async Task EnableMasterAsync()
     {
-        if (await Dialogs.MasterPasswordAsync(mustSet: false) is not { } answer) return;
-        await RunAsync(() => _window.Store.EnableMasterPasswordAsync(answer.Password, answer.Remember),
+        var answer = await Dialogs.MasterPasswordAsync(atStart: false);
+        if (answer.Password is not { } password) return;
+        await RunAsync(() => _window.Store.EnableMasterPasswordAsync(password, answer.Remember),
             answer.Remember ? L.T("Settings_MasterEnabledRemembered") : L.T("Settings_MasterEnabled"));
         if (_window.Store.HasMasterPassword) MainWindow.RecordMasterPasswordTurnedOff(false);
     }

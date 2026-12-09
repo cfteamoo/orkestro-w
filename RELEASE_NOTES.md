@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.41
+
+- **The RDP, SSH and SFTP icons are as tall as the folder**: in the tree's rows of 22 px they lost
+  their top and bottom lines (they were as tall as their box, as Windows 11's monitor is), and in
+  Settings they stood out. Same width as before; the FTP disk lines up with them, and a connected
+  server's pale green fills the new drawings.
+- **"Not now" when the master password is asked for at the start**: the program then opens
+  without it and doesn't ask again; Settings → Security turns it on. Esc does the same.
+
 ## 0.40
 
 - **A master password from the first start**: a new installation, and the first start of this

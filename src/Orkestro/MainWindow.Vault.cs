@@ -196,10 +196,11 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// The first start of this version, or a new installation: without a master password the program asks
-    /// for one and opens only when it is set (owner, 0.40: a key kept only on this computer is lost with its
-    /// folder, and the file and every backup with it). Not asked once the user turned it off in Settings →
-    /// Security, nor while Orkestro Classic has the file open (next start). If turning it on fails, the
-    /// program opens as it is and asks again at the next start.
+    /// for one (owner, 0.40: a key kept only on this computer is lost with its folder, and the file and every
+    /// backup with it). "Not now" opens the program without it, and it is not asked again: Settings → Security
+    /// turns it on (owner, 0.41). Nor is it asked once the user turned it off there, nor while Orkestro Classic
+    /// has the file open (next start). If turning it on fails, the program opens as it is and asks again at
+    /// the next start.
     /// </summary>
     private async Task OfferMasterPasswordAsync()
     {
@@ -207,12 +208,18 @@ public sealed partial class MainWindow
         if (File.Exists(AppPaths.MasterPasswordTurnedOffFile)) return;
         _masterOffered = true;
         Log.Info("master password: asked at start");
-        var answer = await Dialogs.MasterPasswordAsync(mustSet: true);
-        if (answer is not { } a) return;
+        var answer = await Dialogs.MasterPasswordAsync(atStart: true);
+        if (answer.Password is not { } password)
+        {
+            if (!answer.NotNow) return;
+            Log.Info("master password: not now");
+            RecordMasterPasswordTurnedOff(true);
+            return;
+        }
         try
         {
-            await _store.EnableMasterPasswordAsync(a.Password, a.Remember);
-            Log.Info($"master password: on, remembered {a.Remember}");
+            await _store.EnableMasterPasswordAsync(password, answer.Remember);
+            Log.Info($"master password: on, remembered {answer.Remember}");
         }
         catch (Exception e)
         {
@@ -221,7 +228,7 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Settings → Security: the master password was turned off (true) or on (false) by the user.</summary>
+    /// <summary>The user said no to the master password (turned it off in Settings, or "Not now" at the start), or turned it on.</summary>
     public static void RecordMasterPasswordTurnedOff(bool off)
     {
         try

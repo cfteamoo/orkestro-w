@@ -10,7 +10,7 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
   MIT): browse, upload and download (drag and drop with Explorer), edit in Notepad, rename,
   permissions, delete.
 - **Connection tree** with folders, drag and drop, search; sessions in tabs.
-- **Passwords encrypted** (AES-256-GCM) with a master password (Argon2id), asked for at the first
+- **Passwords encrypted** (AES-256-GCM) with a master password (Argon2id), offered at the first
   start. This computer can remember it: a copy of its key protected by Windows (DPAPI) for your
   account, so the password is asked only on another computer or when that copy is gone.
 - **Backups** of the connections file, restore, re-encryption with the master password.

@@ -65,34 +65,36 @@ def bezier(p0, p1, p2, p3, n=12):
         out.append((a * p0[0] + b * p1[0] + c * p2[0] + e * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + e * p3[1]))
     return out
 
-# Every icon fills its box, as Windows' own do: the outer edge of the line touches the box on the
-# longer side (lines from 0.75 to 23.25, half a line in from the edge).
+# Every icon is as wide as its box, as Windows' own are (lines from 0.75 to 23.25, half a line in from
+# the edge), and no taller than the folder (1.5 to 22.5): in a tree row of 22 px the room inside the
+# selection frame is the icon's own size, and 0.38's monitor and terminal, as tall as the box, lost
+# their top and bottom lines there (owner, 0.41).
 
 # SSH: a terminal window, ">" and "_" (no "C:\\")
-ssh = Icon(); rrect(ssh, 0.75, 0.75, 23.25, 23.25, 3)
-ssh.line([(5.75, 7.5), (10, 11.75), (5.75, 16)])
-ssh.line([(12.5, 16), (18.5, 16)])
+ssh = Icon(); rrect(ssh, 0.75, 2.25, 23.25, 21.75, 2.75)
+ssh.line([(5.75, 8.0), (9.75, 12.0), (5.75, 16.0)])
+ssh.line([(12.25, 16.0), (18.25, 16.0)])
 
 
 def disk(ic, cut=False):
     # top: a trapezoid down to the middle line; bottom: a box with round corners; two lights
-    ic.line([(0.75, 12.25), (6.25, 2.5), (17.75, 2.5), (23.25, 12.25)])
+    ic.line([(0.75, 12.0), (6.25, 2.25), (17.75, 2.25), (23.25, 12.0)])
     if not cut:
-        ic.line([(23.25, 12.25), (23.25, 19.25)] + ic.arc(20.5, 19.25, 2.75, 0, 90, 4)[1:] + [(3.5, 22)]
-                + ic.arc(3.5, 19.25, 2.75, 90, 180, 4)[1:] + [(0.75, 12.25)])
+        ic.line([(23.25, 12.0), (23.25, 19.0)] + ic.arc(20.5, 19.0, 2.75, 0, 90, 4)[1:] + [(3.5, 21.75)]
+                + ic.arc(3.5, 19.0, 2.75, 90, 180, 4)[1:] + [(0.75, 12.0)])
     else:
         # the lower right is under the lock: the box stops short of it
-        ic.line([(12.75, 22), (3.5, 22)] + ic.arc(3.5, 19.25, 2.75, 90, 180, 4)[1:] + [(0.75, 12.25)])
-    ic.line([(0.75, 12.25), (23.25, 12.25)])
-    ic.dot(5.25, 17.1, 1.2); ic.dot(9.25, 17.1, 1.2)
+        ic.line([(12.75, 21.75), (3.5, 21.75)] + ic.arc(3.5, 19.0, 2.75, 90, 180, 4)[1:] + [(0.75, 12.0)])
+    ic.line([(0.75, 12.0), (23.25, 12.0)])
+    ic.dot(5.25, 16.9, 1.2); ic.dot(9.25, 16.9, 1.2)
 
 
 ftp = Icon(); disk(ftp)
 sftp = Icon(); disk(sftp, cut=True)
 # the lock in the lower right corner: shackle and body
-sftp.line(sftp.arc(19.25, 17.75, 2.3, 180, 360, 6))
-rrect(sftp, 15.25, 17.75, 23.25, 23.25, 1.25, 3)
-sftp.dot(19.25, 20.5, 0.85)
+sftp.line(sftp.arc(19.25, 16.75, 2.3, 180, 360, 6))
+rrect(sftp, 15.25, 16.75, 23.25, 21.75, 1.25, 3)
+sftp.dot(19.25, 19.25, 0.85)
 
 # A folder, after Windows 11's: a box with round corners, the tab at the top left going down to the
 # box in a soft slope, and the tab's lower line across to that slope; as wide as its box
@@ -118,13 +120,14 @@ vpn.polys.append([(11.2, 10.6), (12.8, 10.6), (13.05, 15.7), (10.95, 15.7)])
 vpn.dot(11.45, 15.65, 0.5); vpn.dot(12.55, 15.65, 0.5)
 vpn.polys.append([(10.95, 15.65), (13.05, 15.65), (12.55, 16.15), (11.45, 16.15)])
 
-# RDP: a monitor after Windows 11's: a screen with round corners, two legs, a base
+# RDP: a monitor after Windows 11's (whose is as tall as the box): a screen with round corners, two
+# legs, a base
 rdp = Icon(); r = 2.25
-pts = (rdp.arc(23.25 - r, 0.75 + r, r, -90, 0, 4) + rdp.arc(23.25 - r, 18.0 - r, r, 0, 90, 4)
-       + rdp.arc(0.75 + r, 18.0 - r, r, 90, 180, 4) + rdp.arc(0.75 + r, 0.75 + r, r, 180, 270, 4))
+pts = (rdp.arc(23.25 - r, 2.25 + r, r, -90, 0, 4) + rdp.arc(23.25 - r, 16.75 - r, r, 0, 90, 4)
+       + rdp.arc(0.75 + r, 16.75 - r, r, 90, 180, 4) + rdp.arc(0.75 + r, 2.25 + r, r, 180, 270, 4))
 rdp.line(pts, closed=True)
-rdp.line([(8.25, 18.0), (8.25, 22.5)]); rdp.line([(15.75, 18.0), (15.75, 22.5)])
-rdp.line([(5.25, 23.0), (18.75, 23.0)])
+rdp.line([(8.25, 16.75), (8.25, 21.0)]); rdp.line([(15.75, 16.75), (15.75, 21.0)])
+rdp.line([(5.25, 21.75), (18.75, 21.75)])
 
 def united(ic):
     """An icon's lines as one shape, to cut from or add to."""

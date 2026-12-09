@@ -110,9 +110,9 @@ public sealed partial class TreeItem : INotifyPropertyChanged
             var s = IconSize;
             return Kind switch
             {
-                NodeKind.Rdp => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.05 * s, 0.05 * s, 0.27 * s),
-                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.05 * s, 0.05 * s, 0.05 * s),
-                _ => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.53 * s, _isSftp ? 0.44 * s : 0.05 * s, 0.1 * s),
+                NodeKind.Rdp => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.11 * s, 0.05 * s, 0.32 * s),
+                NodeKind.Ssh => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.11 * s, 0.05 * s, 0.11 * s),
+                _ => new Microsoft.UI.Xaml.Thickness(0.05 * s, 0.51 * s, _isSftp ? 0.44 * s : 0.05 * s, 0.11 * s),
             };
         }
     }

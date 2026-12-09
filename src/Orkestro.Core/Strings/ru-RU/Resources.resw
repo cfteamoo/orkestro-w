@@ -588,7 +588,8 @@
   <data name="Master_Remember" xml:space="preserve"><value>Помнить пароль на этом компьютере</value></data>
   <data name="Master_RememberHint" xml:space="preserve"><value>Не спрашивать при запуске. Пароль понадобится на другом компьютере или если копия ключа пропадёт.</value></data>
   <data name="Master_Warning" xml:space="preserve"><value>Запишите пароль не только на этом компьютере — в менеджер паролей на телефоне или в облаке: если забыть его и потерять копию на компьютере, подключения и бэкапы не открыть.</value></data>
-  <data name="Master_WarningTurnOff" xml:space="preserve"><value>Выключить мастер-пароль можно в Настройках → Безопасность.</value></data>
+  <data name="Master_WarningLater" xml:space="preserve"><value>Включить или выключить мастер-пароль позже можно в Настройках → Безопасность.</value></data>
+  <data name="Master_NotNow" xml:space="preserve"><value>Не сейчас</value></data>
   <data name="Master_TurnOn" xml:space="preserve"><value>Включить</value></data>
   <data name="Settings_MasterTurnOnTitle" xml:space="preserve"><value>Включить мастер-пароль</value></data>
   <data name="Settings_RememberHint" xml:space="preserve"><value>Пароль не спрашивается при запуске: на этом компьютере хранится копия ключа, закрытая Windows под вашу учётную запись. Если её не станет (переустановили Windows, удалили папку программы, новый компьютер), программа один раз спросит пароль.</value></data>

@@ -214,10 +214,11 @@ public static class Dialogs
     }
 
     /// <summary>
-    /// A new master password, and whether this computer remembers it (checked: owner, 0.40). <paramref name="mustSet"/>:
-    /// asked at the start of the program, which opens only when it is set — no Cancel, Esc does nothing.
+    /// A new master password, and whether this computer remembers it (checked: owner, 0.40). <paramref name="atStart"/>:
+    /// asked at the start of the program, with "Not now" instead of Cancel (owner, 0.41). Password is null when it
+    /// was not set; NotNow tells that the user closed the window ("Not now", Esc), not that it failed to open.
     /// </summary>
-    public static async Task<(string Password, bool Remember)?> MasterPasswordAsync(bool mustSet)
+    public static async Task<(string? Password, bool Remember, bool NotNow)> MasterPasswordAsync(bool atStart)
     {
         var first = new PasswordBox { Header = L.T("Common_Password") };
         var second = new PasswordBox { Header = L.T("Common_PasswordAgain") };
@@ -226,7 +227,7 @@ public static class Dialogs
         rememberText.Children.Add(new TextBlock { Text = L.T("Master_Remember"), TextWrapping = TextWrapping.Wrap });
         rememberText.Children.Add(new TextBlock { Text = L.T("Master_RememberHint"), Style = FormLook.Styled("OrkHint") });
         remember.Content = rememberText;
-        var warning = mustSet ? string.Concat(L.T("Master_Warning"), " ", L.T("Master_WarningTurnOff")) : L.T("Master_Warning");
+        var warning = atStart ? string.Concat(L.T("Master_Warning"), " ", L.T("Master_WarningLater")) : L.T("Master_Warning");
         var note = new Border
         {
             Style = FormLook.Styled("OrkNote"),
@@ -234,7 +235,7 @@ public static class Dialogs
         };
         var error = new TextBlock { TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Foreground = ErrorBrush() };
         var panel = new StackPanel { Spacing = 10, MinWidth = 320, MaxWidth = 420 };
-        panel.Children.Add(Text(mustSet ? L.T("Master_SetNote") : L.T("Settings_MasterHint")));
+        panel.Children.Add(Text(atStart ? L.T("Master_SetNote") : L.T("Settings_MasterHint")));
         panel.Children.Add(first);
         panel.Children.Add(second);
         panel.Children.Add(remember);
@@ -242,13 +243,14 @@ public static class Dialogs
         panel.Children.Add(error);
         var d = new ContentDialog
         {
-            Title = mustSet ? L.T("Master_SetTitle") : L.T("Settings_MasterTurnOnTitle"),
+            Title = atStart ? L.T("Master_SetTitle") : L.T("Settings_MasterTurnOnTitle"),
             Content = panel,
             PrimaryButtonText = L.T("Master_TurnOn"),
+            CloseButtonText = atStart ? L.T("Master_NotNow") : L.T("Common_Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
-        if (!mustSet) d.CloseButtonText = L.T("Common_Cancel");
         var accepted = false;
+        var closed = false;
         d.PrimaryButtonClick += (_, args) =>
         {
             string? problem = first.Password.Length < 4 ? L.T("Settings_TooShort")
@@ -263,10 +265,11 @@ public static class Dialogs
             error.Text = problem;
             error.Visibility = Visibility.Visible;
         };
-        // Asked at the start: only "Turn on" closes it.
-        if (mustSet) d.Closing += (_, args) => args.Cancel = !accepted;
+        d.Closing += (_, args) => closed = !accepted;
         d.Opened += (_, _) => first.Focus(FocusState.Programmatic);
-        return await ShowAsync(d) == ContentDialogResult.Primary ? (first.Password, remember.IsChecked == true) : null;
+        return await ShowAsync(d) == ContentDialogResult.Primary && accepted
+            ? (first.Password, remember.IsChecked == true, false)
+            : (null, false, closed);
     }
 
     public static Task<string?> NewSharePasswordAsync() =>
