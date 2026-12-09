@@ -46,7 +46,13 @@ internal sealed class FakeVpn : IVpnOps
 
     public Task<bool> OnlineAsync() => Task.FromResult(Online);
 
-    public Task WaitRouteAsync(string host, string name) => Task.CompletedTask;
+    public int RouteWaits;
+
+    public Task WaitRouteAsync(string host, string name)
+    {
+        Interlocked.Increment(ref RouteWaits);
+        return Task.CompletedTask;
+    }
 
     public Task<bool> ConfirmSwitchAsync(IReadOnlyList<string> others, string name) => Task.FromResult(true);
 
@@ -68,6 +74,21 @@ public class VpnEngineTests
         SignInLimit = TimeSpan.FromSeconds(20),
         SignInGrace = TimeSpan.FromMilliseconds(50),
     };
+
+    [Fact]
+    public async Task A_vpn_brought_up_by_hand_waits_for_no_route_and_leaves_the_others()
+    {
+        var vpn = new FakeVpn();
+        var engine = Engine(vpn);
+        var up = engine.EnsureAsync("Office Net", new object(), null, NoSwitch);
+        await vpn.DialStarted.Task.WaitAsync(Limit);
+        vpn.Dial.TrySetResult((WindowsVpn.DialResult.Ok, 0));
+        var r = await up.WaitAsync(Limit);
+        Assert.Equal(VpnOutcomeKind.Ready, r.Kind);
+        Assert.True(r.Fresh);
+        Assert.Equal(0, vpn.RouteWaits);
+        Assert.Equal(0, vpn.HangUps);
+    }
 
     [Fact]
     public async Task No_network_the_vpn_is_not_dialled()

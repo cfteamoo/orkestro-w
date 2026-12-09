@@ -1,5 +1,18 @@
 # Release notes
 
+## 0.32
+
+- **The VPN button on the tab bar is always there** (Settings → VPN → Show on the tab bar): its
+  icon alone when no VPN is up, the name of the VPN that is (without "VPN:"), or "Several VPNs".
+  A click opens the VPN panel, down to the bottom of the window: every VPN of Windows, the
+  connected ones first, each with a switch. On connects it (with the sign-in Windows keeps for
+  it, or Windows' own sign-in window), off disconnects it; the others stay up. A long name
+  wraps; what went wrong is said under the name.
+- **The installer shows its folder with a "Change…" button**, at the first installation and at
+  every update ("Ready to install"). By default the folder stays as it is; a folder not called
+  Orkestro gets an "Orkestro" folder inside it. Moved at an update, the old program folder is
+  removed (connections, settings and backups are kept apart and stay as they are).
+
 ## 0.31
 
 - **Import and export windows, as in Orkestro Classic.** Importing asks where to put the file's

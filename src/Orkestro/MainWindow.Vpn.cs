@@ -6,12 +6,16 @@ using Orkestro.Views;
 
 namespace Orkestro;
 
-/// <summary>The connected VPNs on the tab bar (Settings → VPN), refreshed every few seconds.</summary>
+/// <summary>
+/// The VPN button on the tab bar (Settings → VPN → Show on the tab bar), refreshed every few
+/// seconds: its icon alone when no VPN is up, the name of the one that is, or "Several VPNs". A
+/// click opens the VPN panel (Views/VpnPanel.cs): every VPN of Windows with a switch.
+/// </summary>
 public sealed partial class MainWindow
 {
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _vpnTimer;
-    private List<string> _vpnUp = [];
     private bool _vpnRefreshing;
+    private VpnPanel? _vpnPanel;
 
     public VpnController Vpn => _vpn ??= CreateVpn();
 
@@ -45,10 +49,15 @@ public sealed partial class MainWindow
         {
             var show = _store.IsOpen && !_locked && Settings.VpnShowInTabBar;
             var up = show ? (await Vpn.ListAsync()).Where(v => v.State != VpnState.Disconnected).Select(v => v.Name).ToList() : [];
-            _vpnUp = up;
-            VpnButton.Visibility = up.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            VpnText.Text = up.Count > 0 ? L.F("Vpn_TabBar", string.Join(", ", up)) : "";
-            ToolTipService.SetToolTip(VpnButton, VpnText.Text);
+            VpnButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            VpnText.Text = up.Count switch
+            {
+                0 => "",
+                1 => up[0],
+                _ => L.T("Vpn_Several"),
+            };
+            VpnText.Visibility = up.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            ToolTipService.SetToolTip(VpnButton, up.Count > 0 ? string.Join("\n", up) : L.T("Vpn_ButtonTip"));
         }
         finally
         {
@@ -56,20 +65,12 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>For the VPN panel: after a switch.</summary>
+    public Task RefreshVpnButtonAsync() => RefreshVpnAsync();
+
     private void VpnButton_Click(object sender, RoutedEventArgs e)
     {
-        var menu = new MenuFlyout();
-        foreach (var name in _vpnUp)
-        {
-            var n = name;
-            menu.Items.Add(Item(L.F("Vpn_Disconnect", n), "", () => _ = DisconnectVpnAsync(n)));
-        }
-        if (menu.Items.Count > 0) ShowMenu(menu, VpnButton);
-    }
-
-    private async Task DisconnectVpnAsync(string name)
-    {
-        await Vpn.DisconnectAsync(name);
-        await RefreshVpnAsync();
+        _vpnPanel ??= new VpnPanel(this, Vpn);
+        _ = _vpnPanel.ShowAsync(VpnButton, Root);
     }
 }

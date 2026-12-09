@@ -179,13 +179,13 @@
                     </Grid.ColumnDefinitions>
                     <Grid x:Name="DragRegion" Background="Transparent" MinWidth="48" AllowDrop="True"
                           DragOver="DragRegion_DragOver" Drop="DragRegion_Drop" />
-                    <!-- The connected VPNs (Settings → VPN → Show on the tab bar); a click offers to disconnect. -->
+                    <!-- The VPN button (Settings → VPN → Show on the tab bar): the VPN that is up, or "Several VPNs"; a click opens the VPN panel. -->
                     <Button x:Name="VpnButton" Grid.Column="1" Visibility="Collapsed" Click="VpnButton_Click"
                             Padding="8,3,10,4" Margin="4,0,8,0" VerticalAlignment="Center" BorderThickness="0"
                             Background="{ThemeResource SubtleFillColorSecondaryBrush}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="&#xE705;" FontSize="13" />
-                            <TextBlock x:Name="VpnText" FontSize="12" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="VpnText" FontSize="12" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" Visibility="Collapsed" />
                         </StackPanel>
                     </Button>
                     <!-- Room for Windows' own window buttons. -->

@@ -96,7 +96,8 @@ public sealed class VpnEngine(IVpnOps ops)
         }
     }
 
-    public async Task<VpnOutcome> EnsureAsync(string name, object session, string host, VpnSwitch switching)
+    /// <param name="host">The server the session goes to (its route through the VPN is waited for); null for a VPN brought up by hand.</param>
+    public async Task<VpnOutcome> EnsureAsync(string name, object session, string? host, VpnSwitch switching)
     {
         var cts = new CancellationTokenSource();
         long asked;
@@ -156,7 +157,7 @@ public sealed class VpnEngine(IVpnOps ops)
                 lock (_lock) _failed.Remove(name);
                 fresh = true;
             }
-            await ops.WaitRouteAsync(host, name);
+            if (host is not null) await ops.WaitRouteAsync(host, name);
             return fresh ? VpnOutcome.Ready with { Fresh = true } : VpnOutcome.Ready;
         }
         catch (Exception e)

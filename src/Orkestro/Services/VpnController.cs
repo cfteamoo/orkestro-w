@@ -65,6 +65,23 @@ public sealed class VpnController
         }
     }
 
+    /// <summary>
+    /// Bring up a VPN by hand (the VPN panel): the others stay up, no tab holds it. Error null: up
+    /// (Cancelled: switched off again meanwhile); else what went wrong, to show.
+    /// </summary>
+    public async Task<VpnResult> ConnectAsync(string name, object request)
+    {
+        Log.Info("vpn panel: connecting");
+        var outcome = await _engine.EnsureAsync(name, request, null, new VpnSwitch(false, false, new HashSet<string>()));
+        Changed?.Invoke();
+        return outcome.Kind switch
+        {
+            VpnOutcomeKind.Ready => new VpnResult(null, outcome.Fresh, false),
+            VpnOutcomeKind.Cancelled => new VpnResult(null, false, true),
+            _ => new VpnResult(Text(outcome, name), false, false),
+        };
+    }
+
     /// <summary>The session's VPN request is not needed any more (its tab closes or connects again).</summary>
     public void Cancel(object session) => _engine.Cancel(session);
 
@@ -102,7 +119,7 @@ public sealed class VpnController
     /// Disconnect, then look again a little later: a VPN that Windows itself brings back (connect
     /// automatically) is seen in the log.
     /// </summary>
-    private async Task HangUpAndCheckAsync(string name)
+    private async Task HangUpAndCheckAsync(string name, TaskCompletionSource? down = null)
     {
         try
         {
@@ -110,6 +127,7 @@ public sealed class VpnController
             // Still on the list until it is down: closing the program meanwhile finishes the job.
             if (!_sessions.Values.Any(v => Same(v, name))) _used.Remove(name);
             Changed?.Invoke();
+            down?.TrySetResult();
             await Task.Delay(3000);
             var state = await Task.Run(() => WindowsVpn.State(name));
             Log.Info($"vpn 3 s after the disconnect: {state}");
@@ -117,6 +135,7 @@ public sealed class VpnController
         }
         catch (Exception e)
         {
+            down?.TrySetResult();
             Log.Error("vpn disconnect", e);
         }
     }
@@ -153,9 +172,12 @@ public sealed class VpnController
         _used.Clear();
     }
 
+    /// <summary>Disconnect: done when Windows has taken it down (the look 3 s later goes on in the background).</summary>
     public async Task DisconnectAsync(string name)
     {
-        await HangUpAndCheckAsync(name);
+        var down = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = HangUpAndCheckAsync(name, down);
+        await down.Task;
     }
 
     /// <summary>Windows' VPN functions for the engine.</summary>
