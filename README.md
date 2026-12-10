@@ -21,7 +21,7 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
 - English and Russian.
 
 Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups
-next to it in `Backups`, the remembered copy of the password's key (`master.key`) in
+next to it in `Backups` (or in a folder chosen in Settings → Backups), the remembered copy of the password's key (`master.key`) in
 `%APPDATA%\Orkestro`. The file formats are the same as in
 Orkestro Classic (the Electron app, [cfteamoo/orkestro](https://github.com/cfteamoo/orkestro)), which
 keeps its own folders (`Orkestro Classic`): files and `.orkestro-share` exports open in both.

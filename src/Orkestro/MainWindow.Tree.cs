@@ -639,7 +639,7 @@ public sealed partial class MainWindow
             Item(L.T("Menu_FontSmaller"), "\uE8E7", () => _ = SetTerminalFontAsync(Settings.SshFontSize - 1), writable),
             Item(L.T("Menu_FontReset"), "\uE8D2", () => _ = SetTerminalFontAsync(14), writable)));
         menu.Items.Add(Sub(L.T("Menu_Tools"), "\uE90F",
-            Item(L.T("Tab_SendCad"), "\uE785", () => (session as RdpSessionView)?.SendCtrlAltDel(), session is RdpSessionView { IsConnected: true })));
+            Item(L.T("Tab_SendCad"), "\uE785", () => (session as RdpSessionView)?.SendCtrlAltDel(menu), session is RdpSessionView { IsConnected: true })));
         menu.Items.Add(Sub(L.T("Menu_Help"), "\uE897",
             Item(L.T("Menu_About"), "\uE946", () => _ = Dialogs.AboutAsync()),
             Item(L.T("Menu_GitHub"), "\uE774", () => OpenLink(AppPaths.RepositoryUrl)),

@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.43
+
+- **Another folder for the backups**: Settings → Backups → "Change…". The backups made so far
+  move there (copied first; the old ones go only when every copy is there); the program's other
+  files are not touched. The folder is kept on this computer only. When it can't be reached (a
+  drive taken out, a network down), backups are made in Documents\Orkestro\Backups meanwhile, and
+  Settings says so. Choosing Documents\Orkestro\Backups goes back to it.
+- **Ctrl+Alt+Del is sent once its menu has closed**, instead of after a fixed 250 ms that a slow
+  close could outlast.
+
 ## 0.42
 
 - **There is always a password, as in Orkestro X**: the connections file and the backups are

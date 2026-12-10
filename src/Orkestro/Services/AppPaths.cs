@@ -15,7 +15,65 @@ public static class AppPaths
 
     public static string VaultFile => Path.Combine(DocumentsFolder, "Connections.orkestro");
 
-    public static string BackupFolder => Path.Combine(DocumentsFolder, "Backups");
+    /// <summary>Documents\Orkestro\Backups: where backups go unless another folder is chosen.</summary>
+    public static string DefaultBackupFolder => Path.Combine(DocumentsFolder, "Backups");
+
+    /// <summary>
+    /// The folder chosen in Settings → Backups (owner, 0.43), kept on this computer only: a path of this computer
+    /// means nothing in the connections file on another one, or on the Mac.
+    /// </summary>
+    public static string BackupFolderChoiceFile => Path.Combine(OwnAppData, "backup-folder");
+
+    /// <summary>The folder chosen in Settings → Backups, or null for the default one.</summary>
+    public static string? ChosenBackupFolder
+    {
+        get
+        {
+            try
+            {
+                return File.Exists(BackupFolderChoiceFile) && File.ReadAllText(BackupFolderChoiceFile).Trim() is { Length: > 0 } dir ? dir : null;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Where backups are made: the chosen folder, or the default one when none is chosen or the chosen one can't be
+    /// reached now (a drive taken out, a network down), so a backup is never lost (owner, 0.43).
+    /// </summary>
+    public static string BackupFolder => ChosenBackupFolder is { } chosen && Reachable(chosen) ? chosen : DefaultBackupFolder;
+
+    /// <summary>The folder is there, or can be made (its drive is there).</summary>
+    public static bool Reachable(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Settings → Backups → Change…: the chosen folder, or null (the default one).</summary>
+    public static void ChooseBackupFolder(string? dir)
+    {
+        if (dir is null || SamePath(dir, DefaultBackupFolder))
+        {
+            if (File.Exists(BackupFolderChoiceFile)) File.Delete(BackupFolderChoiceFile);
+            return;
+        }
+        Directory.CreateDirectory(OwnAppData);
+        File.WriteAllText(BackupFolderChoiceFile, dir);
+    }
+
+    public static bool SamePath(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>%APPDATA%\Orkestro: vault.key and vault.key.old.</summary>
     public static string SharedAppData =>

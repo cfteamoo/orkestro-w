@@ -845,14 +845,19 @@ public sealed partial class SettingsView : Grid
             S.BackupKeep = int.Parse(v, CultureInfo.InvariantCulture);
             await _window.SaveAsync();
         });
+        var folder = _window.RefreshBackupFolder();
+        var chosen = AppPaths.ChosenBackupFolder;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         buttons.Children.Add(MakeButton(L.T("Backup_Now"), true, BackupNowAsync));
+        buttons.Children.Add(MakeButton(L.T("Backup_Change"), true, ChangeBackupFolderAsync));
         buttons.Children.Add(MakeButton(L.T("Settings_OpenFolder"), true, () =>
         {
-            MainWindow.OpenFolder(AppPaths.BackupFolder);
+            MainWindow.OpenFolder(_window.Store.Paths.BackupDir);
             return Task.CompletedTask;
         }));
-        Row(L.T("Backup_Folder"), AppPaths.BackupFolder, buttons);
+        // A chosen folder that can't be reached now: the backups go to the default one meanwhile, and it says so.
+        var where = chosen is not null && !AppPaths.SamePath(chosen, folder) ? L.F("Backup_FolderMissing", chosen, folder) : folder;
+        Row(L.T("Backup_Folder"), where, buttons);
 
         Group(L.T("Backup_List"));
         Add(GroupCard(_backups));
@@ -946,10 +951,50 @@ public sealed partial class SettingsView : Grid
 
     // ---- backups ----
 
+    /// <summary>
+    /// Settings → Backups → Change…: another folder for the backups (owner, 0.43). The backups there are now move to it
+    /// (copied first, the old ones removed only when every copy is there); choosing Documents\Orkestro\Backups goes
+    /// back to the default one.
+    /// </summary>
+    private async Task ChangeBackupFolderAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FolderPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary };
+        picker.FileTypeFilter.Add("*");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, _window.Hwnd);
+        var picked = await picker.PickSingleFolderAsync();
+        if (picked is null) return;
+        var target = picked.Path;
+        var current = _window.Store.Paths.BackupDir;
+        if (AppPaths.SamePath(target, current))
+        {
+            AppPaths.ChooseBackupFolder(target);
+            Build();
+            return;
+        }
+        var count = (await _window.Store.ListBackupsAsync()).Count;
+        var text = count > 0
+            ? string.Concat(L.F("Backup_MoveNote", target), "\n\n", L.F("Backup_MoveExisting", count, current))
+            : L.F("Backup_MoveNote", target);
+        if (!await Dialogs.ConfirmAsync(L.T("Backup_Folder"), text, count > 0 ? L.T("Backup_Move") : L.T("Common_Save"))) return;
+        try
+        {
+            var moved = await _window.Store.MoveBackupsAsync(target);
+            AppPaths.ChooseBackupFolder(target);
+            Log.Info($"backups: folder changed ({(AppPaths.ChosenBackupFolder is null ? "the default one" : "a chosen one")}), {moved} moved");
+        }
+        catch (Exception e)
+        {
+            Log.Error("backup folder", e);
+            await Dialogs.MessageAsync(L.T("Backup_Title"), L.F("Backup_MoveFailed", e.Message));
+        }
+        Build();
+    }
+
     private async Task BackupNowAsync()
     {
         try
         {
+            _window.RefreshBackupFolder();
             await _window.Store.BackupAsync("manual", S.BackupKeep);
             _window.ShowStatus(L.T("Backup_Made"), InfoBarSeverity.Success);
         }

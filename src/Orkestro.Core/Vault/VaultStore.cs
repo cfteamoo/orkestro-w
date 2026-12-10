@@ -126,7 +126,8 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     /// <summary>The file text as it was last read or written here: anything else on disk was written by another program.</summary>
     private string? _diskText;
 
-    public VaultPaths Paths { get; } = paths;
+    /// <summary>Where the files are; the backup folder can change (Settings → Backups → Change…).</summary>
+    public VaultPaths Paths { get; private set; } = paths;
 
     public VaultStatus Status => _key is null ? VaultStatus.Locked : VaultStatus.Unlocked;
 
@@ -485,6 +486,46 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     }
 
     /// <summary>Backups, newest first.</summary>
+    /// <summary>Backups are listed and made in <paramref name="dir"/> from now on (nothing is moved).</summary>
+    public void UseBackupDir(string dir) => Paths = Paths with { BackupDir = dir };
+
+    /// <summary>
+    /// Every backup moves to <paramref name="dir"/>, where backups are made from now on. All are copied first and the
+    /// old ones removed only when every copy is there; if a copy fails, the copies go and nothing changes. A backup
+    /// of the same name already there is kept and the old one left where it was. Other files of either folder are
+    /// not touched. The number of backups moved.
+    /// </summary>
+    public async Task<int> MoveBackupsAsync(string dir)
+    {
+        var from = Paths.BackupDir;
+        if (string.Equals(Path.GetFullPath(from).TrimEnd('\\', '/'), Path.GetFullPath(dir).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+        {
+            UseBackupDir(dir);
+            return 0;
+        }
+        Directory.CreateDirectory(dir);
+        var copied = new List<(string From, string To)>();
+        try
+        {
+            foreach (var b in await ListBackupsAsync())
+            {
+                var source = Path.Combine(from, b.Name);
+                var target = Path.Combine(dir, b.Name);
+                if (System.IO.File.Exists(target)) continue;
+                await Task.Run(() => System.IO.File.Copy(source, target));
+                copied.Add((source, target));
+            }
+        }
+        catch (Exception)
+        {
+            foreach (var c in copied) DeleteIfExists(c.To);
+            throw;
+        }
+        UseBackupDir(dir);
+        foreach (var c in copied) DeleteIfExists(c.From);
+        return copied.Count;
+    }
+
     public async Task<List<BackupInfo>> ListBackupsAsync()
     {
         if (!Directory.Exists(Paths.BackupDir)) return [];

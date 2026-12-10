@@ -593,4 +593,10 @@
   <data name="Settings_MasterResetButton" xml:space="preserve"><value>Вернуть</value></data>
   <data name="Settings_MasterResetDone" xml:space="preserve"><value>Пароль по умолчанию возвращён. Бэкапы перешифрованы им.</value></data>
   <data name="Share_MasterNote" xml:space="preserve"><value>Чтобы выгрузить пароли, введите мастер-пароль.</value></data>
+  <data name="Backup_Change" xml:space="preserve"><value>Изменить…</value></data>
+  <data name="Backup_FolderMissing" xml:space="preserve"><value>Папка {0} сейчас недоступна — бэкапы делаются в {1}.</value></data>
+  <data name="Backup_MoveNote" xml:space="preserve"><value>Бэкапы будут делаться в папке {0}.</value></data>
+  <data name="Backup_MoveExisting" xml:space="preserve"><value>Бэкапы, которые уже есть ({0}), переедут туда из прежней папки: {1}</value></data>
+  <data name="Backup_Move" xml:space="preserve"><value>Перенести</value></data>
+  <data name="Backup_MoveFailed" xml:space="preserve"><value>Не удалось перенести бэкапы: {0}. Ничего не изменилось.</value></data>
 </root>

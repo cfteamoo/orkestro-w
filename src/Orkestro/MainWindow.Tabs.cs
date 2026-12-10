@@ -304,7 +304,7 @@ public sealed partial class MainWindow
         }
         if (content is RdpSessionView rdp)
         {
-            Add(L.T("Tab_SendCad"), "\uE785", rdp.SendCtrlAltDel, rdp.IsConnected);
+            Add(L.T("Tab_SendCad"), "\uE785", () => rdp.SendCtrlAltDel(menu), rdp.IsConnected);
             menu.Items.Add(new MenuFlyoutSeparator());
         }
         if (content.NodeId is not null) Add(L.T("Session_Reconnect"), "\uE72C", content.Reconnect);

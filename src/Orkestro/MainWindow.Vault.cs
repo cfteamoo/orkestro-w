@@ -211,6 +211,18 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// The backup folder again: the chosen one may be reachable again, or not any more (then the default one). Before
+    /// backups are made or listed.
+    /// </summary>
+    public string RefreshBackupFolder()
+    {
+        var dir = AppPaths.BackupFolder;
+        if (!AppPaths.SamePath(dir, _store.Paths.BackupDir)) Log.Info($"backups: folder {(AppPaths.SamePath(dir, AppPaths.DefaultBackupFolder) ? "the default one" : "the chosen one")}");
+        _store.UseBackupDir(dir);
+        return dir;
+    }
+
     /// <summary>Restore a backup (from the settings): the tree shows the restored file.</summary>
     public async Task<bool> RestoreBackupAsync(string name)
     {

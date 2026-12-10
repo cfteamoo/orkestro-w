@@ -223,6 +223,7 @@ public sealed partial class MainWindow : Window
         UpdateEmptyState();
         try
         {
+            RefreshBackupFolder();
             await _store.BackupIfNewVersionAsync(AppPaths.Version);
             if (Settings.BackupEnabled) await _store.AutoBackupIfDueAsync(Settings.BackupFrequency, Settings.BackupKeep);
         }

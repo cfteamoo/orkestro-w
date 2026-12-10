@@ -584,4 +584,10 @@ Valid until: {2}</value></data>
   <data name="Settings_MasterResetButton" xml:space="preserve"><value>Go back</value></data>
   <data name="Settings_MasterResetDone" xml:space="preserve"><value>The default password is back. The backups are re-encrypted with it.</value></data>
   <data name="Share_MasterNote" xml:space="preserve"><value>To export the passwords, type the master password.</value></data>
+  <data name="Backup_Change" xml:space="preserve"><value>Change…</value></data>
+  <data name="Backup_FolderMissing" xml:space="preserve"><value>The folder {0} can't be reached now: backups are made in {1}.</value></data>
+  <data name="Backup_MoveNote" xml:space="preserve"><value>Backups will be made in the folder {0}.</value></data>
+  <data name="Backup_MoveExisting" xml:space="preserve"><value>The backups made so far ({0}) move there from the old folder: {1}</value></data>
+  <data name="Backup_Move" xml:space="preserve"><value>Move</value></data>
+  <data name="Backup_MoveFailed" xml:space="preserve"><value>Couldn't move the backups: {0}. Nothing has changed.</value></data>
 </root>

@@ -333,11 +333,31 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
     }
 
-    /// <summary>A moment later: the menu it was chosen in has to close and give the keyboard back first.</summary>
-    public async void SendCtrlAltDel()
+    /// <summary>
+    /// Ctrl+Alt+Del, chosen in <paramref name="menu"/>: once it has closed. A menu item's Click comes while its menu
+    /// is still open, and the session needs the keyboard, which the menu gives back as it closes; its Closed comes
+    /// after WinUI has put the focus back (0.43; before, a fixed 250 ms that a slow close could outlast).
+    /// </summary>
+    public void SendCtrlAltDel(Microsoft.UI.Xaml.Controls.Primitives.FlyoutBase? menu = null)
     {
-        await Task.Delay(250);
-        if (!_closing) _client?.SendCtrlAltDel();
+        if (menu is { IsOpen: true })
+        {
+            void Closed(object? sender, object e)
+            {
+                menu.Closed -= Closed;
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, SendCtrlAltDelNow);
+            }
+            menu.Closed += Closed;
+            return;
+        }
+        SendCtrlAltDelNow();
+    }
+
+    private void SendCtrlAltDelNow()
+    {
+        if (_closing) return;
+        Log.Info("rdp: Ctrl+Alt+Del");
+        _client?.SendCtrlAltDel();
     }
 
     public bool IsConnected => _connected;
