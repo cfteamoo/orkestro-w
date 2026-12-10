@@ -268,7 +268,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Updates_Failed" xml:space="preserve"><value>Could not check for updates: {0}</value></data>
   <data name="Updates_Download" xml:space="preserve"><value>Download</value></data>
   <data name="Tab_Close" xml:space="preserve"><value>Close tab</value></data>
-  <data name="Tab_CloseOthers" xml:space="preserve"><value>Close other tabs</value></data>
   <data name="Settings_Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Appearance_Hint" xml:space="preserve"><value>Colours, the connection list, tabs and the toolbar.</value></data>
   <data name="Appearance_SidebarColor" xml:space="preserve"><value>Sidebar colour</value></data>
@@ -590,4 +589,31 @@ Valid until: {2}</value></data>
   <data name="Backup_MoveExisting" xml:space="preserve"><value>The backups made so far ({0}) move there from the old folder: {1}</value></data>
   <data name="Backup_Move" xml:space="preserve"><value>Move</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Couldn't move the backups: {0}. Nothing has changed.</value></data>
+  <data name="Tree_OpenMstsc" xml:space="preserve"><value>Connect with mstsc</value></data>
+  <data name="Mstsc_NoAddress" xml:space="preserve"><value>The connection has no address.</value></data>
+  <data name="Mstsc_Failed" xml:space="preserve"><value>mstsc didn't start: {0}</value></data>
+  <data name="Tab_Info" xml:space="preserve"><value>Connection details</value></data>
+  <data name="Info_Title" xml:space="preserve"><value>Connection details — {0}</value></data>
+  <data name="Info_Server" xml:space="preserve"><value>Server</value></data>
+  <data name="Info_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Info_NotConnected" xml:space="preserve"><value>not connected</value></data>
+  <data name="Info_Screen" xml:space="preserve"><value>Screen size (sent)</value></data>
+  <data name="Info_Scale" xml:space="preserve"><value>Scale on the server (sent)</value></data>
+  <data name="Info_Fit" xml:space="preserve"><value>Fitted to the window</value></data>
+  <data name="Info_Depth" xml:space="preserve"><value>Colour depth</value></data>
+  <data name="Info_Bits" xml:space="preserve"><value>{0} bit</value></data>
+  <data name="Info_Nla" xml:space="preserve"><value>Network Level Authentication (NLA)</value></data>
+  <data name="Info_Console" xml:space="preserve"><value>Console session</value></data>
+  <data name="Info_Clipboard" xml:space="preserve"><value>Clipboard</value></data>
+  <data name="Info_Sound" xml:space="preserve"><value>Sound</value></data>
+  <data name="Info_Perf" xml:space="preserve"><value>Performance (sent)</value></data>
+  <data name="Info_PerfNone" xml:space="preserve"><value>all off</value></data>
+  <data name="Info_On" xml:space="preserve"><value>on</value></data>
+  <data name="Info_Off" xml:space="preserve"><value>off</value></data>
+  <data name="Info_Copy" xml:space="preserve"><value>Copy</value></data>
+  <data name="Info_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Vault_WouldBreak" xml:space="preserve"><value>The file was not saved: a connection's password would not open with the current key. The file on the disk is as it was; changes since the last save are undone.</value></data>
+  <data name="Vault_UnreadablePasswords" xml:space="preserve"><value>The passwords of these connections don't open (the file had been damaged before) and are left as they are. Type them again:
+{0}</value></data>
+  <data name="Backup_Unreadable" xml:space="preserve"><value>damaged: passwords that don't open ({0})</value></data>
 </root>

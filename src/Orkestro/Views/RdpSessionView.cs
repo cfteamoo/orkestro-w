@@ -276,7 +276,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _sentSize = (w, h);
         try
         {
-            _client.Connect(new RdpConnectOptions(
+            var options = new RdpConnectOptions(
                 node.Host,
                 node.Port,
                 user,
@@ -293,7 +293,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 desktopScale,
                 deviceScale,
                 _fixedSize,
-                PerformanceFlags(node)));
+                PerformanceFlags(node));
+            // For Connection details; the password stays out of it.
+            _sent = options with { Password = null };
+            _connectedAt = null;
+            _client.Connect(options);
         }
         catch (Exception e)
         {
@@ -324,6 +328,77 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (On("font")) flags |= 0x80; // TS_PERF_ENABLE_FONT_SMOOTHING
         if (On("comp")) flags |= 0x100; // TS_PERF_ENABLE_DESKTOP_COMPOSITION
         return flags;
+    }
+
+    /// <summary>
+    /// Tab menu → Connection details (as in Orkestro X): what this session asked the server for. Windows' client
+    /// doesn't tell what the server chose, so these are the values sent; "Copy" puts them on the clipboard.
+    /// </summary>
+    public async Task ShowInfoAsync()
+    {
+        var node = _window.FindNode(NodeId);
+        var rows = new List<(string Label, string Value)>();
+        string OnOff(bool on) => on ? L.T("Info_On") : L.T("Info_Off");
+        if (_sent is { } o)
+        {
+            rows.Add((L.T("Info_Server"), $"{o.Host}:{o.Port}"));
+            rows.Add((L.T("Info_Connected"), _connectedAt is { } at ? at.ToString("g", Core.Localization.Strings.Culture) : L.T("Info_NotConnected")));
+            rows.Add((L.T("Info_Screen"), $"{o.Width} × {o.Height}"));
+            rows.Add((L.T("Info_Scale"), $"{o.DesktopScale} %"));
+            rows.Add((L.T("Info_Fit"), OnOff(o.Fit)));
+            rows.Add((L.T("Info_Depth"), L.F("Info_Bits", o.ColorDepth)));
+            rows.Add((L.T("Info_Nla"), OnOff(o.Nla)));
+            rows.Add((L.T("Info_Console"), OnOff(o.Console)));
+            rows.Add((L.T("Info_Clipboard"), OnOff(o.Clipboard)));
+            rows.Add((L.T("Info_Sound"), o.Sound switch
+            {
+                0 => L.T("Sound_Local"),
+                1 => L.T("Sound_Remote"),
+                _ => L.T("Sound_Off"),
+            }));
+            var f = o.PerformanceFlags;
+            var shown = new List<string>();
+            if ((f & 0x01) == 0) shown.Add(L.T("Perf_wallpaper"));
+            if ((f & 0x02) == 0) shown.Add(L.T("Perf_fulldrag"));
+            if ((f & 0x04) == 0) shown.Add(L.T("Perf_menuanim"));
+            if ((f & 0x08) == 0) shown.Add(L.T("Perf_themes"));
+            if ((f & 0x80) != 0) shown.Add(L.T("Perf_font"));
+            if ((f & 0x100) != 0) shown.Add(L.T("Perf_comp"));
+            rows.Add((L.T("Info_Perf"), shown.Count > 0 ? string.Join(", ", shown).ToLower(Core.Localization.Strings.Culture) : L.T("Info_PerfNone")));
+        }
+        else
+        {
+            rows.Add((L.T("Info_Server"), node is null ? "" : $"{node.Host}:{node.Port}"));
+            rows.Add((L.T("Info_Connected"), L.T("Info_NotConnected")));
+        }
+        var grid = new Grid { ColumnSpacing = 16, RowSpacing = 6, MinWidth = 420 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var i = 0; i < rows.Count; i++)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var label = new TextBlock { Text = rows[i].Label, Style = FormLook.Styled("OrkHint"), VerticalAlignment = VerticalAlignment.Top };
+            var value = new TextBlock { Text = rows[i].Value, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+            Grid.SetRow(label, i);
+            Grid.SetRow(value, i);
+            Grid.SetColumn(value, 1);
+            grid.Children.Add(label);
+            grid.Children.Add(value);
+        }
+        var dialog = new ContentDialog
+        {
+            Title = L.F("Info_Title", node?.Name ?? ""),
+            Content = new ScrollViewer { Content = grid, MaxHeight = 480 },
+            PrimaryButtonText = L.T("Info_Copy"),
+            CloseButtonText = L.T("Info_Close"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        if (await Dialogs.ShowAsync(dialog) == ContentDialogResult.Primary)
+        {
+            var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
+            package.SetText(string.Join(Environment.NewLine, rows.Select(r => $"{r.Label}: {r.Value}")));
+            Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
+        }
     }
 
     /// <summary>Tab menu → Reconnect.</summary>
@@ -394,9 +469,14 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
     private bool _everConnected;
 
+    /// <summary>What was sent for the last connection (no password), and when it came up: Connection details.</summary>
+    private RdpConnectOptions? _sent;
+    private DateTime? _connectedAt;
+
     private void OnConnected()
     {
         if (_closing) return;
+        _connectedAt = DateTime.Now;
         if (_endPending)
         {
             _endPending = false;

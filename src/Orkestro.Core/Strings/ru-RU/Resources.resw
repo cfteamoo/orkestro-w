@@ -276,7 +276,6 @@
   <data name="Updates_Failed" xml:space="preserve"><value>Не удалось проверить обновления: {0}</value></data>
   <data name="Updates_Download" xml:space="preserve"><value>Скачать</value></data>
   <data name="Tab_Close" xml:space="preserve"><value>Закрыть вкладку</value></data>
-  <data name="Tab_CloseOthers" xml:space="preserve"><value>Закрыть остальные вкладки</value></data>
   <data name="Settings_Appearance" xml:space="preserve"><value>Внешний вид</value></data>
   <data name="Appearance_Hint" xml:space="preserve"><value>Цвета, список подключений, вкладки и панель инструментов.</value></data>
   <data name="Appearance_SidebarColor" xml:space="preserve"><value>Цвет боковой панели</value></data>
@@ -599,4 +598,31 @@
   <data name="Backup_MoveExisting" xml:space="preserve"><value>Бэкапы, которые уже есть ({0}), переедут туда из прежней папки: {1}</value></data>
   <data name="Backup_Move" xml:space="preserve"><value>Перенести</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Не удалось перенести бэкапы: {0}. Ничего не изменилось.</value></data>
+  <data name="Tree_OpenMstsc" xml:space="preserve"><value>Подключиться через mstsc</value></data>
+  <data name="Mstsc_NoAddress" xml:space="preserve"><value>У подключения нет адреса.</value></data>
+  <data name="Mstsc_Failed" xml:space="preserve"><value>mstsc не запустился: {0}</value></data>
+  <data name="Tab_Info" xml:space="preserve"><value>Сведения о подключении</value></data>
+  <data name="Info_Title" xml:space="preserve"><value>Сведения о подключении — {0}</value></data>
+  <data name="Info_Server" xml:space="preserve"><value>Сервер</value></data>
+  <data name="Info_Connected" xml:space="preserve"><value>Подключено</value></data>
+  <data name="Info_NotConnected" xml:space="preserve"><value>не подключено</value></data>
+  <data name="Info_Screen" xml:space="preserve"><value>Размер экрана (отправлено)</value></data>
+  <data name="Info_Scale" xml:space="preserve"><value>Масштаб на сервере (отправлено)</value></data>
+  <data name="Info_Fit" xml:space="preserve"><value>Вписано в окно</value></data>
+  <data name="Info_Depth" xml:space="preserve"><value>Глубина цвета</value></data>
+  <data name="Info_Bits" xml:space="preserve"><value>{0} бит</value></data>
+  <data name="Info_Nla" xml:space="preserve"><value>Проверка подлинности на уровне сети (NLA)</value></data>
+  <data name="Info_Console" xml:space="preserve"><value>Консольная сессия</value></data>
+  <data name="Info_Clipboard" xml:space="preserve"><value>Буфер обмена</value></data>
+  <data name="Info_Sound" xml:space="preserve"><value>Звук</value></data>
+  <data name="Info_Perf" xml:space="preserve"><value>Производительность (отправлено)</value></data>
+  <data name="Info_PerfNone" xml:space="preserve"><value>всё выключено</value></data>
+  <data name="Info_On" xml:space="preserve"><value>вкл</value></data>
+  <data name="Info_Off" xml:space="preserve"><value>выкл</value></data>
+  <data name="Info_Copy" xml:space="preserve"><value>Скопировать</value></data>
+  <data name="Info_Close" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Vault_WouldBreak" xml:space="preserve"><value>Файл не сохранён: пароль одного из подключений не открылся бы текущим ключом. Файл на диске остался прежним, изменения с последнего сохранения отменены.</value></data>
+  <data name="Vault_UnreadablePasswords" xml:space="preserve"><value>Пароли этих подключений не открываются (файл был повреждён раньше) и остались как есть. Введите их заново:
+{0}</value></data>
+  <data name="Backup_Unreadable" xml:space="preserve"><value>повреждён: не открываются пароли ({0})</value></data>
 </root>

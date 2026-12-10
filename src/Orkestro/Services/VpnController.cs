@@ -66,6 +66,31 @@ public sealed class VpnController
     }
 
     /// <summary>
+    /// The VPN a connection needs, by the same rules as for a tab, but held by no tab: for mstsc, which the program
+    /// doesn't follow (owner, 0.44). It stays up as if turned on in the VPN panel, until the tabs that use it close
+    /// (Settings → VPN), the panel turns it off or the program quits. Error null: up, or none needed.
+    /// </summary>
+    public async Task<VpnResult> EnsureUnheldAsync(Node node, object request, Action<string> step)
+    {
+        var name = window.Store.IsOpen ? VpnPlan.Resolve(window.Store.File, node) : null;
+        if (name is null) return new VpnResult(null, false, false);
+        step(name);
+        var s = window.Settings;
+        var outcome = await _engine.EnsureAsync(name, request, node.Host, new VpnSwitch(s.VpnSwitchOthers, s.VpnAskSwitch, VpnPlan.CompanyVpns(window.Nodes)));
+        Changed?.Invoke();
+        switch (outcome.Kind)
+        {
+            case VpnOutcomeKind.Ready:
+                _used.Add(name);
+                return new VpnResult(null, outcome.Fresh, false);
+            case VpnOutcomeKind.Cancelled:
+                return new VpnResult(L.T("Vpn_Canceled"), false, true);
+            default:
+                return new VpnResult(Text(outcome, name), false, false);
+        }
+    }
+
+    /// <summary>
     /// Bring up a VPN by hand (the VPN panel): the others stay up, no tab holds it. Error null: up
     /// (Cancelled: switched off again meanwhile); else what went wrong, to show.
     /// </summary>

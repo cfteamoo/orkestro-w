@@ -48,6 +48,19 @@ public static class VaultCrypto
         return new Secret(Convert.ToBase64String(ct), Convert.ToBase64String(iv), Convert.ToBase64String(tag));
     }
 
+    /// <summary>The text, or null when the key doesn't open it (another key, or the field damaged).</summary>
+    public static string? TryDecrypt(Secret secret, byte[] key)
+    {
+        try
+        {
+            return Decrypt(secret, key);
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Throws <see cref="CryptographicException"/> when the key is wrong or the field damaged.</summary>
     public static string Decrypt(Secret secret, byte[] key)
     {

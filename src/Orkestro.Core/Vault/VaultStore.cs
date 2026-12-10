@@ -70,7 +70,8 @@ public enum BackupAccess
     Damaged,
 }
 
-public sealed record BackupInfo(string Name, DateTimeOffset Time, long Size, BackupKind Kind, string? Version, BackupAccess Access);
+/// <param name="Unreadable">Passwords in it that don't open with the key that opens it (the list says it is damaged; it can still be restored).</param>
+public sealed record BackupInfo(string Name, DateTimeOffset Time, long Size, BackupKind Kind, string? Version, BackupAccess Access, int Unreadable = 0);
 
 public sealed class WrongPasswordException() : Exception("wrong master password");
 
@@ -111,8 +112,12 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     private byte[]? _defaultCheckedKey;
     private bool _usesDefaultPassword;
 
-    /// <summary>Backups made before a new version and before a restore: the last 5 are kept.</summary>
-    public const int BackupsKept = 5;
+    /// <summary>
+    /// Settings → Backups → Keep: the last N backups of every kind together, automatic, manual, before a new version
+    /// and before a restore (owner, 0.44; before, the last two kinds were kept apart, up to 5 more, and these two
+    /// pruned the others to 7 whatever the setting said).
+    /// </summary>
+    public int KeepBackups => _file?.Settings.BackupKeep ?? 7;
 
     private static readonly Regex BackupName = new(
         @"^Connections-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z)-(.+)\.orkestro$", RegexOptions.CultureInvariant);
@@ -191,6 +196,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         _key = null;
         _key = file.Kdf is null ? await KeyForAsync(file.Sentinel, switchIfOld: !ReadOnly) : await RememberedKeyForAsync(file);
         _file = file;
+        NoteUnreadable();
         _diskText = text;
         return Status;
     }
@@ -212,6 +218,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         else if (key is null && wasUnlocked) key = await RememberedKeyForAsync(file);
         _file = file;
         _key = key;
+        NoteUnreadable();
         _diskText = text;
         return Status;
     }
@@ -245,6 +252,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var key = await VaultCrypto.DeriveKeyAsync(password, kdf);
         if (!VaultCrypto.CheckKey(_file.Sentinel, key)) throw new WrongPasswordException();
         _key = key;
+        NoteUnreadable();
         if (remember is { } r) await RememberAsync(key, r);
     }
 
@@ -284,6 +292,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     public Task SaveAsync()
     {
         RequireOpen();
+        if (_key is { } key) CheckSecrets(File, key);
         return WriteAsync(File.Serialize());
     }
 
@@ -328,17 +337,26 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var keys = new List<byte[]> { oldKey };
         if (await ReadKeyFileAsync() is { } current) keys.Add(current);
         keys.AddRange(await OldKeysAsync());
-        var backups = await PrepareBackupsAsync(keys, newKey, kdf);
+        var (backups, skipped) = await PrepareBackupsAsync(keys, newKey, kdf);
+        var next = Rekeyed(backups, oldKey, newKey, kdf);
         CommitBackups(backups);
-        var next = RekeyFile(File, oldKey, newKey);
-        next.Kdf = kdf;
-        next.Settings.MasterPassword = true;
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        NoteUnreadable();
         await TryRememberAsync(newKey, remember);
-        DeleteIfExists(Paths.KeyFile);
-        DeleteIfExists(OldKeysFile);
+        if (skipped == 0)
+        {
+            DeleteIfExists(Paths.KeyFile);
+            DeleteIfExists(OldKeysFile);
+        }
+        else
+        {
+            // A backup with a password that doesn't open was left as it is: its key stays (with the old ones),
+            // or it could never be opened again. Keys go only when every backup is re-encrypted.
+            if (await ReadKeyFileAsync() is { } current) await RetireKeyAsync(current);
+            DeleteIfExists(Paths.KeyFile);
+        }
     }
 
     /// <summary>
@@ -356,17 +374,16 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var check = await VaultCrypto.DeriveKeyAsync(current, kdf);
         if (!VaultCrypto.CheckKey(File.Sentinel, check)) throw new WrongPasswordException();
         var newKey = VaultCrypto.NewKey();
-        var backups = await PrepareBackupsAsync([oldKey], newKey, null);
+        var (backups, _) = await PrepareBackupsAsync([oldKey], newKey, null);
+        var next = Rekeyed(backups, oldKey, newKey, null);
         if (await ReadKeyFileAsync() is { } prev) await RetireKeyAsync(prev);
         // The key first: whatever happens next, what is already re-encrypted can be opened.
         await WriteAtomicAsync(Paths.KeyFile, Convert.ToBase64String(newKey));
         CommitBackups(backups);
-        var next = RekeyFile(File, oldKey, newKey);
-        next.Kdf = null;
-        next.Settings.MasterPassword = false;
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        NoteUnreadable();
         // The copy of the password's key opens nothing now: everything is re-encrypted with the new key.
         DeleteIfExists(Paths.MasterKeyFile);
         DeleteIfExists(Paths.RememberOffFile);
@@ -383,13 +400,13 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         if (!VaultCrypto.CheckKey(File.Sentinel, check)) throw new WrongPasswordException();
         var newKdf = KdfParams.CreateNew();
         var newKey = await VaultCrypto.DeriveKeyAsync(password, newKdf);
-        var backups = await PrepareBackupsAsync([oldKey], newKey, newKdf);
+        var (backups, _) = await PrepareBackupsAsync([oldKey], newKey, newKdf);
+        var next = Rekeyed(backups, oldKey, newKey, newKdf);
         CommitBackups(backups);
-        var next = RekeyFile(File, oldKey, newKey);
-        next.Kdf = newKdf;
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
+        NoteUnreadable();
         // A remembered copy follows the new password; the default one is always remembered (nothing to keep secret).
         if (IsRemembered || password == DefaultPassword) await TryRememberAsync(newKey, true);
     }
@@ -398,11 +415,13 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     /// Re-encrypt into temporary files every backup that one of <paramref name="keys"/> opens, and
     /// check each one: every secret must open with the new key. On any failure the temporary
     /// files go and the error is thrown, so nothing has changed. Backups the keys don't open stay
-    /// as they are.
+    /// as they are, and so does one with a password that doesn't open (Skipped; the list marks it):
+    /// one such backup no longer stops the change (as in Orkestro X 0.62).
     /// </summary>
-    private async Task<List<string>> PrepareBackupsAsync(IReadOnlyList<byte[]> keys, byte[] newKey, KdfParams? kdf)
+    private async Task<(List<string> Done, int Skipped)> PrepareBackupsAsync(IReadOnlyList<byte[]> keys, byte[] newKey, KdfParams? kdf)
     {
         var done = new List<string>();
+        var skipped = 0;
         try
         {
             foreach (var b in await ListBackupsAsync())
@@ -419,7 +438,13 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
                 }
                 var oldKey = keys.FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k));
                 if (oldKey is null) continue;
-                var next = RekeyFile(file, oldKey, newKey);
+                var unopened = new List<string>();
+                var next = RekeyFile(file, oldKey, newKey, unopened);
+                if (unopened.Count > 0)
+                {
+                    skipped++;
+                    continue;
+                }
                 next.Kdf = kdf;
                 next.Settings.MasterPassword = kdf is not null;
                 var tmp = path + ".tmp";
@@ -433,7 +458,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
                 }
                 if (back.Trust is { } t) VaultCrypto.Decrypt(t, newKey);
             }
-            return done;
+            return (done, skipped);
         }
         catch (Exception)
         {
@@ -472,16 +497,16 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
 
     /// <summary>
     /// Copy the file into the backup folder. label: "auto", "manual", "restore" or
-    /// "before-&lt;version&gt;". keep: automatic and manual backups kept (the others: <see cref="BackupsKept"/>).
+    /// "before-&lt;version&gt;". keep: backups kept, of every kind together (else <see cref="KeepBackups"/>).
     /// </summary>
-    public async Task<string> BackupAsync(string label, int keep = 7)
+    public async Task<string> BackupAsync(string label, int? keep = null)
     {
         Directory.CreateDirectory(Paths.BackupDir);
         var stamp = DateTime.UtcNow.ToString("yyyy'-'MM'-'dd'T'HH'-'mm'-'ss'-'fff'Z'", CultureInfo.InvariantCulture);
         var safe = Regex.Replace(label, @"[^\w.-]", "_", RegexOptions.ECMAScript);
         var dest = Path.Combine(Paths.BackupDir, $"Connections-{stamp}-{safe}.orkestro");
         System.IO.File.Copy(Paths.Vault, dest, overwrite: false);
-        await PruneBackupsAsync(keep);
+        await PruneBackupsAsync(keep ?? KeepBackups);
         return dest;
     }
 
@@ -555,13 +580,14 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var result = new List<BackupInfo>();
         foreach (var f in found)
         {
-            var access = await BackupAccessAsync(Path.Combine(Paths.BackupDir, f.Name), keys);
-            result.Add(new BackupInfo(f.Name, f.Time, f.Size, f.Kind, f.Version, access));
+            var (access, unreadable) = await BackupAccessAsync(Path.Combine(Paths.BackupDir, f.Name), keys);
+            result.Add(new BackupInfo(f.Name, f.Time, f.Size, f.Kind, f.Version, access, unreadable));
         }
         return result;
     }
 
-    private static async Task<BackupAccess> BackupAccessAsync(string path, IReadOnlyList<byte[]> keys)
+    /// <summary>Who opens a backup, and how many of its passwords don't open with that key (counted when a key here opens it).</summary>
+    private async Task<(BackupAccess Access, int Unreadable)> BackupAccessAsync(string path, IReadOnlyList<byte[]> keys)
     {
         VaultFile file;
         try
@@ -570,10 +596,13 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         }
         catch (Exception)
         {
-            return BackupAccess.Damaged;
+            return (BackupAccess.Damaged, 0);
         }
-        if (file.Kdf is not null) return BackupAccess.Master;
-        return keys.Any(k => VaultCrypto.CheckKey(file.Sentinel, k)) ? BackupAccess.Key : BackupAccess.OtherKey;
+        IEnumerable<byte[]> candidates = file.Kdf is null ? keys : _key is { } open ? [open] : [];
+        var key = candidates.FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k));
+        var unreadable = key is null ? 0 : Secrets(file).Count(x => VaultCrypto.TryDecrypt(x.Secret, key) is null);
+        var access = file.Kdf is not null ? BackupAccess.Master : key is not null ? BackupAccess.Key : BackupAccess.OtherKey;
+        return (access, unreadable);
     }
 
     /// <summary>
@@ -632,10 +661,8 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
 
     private async Task PruneBackupsAsync(int keep)
     {
-        var all = await ListBackupsAsync();
-        var regular = all.Where(b => b.Kind is BackupKind.Auto or BackupKind.Manual).Skip(Math.Max(1, keep));
-        var other = all.Where(b => b.Kind is BackupKind.Update or BackupKind.Restore).Skip(BackupsKept);
-        foreach (var b in regular.Concat(other)) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
+        // Newest first: everything past the last N goes, whatever its kind.
+        foreach (var b in (await ListBackupsAsync()).Skip(Math.Max(1, keep))) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
     }
 
     private static DateTimeOffset? StampTime(string stamp) =>
@@ -782,6 +809,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         }
         _key = key;
         _file = VaultFile.CreateNew(key);
+        NoteUnreadable();
         _diskText = null;
         await WriteAsync(_file.Serialize(), checkDisk: false);
     }
@@ -939,15 +967,99 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     }
 
     /// <summary>The file with every secret (and the trust list) re-encrypted from one key to another.</summary>
-    private static VaultFile RekeyFile(VaultFile file, byte[] oldKey, byte[] newKey)
+    /// <summary>
+    /// The file with every secret re-encrypted from <paramref name="oldKey"/> to <paramref name="newKey"/>. A secret
+    /// that doesn't open with the old key is left as it is (perhaps an older password still opens it), and its
+    /// connection's id (or <see cref="TrustId"/>) goes into <paramref name="unopened"/>.
+    /// </summary>
+    private static VaultFile RekeyFile(VaultFile file, byte[] oldKey, byte[] newKey, List<string> unopened)
     {
         var next = file.Clone();
+        Secret Rekey(Secret s, string id)
+        {
+            if (VaultCrypto.TryDecrypt(s, oldKey) is { } plain) return VaultCrypto.Encrypt(plain, newKey);
+            unopened.Add(id);
+            return s;
+        }
         foreach (var n in next.Nodes)
         {
-            if (n.Password is { } s) n.Password = VaultCrypto.Encrypt(VaultCrypto.Decrypt(s, oldKey), newKey);
+            if (n.Password is { } s) n.Password = Rekey(s, n.Id);
         }
-        if (next.Trust is { } t) next.Trust = VaultCrypto.Encrypt(VaultCrypto.Decrypt(t, oldKey), newKey);
+        if (next.Trust is { } t) next.Trust = Rekey(t, TrustId);
         next.Sentinel = VaultCrypto.MakeSentinel(newKey);
         return next;
+    }
+
+    /// <summary>Stands for the remembered certificates and keys among the ids of secrets that don't open.</summary>
+    public const string TrustId = "(trust)";
+
+    /// <summary>
+    /// The open file re-encrypted for a password change, checked before anything is written; if the check fails,
+    /// the backups re-encrypted for it go and nothing has changed.
+    /// </summary>
+    private VaultFile Rekeyed(List<string> backups, byte[] oldKey, byte[] newKey, KdfParams? kdf)
+    {
+        try
+        {
+            var next = RekeyFile(File, oldKey, newKey, []);
+            next.Kdf = kdf;
+            next.Settings.MasterPassword = kdf is not null;
+            CheckSecrets(next, newKey);
+            return next;
+        }
+        catch (Exception)
+        {
+            foreach (var t in backups) DeleteIfExists(t);
+            throw;
+        }
+    }
+
+    /// <summary>The connections whose password doesn't open with the file's key: it has to be typed again.</summary>
+    public IReadOnlyList<string> UnreadablePasswordIds { get; private set; } = [];
+
+    // The ciphertexts that didn't open when the file was read: left as they are, and the only ones a write may carry unopened.
+    private HashSet<string> _unreadable = [];
+
+    private void NoteUnreadable()
+    {
+        if (_key is null || _file is null)
+        {
+            _unreadable = [];
+            UnreadablePasswordIds = [];
+            return;
+        }
+        var ids = new List<string>();
+        var cts = new HashSet<string>();
+        foreach (var (id, s) in Secrets(_file))
+        {
+            if (VaultCrypto.TryDecrypt(s, _key) is not null) continue;
+            cts.Add(s.Ct);
+            if (id != TrustId) ids.Add(id);
+        }
+        _unreadable = cts;
+        UnreadablePasswordIds = ids;
+    }
+
+    private static IEnumerable<(string Id, Secret Secret)> Secrets(VaultFile file)
+    {
+        foreach (var n in file.Nodes)
+        {
+            if (n.Password is { } s) yield return (n.Id, s);
+        }
+        if (file.Trust is { } t) yield return (TrustId, t);
+    }
+
+    /// <summary>
+    /// Before a write: every password and the trust list open with <paramref name="key"/>, except those that already
+    /// didn't when the file was read. On the Mac (Orkestro X 0.61) a copy kept from before a password change was
+    /// written over the file, and the passwords in it no longer opened; here the write is refused instead, and the
+    /// file on the disk stays as it was.
+    /// </summary>
+    private void CheckSecrets(VaultFile file, byte[] key)
+    {
+        foreach (var (_, s) in Secrets(file))
+        {
+            if (VaultCrypto.TryDecrypt(s, key) is null && !_unreadable.Contains(s.Ct)) throw new VaultException("Vault_WouldBreak");
+        }
     }
 }

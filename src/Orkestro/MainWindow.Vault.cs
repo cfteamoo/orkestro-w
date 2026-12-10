@@ -31,6 +31,14 @@ public sealed partial class MainWindow
             await Dialogs.MessageAsync(L.T("Vault_ChangedTitle"), L.T("Vault_ChangedText"));
             return false;
         }
+        catch (VaultException e)
+        {
+            // Refused before anything was written (a password that would not open): the file on the disk is as it was.
+            Log.Error("save refused", e);
+            await ReloadFromDiskAsync();
+            await Dialogs.MessageAsync(L.T("App_SaveFailedTitle"), L.T(e.Key));
+            return false;
+        }
         catch (Exception e)
         {
             Log.Error("save", e);
@@ -209,6 +217,20 @@ public sealed partial class MainWindow
         {
             Log.Error("default password", e);
         }
+    }
+
+    /// <summary>
+    /// After a password change: the connections whose password didn't open (and still doesn't) are named, so that it is
+    /// typed again. Such a password is left as it is, and stops no change (as in Orkestro X 0.62).
+    /// </summary>
+    public async Task TellUnreadablePasswordsAsync()
+    {
+        var ids = _store.UnreadablePasswordIds;
+        if (ids.Count == 0) return;
+        Log.Info($"password: {ids.Count} password(s) don't open");
+        var names = ids.Select(id => FindNode(id)?.Name).OfType<string>().Take(15).ToList();
+        if (ids.Count > names.Count) names.Add("…");
+        await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Vault_UnreadablePasswords", string.Join("\n", names)));
     }
 
     /// <summary>

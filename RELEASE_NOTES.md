@@ -1,5 +1,30 @@
 # Release notes
 
+## 0.44
+
+- **Tab menus as in Orkestro X**: Copy username, Copy password; Edit…; Reconnect (RDP: Send
+  Ctrl+Alt+Del; SSH: Open SFTP); then RDP's **Connection details** (what the session asked the
+  server for: address, screen, scale, colour depth, NLA, console, clipboard, sound, performance;
+  "Copy" takes it to the clipboard) and Close tab. "Close the other tabs" is gone.
+- **"Connect with mstsc"** for RDP connections in the list (third, after Connect): the folder's VPN
+  first, by the rules of a tab, then the address is checked, then Windows' Remote Desktop client
+  opens with only the address and port. The program doesn't follow mstsc: the VPN stays up as if
+  turned on in the VPN panel.
+- **A password change never stops on one password that doesn't open**: a backup with such a
+  password is left as it is and marked damaged in the list (it can still be restored); in the
+  connections file such a password is left as it is, and the program names the connections whose
+  password has to be typed again. When a backup is left so, the keys that open it stay.
+- **The file is checked before it is written**: every password must open with the current key
+  (those that already didn't when the file was read excepted), or nothing is written and the file
+  on the disk stays as it was. On the Mac a copy kept from before a password change was written
+  over the file once; this app never kept one, and now it couldn't write one either.
+- **"Lock" is hidden while the default password is used**: everyone knows that one.
+- **"Keep the last N" counts every backup together**, "Before version …" and "Before restore"
+  included (they were kept apart, up to 5 more; and they cut the others to 7 whatever the setting
+  said).
+- **The log keeps the lines before the last 1 MB** in `orkestro.old.log`, instead of starting over
+  empty.
+
 ## 0.43
 
 - **Another folder for the backups**: Settings → Backups → "Change…". The backups made so far

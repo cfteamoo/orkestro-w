@@ -292,6 +292,10 @@ public sealed partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// A tab's menu, in Orkestro X's order (owner, 0.44): the sign-in to copy, Edit…, then what the session does
+    /// (Reconnect; RDP: Ctrl+Alt+Del; SSH: Open SFTP), then RDP's connection details and Close.
+    /// </summary>
     private MenuFlyout TabMenu(ITabContent content)
     {
         var menu = new MenuFlyout { ShouldConstrainToRootBounds = false };
@@ -302,18 +306,22 @@ public sealed partial class MainWindow
             menu.Items.Add(item);
             return item;
         }
-        if (content is RdpSessionView rdp)
+        var node = content.NodeId is { } id ? FindNode(id) : null;
+        if (node is not null)
         {
-            Add(L.T("Tab_SendCad"), "\uE785", () => rdp.SendCtrlAltDel(menu), rdp.IsConnected);
+            Add(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0);
+            Add(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null);
+            menu.Items.Add(new MenuFlyoutSeparator());
+            Add(L.T("Tree_Edit"), "\uE70F", () => _ = EditAsync(node.Id), !_store.ReadOnly);
             menu.Items.Add(new MenuFlyoutSeparator());
         }
         if (content.NodeId is not null) Add(L.T("Session_Reconnect"), "\uE72C", content.Reconnect);
+        if (content is RdpSessionView rdp) Add(L.T("Tab_SendCad"), "\uE785", () => rdp.SendCtrlAltDel(menu), rdp.IsConnected);
+        if (content is SshSessionView && node is not null) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        if (content is RdpSessionView info) Add(L.T("Tab_Info"), "\uE946", () => _ = info.ShowInfoAsync());
         Add(L.T("Tab_Close"), "\uE711", () => CloseTab(content));
-        var others = Tabs.TabItems.OfType<TabViewItem>().Select(t => t.Tag).OfType<ITabContent>().Where(c => !ReferenceEquals(c, content)).ToList();
-        Add(L.T("Tab_CloseOthers"), "", () =>
-        {
-            foreach (var c in others) CloseTab(c);
-        }, others.Count > 0);
+        if (ClassicMenus) WithoutIcons(menu.Items);
         return Menus.Prepare(menu);
     }
 

@@ -441,6 +441,7 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
+            if (node.Kind == NodeKind.Rdp) menu.Items.Add(Drawn(L.T("Tree_OpenMstsc"), ConnectionIcons.Rdp, () => _ = OpenInMstscAsync(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
             if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
@@ -454,6 +455,49 @@ public sealed partial class MainWindow
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tree_Delete"), "\uE74D", "Del", () => _ = DeleteAsync(node.Id), writable));
         return menu;
+    }
+
+    /// <summary>
+    /// Tree → "Connect with mstsc" (RDP, owner 0.44): the connection's VPN first, by the rules of a tab, then its
+    /// address is checked, then Windows' own Remote Desktop client opens with only the address and port (it asks
+    /// for the rest itself). The program doesn't follow mstsc afterwards: the VPN stays up as if turned on in the
+    /// VPN panel (<see cref="VpnController.EnsureUnheldAsync"/>).
+    /// </summary>
+    private async Task OpenInMstscAsync(string id)
+    {
+        if (FindNode(id) is not { Kind: NodeKind.Rdp } node) return;
+        var host = node.Host.Trim();
+        if (host.Length == 0)
+        {
+            await Dialogs.MessageAsync(L.T("Tree_OpenMstsc"), L.T("Mstsc_NoAddress"));
+            return;
+        }
+        Log.Info("mstsc: starting");
+        var vpn = await Vpn.EnsureUnheldAsync(node, node, name => ShowStatus(L.F("Vpn_Step", name)));
+        if (vpn.Cancelled) return;
+        if (vpn.Error is not null)
+        {
+            await Dialogs.MessageAsync(L.T("Vpn_Failed"), vpn.Error);
+            return;
+        }
+        ShowStatus(L.F("Session_ConnectingTo", host));
+        if (await AddressCheck.RunAsync(host, node.Port, vpn.Fresh) is { } unreachable)
+        {
+            await Dialogs.MessageAsync(L.T("Session_Failed"), unreachable);
+            return;
+        }
+        // An IPv6 address goes in brackets before its port.
+        var target = host.Contains(':') && !host.StartsWith('[') ? $"[{host}]:{node.Port}" : $"{host}:{node.Port}";
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("mstsc.exe", "/v:" + target) { UseShellExecute = true });
+            Log.Info("mstsc: started");
+        }
+        catch (Exception e)
+        {
+            Log.Error("mstsc", e);
+            await Dialogs.MessageAsync(L.T("Tree_OpenMstsc"), L.F("Mstsc_Failed", e.Message));
+        }
     }
 
     /// <summary>Settings → Appearance → Classic menus (on by default).</summary>
@@ -496,6 +540,7 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
+            if (node.Kind == NodeKind.Rdp) menu.Items.Add(Item(L.T("Tree_OpenMstsc"), "", () => _ = OpenInMstscAsync(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
             if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
@@ -648,7 +693,8 @@ public sealed partial class MainWindow
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(classic ? L.T("Menu_SettingsClassic") : L.T("Menu_Settings"), "\uE713", "Ctrl+,", OpenSettings, _store.IsOpen));
         menu.Items.Add(Item(L.T("Menu_CheckUpdates"), "\uE895", () => _ = CheckUpdatesAsync(manual: true)));
-        if (_store.IsOpen && _store.HasMasterPassword && unlocked)
+        // With the default password a lock keeps no one out: everyone knows it (owner, 0.44).
+        if (_store.IsOpen && _store.HasMasterPassword && unlocked && !_store.UsesDefaultPassword)
             menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", Close));

@@ -931,6 +931,7 @@ public sealed partial class SettingsView : Grid
         {
             await action();
             await Dialogs.MessageAsync(L.T("Settings_Security"), done);
+            await _window.TellUnreadablePasswordsAsync();
         }
         catch (VaultChangedOnDiskException)
         {
@@ -940,6 +941,11 @@ public sealed partial class SettingsView : Grid
         catch (WrongPasswordException)
         {
             await Dialogs.MessageAsync(L.T("Settings_Security"), L.T("Lock_Wrong"));
+        }
+        catch (VaultException e)
+        {
+            Log.Error("master password", e);
+            await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", L.T(e.Key)));
         }
         catch (Exception e)
         {
@@ -1040,6 +1046,8 @@ public sealed partial class SettingsView : Grid
                 BackupAccess.Damaged => " · " + L.T("Backup_Damaged"),
                 _ => "",
             };
+            // Some of its passwords don't open (it was made from a damaged file): restoring it still brings the rest back.
+            if (b.Unreadable > 0) access += " · " + L.F("Backup_Unreadable", b.Unreadable);
             var when = b.Time.ToLocalTime().ToString("g", Strings.Culture);
             var canRestore = b.Access is BackupAccess.Key or BackupAccess.Master;
             var restore = MakeButton(L.T("Backup_Restore"), canRestore, async () =>
