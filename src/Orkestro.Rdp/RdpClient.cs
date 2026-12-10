@@ -59,31 +59,62 @@ public sealed class RdpClient : IDisposable
         WindowsFormsSynchronizationContext.AutoInstall = false;
     }
 
+    // What CoCreateInstance says for a class this Windows lists but its mstscax.dll doesn't make (Server 2019
+    // lists MsRdpClient10 and makes only 9 and older, owner 11 Dec 2026), or doesn't know at all.
+    private const int ClassNotAvailable = unchecked((int)0x80040111);
+    private const int ClassNotRegistered = unchecked((int)0x80040154);
+
     public RdpClient(IntPtr parentWindow)
     {
-        var clsid = ClassIds.FirstOrDefault(IsRegistered) ?? throw new NotSupportedException("the Remote Desktop client of Windows is not installed");
-        Trace?.Invoke($"create {clsid}");
-        var made = System.Diagnostics.Stopwatch.StartNew();
         _owner = parentWindow;
+        var made = System.Diagnostics.Stopwatch.StartNew();
         var context = SynchronizationContext.Current;
         try
         {
-            _host = new HostPanel(parentWindow);
-            _ax = new RdpAxControl(clsid, this) { Dock = DockStyle.Fill };
-            ((ISupportInitialize)_ax).BeginInit();
-            _host.Controls.Add(_ax);
-            ((ISupportInitialize)_ax).EndInit();
-            _host.CreateControl();
-            _ = _ax.Handle; // makes sure the control itself is created
-            _host.Visible = false;
-            lock (SessionWindows) SessionWindows.Add(_host.Handle);
+            // Newest first, each tried for real: a class in the registry is no proof the client makes it.
+            foreach (var clsid in ClassIds.Where(IsRegistered))
+            {
+                Trace?.Invoke($"create {clsid}");
+                HostPanel? host = null;
+                RdpAxControl? ax = null;
+                try
+                {
+                    host = new HostPanel(parentWindow);
+                    ax = new RdpAxControl(clsid, this) { Dock = DockStyle.Fill };
+                    ((ISupportInitialize)ax).BeginInit();
+                    host.Controls.Add(ax);
+                    ((ISupportInitialize)ax).EndInit();
+                    host.CreateControl();
+                    _ = ax.Handle; // makes sure the control itself is created
+                }
+                catch (COMException e) when (e.HResult is ClassNotAvailable or ClassNotRegistered)
+                {
+                    Trace?.Invoke($"{clsid}: not made by this Windows (0x{e.HResult:X8}), trying an older one");
+                    try
+                    {
+                        ax?.Dispose();
+                        host?.Dispose();
+                    }
+                    catch (Exception)
+                    {
+                        // Half made: nothing more to free.
+                    }
+                    continue;
+                }
+                _host = host;
+                _ax = ax;
+                _host.Visible = false;
+                lock (SessionWindows) SessionWindows.Add(_host.Handle);
+                Trace?.Invoke($"created in {made.ElapsedMilliseconds} ms");
+                return;
+            }
         }
         finally
         {
             // Whatever WinForms did, the thread keeps the app's own context.
             if (SynchronizationContext.Current != context) SynchronizationContext.SetSynchronizationContext(context);
         }
-        Trace?.Invoke($"created in {made.ElapsedMilliseconds} ms");
+        throw new NotSupportedException("the Remote Desktop client of Windows makes none of its controls (MsRdpClient10, 9, 8, 7)");
     }
 
     private static readonly HashSet<IntPtr> SessionWindows = [];

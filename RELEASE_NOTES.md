@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.46
+
+- **RDP tabs work on Windows Server 2019.** Its Remote Desktop client lists the newest control
+  (MsRdpClient10) in the registry but doesn't make it, and the tab failed with "class not available".
+  The program now tries each control for real, newest first (10, 9, 8, 7), and takes the first one
+  this Windows makes; the log says which ones it skipped.
+
 ## 0.45
 
 - **"Connect as…"** in the list's menu of RDP, SSH and FTP/SFTP connections (third, after Connect;
