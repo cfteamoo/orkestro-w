@@ -354,7 +354,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         {
             // A backup with a password that doesn't open was left as it is: its key stays (with the old ones),
             // or it could never be opened again. Keys go only when every backup is re-encrypted.
-            if (await ReadKeyFileAsync() is { } current) await RetireKeyAsync(current);
+            if (await ReadKeyFileAsync() is { } kept) await RetireKeyAsync(kept);
             DeleteIfExists(Paths.KeyFile);
         }
     }
