@@ -780,32 +780,33 @@ public sealed partial class SettingsView : Grid
     {
         Title(L.T("Settings_Security"));
         var unlocked = _window.Store.Status == VaultStatus.Unlocked;
-        var master = _window.Store.HasMasterPassword;
+        // There is always a password (owner, 0.42): the default one until the user sets their own. Locked means one's
+        // own: the default password opens the file by itself.
+        var byDefault = unlocked && (!_window.Store.HasMasterPassword || _window.Store.UsesDefaultPassword);
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        if (master)
+        if (byDefault)
         {
-            buttons.Children.Add(MakeButton(L.T("Settings_MasterChange"), unlocked, ChangeMasterAsync));
-            buttons.Children.Add(MakeButton(L.T("Settings_MasterTurnOff"), unlocked, DisableMasterAsync));
+            buttons.Children.Add(MakeButton(L.T("Settings_MasterSetOwn"), unlocked, SetOwnPasswordAsync));
+            Row(L.T("Settings_MasterDefault"), L.F("Settings_MasterDefaultHint", VaultStore.DefaultPassword), buttons);
         }
         else
         {
-            buttons.Children.Add(MakeButton(L.T("Settings_MasterTurnOn"), unlocked, EnableMasterAsync));
-        }
-        Row(master ? L.T("Settings_MasterOn") : L.T("Settings_MasterOff"), L.T("Settings_MasterHint"), buttons);
-        if (master && _window.Store.CanRemember)
-        {
-            // This computer's copy of the password's key (Windows keeps it for this user): no password at the start.
+            buttons.Children.Add(MakeButton(L.T("Settings_MasterChange"), unlocked, ChangeMasterAsync));
+            buttons.Children.Add(MakeButton(L.T("Settings_MasterReset"), unlocked, ResetPasswordAsync));
+            Row(L.T("Settings_MasterOwn"), L.T("Settings_MasterOwnHint"), buttons);
+            // This computer's copy of the password's key (master.key): no password at the start. With the default
+            // password there is nothing to choose: it opens the file by itself.
             var remember = FormLook.Switch(_window.Store.IsRemembered, async on =>
             {
                 if (_building) return;
                 try
                 {
                     await _window.Store.SetRememberedAsync(on);
-                    Log.Info($"master password: remembered {on} (settings)");
+                    Log.Info($"password: remembered {on} (settings)");
                 }
                 catch (Exception e)
                 {
-                    Log.Error("remember master password", e);
+                    Log.Error("remember password", e);
                     await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message));
                     Build();
                 }
@@ -872,61 +873,46 @@ public sealed partial class SettingsView : Grid
 
     // ---- master password ----
 
-    private async Task EnableMasterAsync()
+    /// <summary>From the default password to one's own; this computer keeps remembering it.</summary>
+    private async Task SetOwnPasswordAsync()
     {
-        var answer = await Dialogs.MasterPasswordAsync(atStart: false);
-        if (answer.Password is not { } password) return;
-        await RunAsync(() => _window.Store.EnableMasterPasswordAsync(password, answer.Remember),
-            answer.Remember ? L.T("Settings_MasterEnabledRemembered") : L.T("Settings_MasterEnabled"));
-        if (_window.Store.HasMasterPassword) MainWindow.RecordMasterPasswordTurnedOff(false);
+        var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterSetOwnTitle"), L.T("Master_Warning"), L.T("Settings_MasterSetOwnButton"), 4, "Settings_TooShort");
+        if (pw is null) return;
+        await RunAsync(() => _window.Store.HasMasterPassword
+                ? _window.Store.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, pw)
+                : _window.Store.EnableMasterPasswordAsync(pw, remember: true),
+            L.T("Settings_MasterOwnSet"));
     }
 
-    /// <summary>
-    /// The master password is asked for (a question alone let anyone at the unlocked computer put
-    /// the key back on the disk); a wrong one changes nothing.
-    /// </summary>
-    private async Task DisableMasterAsync()
+    /// <summary>Back to the default password: the current one is asked first.</summary>
+    private async Task ResetPasswordAsync()
     {
         string? current = null;
-        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterTurnOff"), L.T("Settings_MasterOffAsk"), L.T("Settings_MasterTurnOff"), async pw =>
-        {
-            try
-            {
-                if (_window.Store.File.Kdf is not { } kdf) return null;
-                var key = await VaultCrypto.DeriveKeyAsync(pw, kdf);
-                if (!VaultCrypto.CheckKey(_window.Store.File.Sentinel, key)) return L.T("Lock_Wrong");
-                current = pw;
-                return null;
-            }
-            catch (Exception e)
-            {
-                return e.Message;
-            }
-        });
+        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterResetTitle"), L.F("Settings_MasterResetNote", VaultStore.DefaultPassword),
+            L.T("Settings_MasterResetButton"), CurrentPassword(pw => current = pw));
         if (!ok || current is null) return;
-        await RunAsync(() => _window.Store.DisableMasterPasswordAsync(current), L.T("Settings_MasterDisabled"));
-        // Turned off by the user: it is not asked for at the start any more.
-        if (!_window.Store.HasMasterPassword) MainWindow.RecordMasterPasswordTurnedOff(true);
+        await RunAsync(() => _window.Store.ChangeMasterPasswordAsync(current, VaultStore.DefaultPassword), L.T("Settings_MasterResetDone"));
     }
+
+    /// <summary>Checks the current password for a password window; a right one is handed to <paramref name="keep"/>.</summary>
+    private Func<string, Task<string?>> CurrentPassword(Action<string> keep) => async pw =>
+    {
+        try
+        {
+            if (!await _window.Store.CheckPasswordAsync(pw)) return L.T("Lock_Wrong");
+            keep(pw);
+            return null;
+        }
+        catch (Exception e)
+        {
+            return e.Message;
+        }
+    };
 
     private async Task ChangeMasterAsync()
     {
         string? current = null;
-        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_CurrentPassword"), L.T("Common_Next"), async pw =>
-        {
-            try
-            {
-                if (_window.Store.File.Kdf is not { } kdf) return null;
-                var key = await VaultCrypto.DeriveKeyAsync(pw, kdf);
-                if (!VaultCrypto.CheckKey(_window.Store.File.Sentinel, key)) return L.T("Lock_Wrong");
-                current = pw;
-                return null;
-            }
-            catch (Exception e)
-            {
-                return e.Message;
-            }
-        });
+        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_CurrentPassword"), L.T("Common_Next"), CurrentPassword(pw => current = pw));
         if (!ok || current is null) return;
         var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_NewPassword"), L.T("Common_Save"), 4, "Settings_TooShort");
         if (pw is null) return;

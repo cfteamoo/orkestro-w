@@ -5,8 +5,9 @@ using System.Text;
 namespace Orkestro.Core.Vault;
 
 /// <summary>
-/// Keeps a key on this computer that only the user who saved it can read: the remembered master
-/// password key (Settings → Security → Remember the password on this computer).
+/// Keeps a key on this computer that only the user who saved it can read. 0.40-0.41 kept the copy of
+/// the master password's key so (remembered.key); since 0.42 it is master.key, a plain file as in
+/// Orkestro X (owner's choice), and this only opens the old copy once.
 /// </summary>
 public interface IKeyProtection
 {

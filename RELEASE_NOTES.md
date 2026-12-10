@@ -1,5 +1,23 @@
 # Release notes
 
+## 0.42
+
+- **There is always a password, as in Orkestro X**: the connections file and the backups are
+  always encrypted with the master password, the default one (`cloudforest`) until you set your
+  own. A file without a password (a new installation, or one from before) is moved to the default
+  password at the first start, after a backup, with every backup the old keys open; `vault.key`
+  and the old keys are removed. No question, and no window at the first start any more.
+- **This computer remembers the password** in `master.key` (a copy of its key, a plain file in the
+  program's folder, as on the Mac; 0.40-0.41's copy encrypted by Windows becomes it). When it is
+  gone or doesn't fit, the default password is tried first; with your own password the program
+  asks once, says why, and remembers it again.
+- **Settings → Security**: with the default password, "Set your own password"; with your own,
+  "Change password", "Back to the default password" (both ask for the current one) and "Remember
+  the password on this computer" (off: `master.key` is removed and the password is asked at every
+  start).
+- **Exporting** (with the passwords inside) asks for the master password when this computer
+  doesn't remember it.
+
 ## 0.41
 
 - **The RDP, SSH and SFTP icons are as tall as the folder**: in the tree's rows of 22 px they lost

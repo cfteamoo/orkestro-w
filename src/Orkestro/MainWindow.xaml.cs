@@ -21,13 +21,12 @@ namespace Orkestro;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
-    // Windows keeps this computer's copy of the master password's key (Settings → Security → Remember the password).
+    // Windows' protection opens 0.40-0.41's copy of the password's key once; it becomes master.key (0.42).
     private readonly VaultStore _store = new(AppPaths.Vault, new WindowsKeyProtection());
     private readonly DispatcherQueueTimer _reloadTimer;
     private readonly DispatcherQueueTimer _statusTimer;
     private FileSystemWatcher? _watcher;
     private bool _started;
-    private bool _masterOffered;
 
     /// <summary>Dialogs and menus over the window: the Remote Desktop pictures hide meanwhile (they are separate windows and would cover them).</summary>
     private int _overlays;
@@ -231,8 +230,8 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("backup on start", e);
         }
-        // After the backup of a new version: turning the master password on re-encrypts it too.
-        await OfferMasterPasswordAsync();
+        // After the backup of a new version: moving to the default password re-encrypts it too.
+        await EnsurePasswordAsync();
         StartVpnWatch();
         // Settings → General → Check at start (on by default, as in Orkestro Classic).
         if (Settings.CheckUpdates) _ = CheckUpdatesAsync(manual: false);

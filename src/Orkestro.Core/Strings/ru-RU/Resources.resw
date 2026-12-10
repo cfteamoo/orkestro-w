@@ -113,15 +113,7 @@
   <data name="Settings_LogHint" xml:space="preserve"><value>Для разбора ошибок: шаги подключений и ошибки, без паролей.</value></data>
   <data name="Settings_MasterChange" xml:space="preserve"><value>Сменить пароль…</value></data>
   <data name="Settings_MasterChanged" xml:space="preserve"><value>Мастер-пароль сменён. Бэкапы перешифрованы им.</value></data>
-  <data name="Settings_MasterDisabled" xml:space="preserve"><value>Мастер-пароль выключен. Бэкапы тоже перешифрованы.</value></data>
-  <data name="Settings_MasterEnabled" xml:space="preserve"><value>Мастер-пароль включён. Бэкапы тоже зашифрованы им. Он будет спрошен при следующем запуске.</value></data>
   <data name="Settings_MasterFailed" xml:space="preserve"><value>Ничего не изменилось: {0}</value></data>
-  <data name="Settings_MasterHint" xml:space="preserve"><value>Пароли в файле зашифрованы всегда. Без мастер-пароля ключ хранится на этом компьютере; с ним файл можно открыть на другом компьютере, зная пароль.</value></data>
-  <data name="Settings_MasterOff" xml:space="preserve"><value>Мастер-пароль: выключен</value></data>
-  <data name="Settings_MasterOffAsk" xml:space="preserve"><value>Чтобы выключить мастер-пароль, введите его. Файл будет открываться без пароля на этом компьютере.</value></data>
-  <data name="Settings_MasterOn" xml:space="preserve"><value>Мастер-пароль: включён</value></data>
-  <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Выключить</value></data>
-  <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Включить…</value></data>
   <data name="Settings_NavAbout" xml:space="preserve"><value>О программе</value></data>
   <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
   <data name="Settings_NewPassword" xml:space="preserve"><value>Введите новый мастер-пароль.</value></data>
@@ -583,16 +575,22 @@
   <data name="Settings_FilesNew" xml:space="preserve"><value>Новые FTP/SFTP-подключения</value></data>
   <data name="Files_Skip" xml:space="preserve"><value>Пропустить</value></data>
   <data name="Tree_OpenSftp" xml:space="preserve"><value>Открыть SFTP</value></data>
-  <data name="Master_SetTitle" xml:space="preserve"><value>Задайте мастер-пароль</value></data>
-  <data name="Master_SetNote" xml:space="preserve"><value>Им будут закрыты файл подключений и бэкапы: без пароля они не откроются ни на каком компьютере, даже если их скопируют. На этом компьютере пароль запоминается — вводить его при каждом запуске не нужно.</value></data>
-  <data name="Master_Remember" xml:space="preserve"><value>Помнить пароль на этом компьютере</value></data>
-  <data name="Master_RememberHint" xml:space="preserve"><value>Не спрашивать при запуске. Пароль понадобится на другом компьютере или если копия ключа пропадёт.</value></data>
+  <data name="Master_Remember" xml:space="preserve"><value>Запомнить пароль на этом компьютере</value></data>
   <data name="Master_Warning" xml:space="preserve"><value>Запишите пароль не только на этом компьютере — в менеджер паролей на телефоне или в облаке: если забыть его и потерять копию на компьютере, подключения и бэкапы не открыть.</value></data>
-  <data name="Master_WarningLater" xml:space="preserve"><value>Включить или выключить мастер-пароль позже можно в Настройках → Безопасность.</value></data>
-  <data name="Master_NotNow" xml:space="preserve"><value>Не сейчас</value></data>
-  <data name="Master_TurnOn" xml:space="preserve"><value>Включить</value></data>
-  <data name="Settings_MasterTurnOnTitle" xml:space="preserve"><value>Включить мастер-пароль</value></data>
-  <data name="Settings_RememberHint" xml:space="preserve"><value>Пароль не спрашивается при запуске: на этом компьютере хранится копия ключа, закрытая Windows под вашу учётную запись. Если её не станет (переустановили Windows, удалили папку программы, новый компьютер), программа один раз спросит пароль.</value></data>
-  <data name="Settings_MasterEnabledRemembered" xml:space="preserve"><value>Мастер-пароль включён. Бэкапы тоже зашифрованы им. Этот компьютер его помнит.</value></data>
-  <data name="Lock_RememberedMissing" xml:space="preserve"><value>На этом компьютере пароль не сохранён: например, Windows переустановили или папку программы удалили. Введите мастер-пароль — программа снова его запомнит.</value></data>
+  <data name="Settings_RememberHint" xml:space="preserve"><value>Пароль не спрашивается при запуске: копия ключа лежит в файле master.key в папке программы. Выключите — файл удалится, и пароль будет спрашиваться при каждом запуске.</value></data>
+  <data name="Lock_RememberedMissing" xml:space="preserve"><value>На этом компьютере нет запомненного пароля: например, Windows переустановили или папку программы удалили. Введите пароль — программа снова его запомнит.</value></data>
+  <data name="Settings_MasterDefault" xml:space="preserve"><value>Мастер-пароль: по умолчанию</value></data>
+  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>Используется пароль по умолчанию: {0}. Его знает каждый, у кого есть программа. Чтобы файл подключений и бэкапы открывались только вам, задайте свой пароль.</value></data>
+  <data name="Settings_MasterOwn" xml:space="preserve"><value>Мастер-пароль: свой</value></data>
+  <data name="Settings_MasterOwnHint" xml:space="preserve"><value>Файл подключений и бэкапы открываются только с вашим паролем — на любом компьютере.</value></data>
+  <data name="Settings_MasterSetOwn" xml:space="preserve"><value>Задать свой пароль…</value></data>
+  <data name="Settings_MasterSetOwnTitle" xml:space="preserve"><value>Задать свой пароль</value></data>
+  <data name="Settings_MasterSetOwnButton" xml:space="preserve"><value>Задать</value></data>
+  <data name="Settings_MasterOwnSet" xml:space="preserve"><value>Свой пароль задан. Файл подключений и бэкапы перешифрованы им.</value></data>
+  <data name="Settings_MasterReset" xml:space="preserve"><value>Вернуть пароль по умолчанию…</value></data>
+  <data name="Settings_MasterResetTitle" xml:space="preserve"><value>Вернуть пароль по умолчанию</value></data>
+  <data name="Settings_MasterResetNote" xml:space="preserve"><value>Файл подключений и бэкапы будут закрыты паролем по умолчанию {0} — его знает каждый, у кого есть программа. Введите текущий пароль.</value></data>
+  <data name="Settings_MasterResetButton" xml:space="preserve"><value>Вернуть</value></data>
+  <data name="Settings_MasterResetDone" xml:space="preserve"><value>Пароль по умолчанию возвращён. Бэкапы перешифрованы им.</value></data>
+  <data name="Share_MasterNote" xml:space="preserve"><value>Чтобы выгрузить пароли, введите мастер-пароль.</value></data>
 </root>

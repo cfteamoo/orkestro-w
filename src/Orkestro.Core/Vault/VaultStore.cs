@@ -7,17 +7,22 @@ namespace Orkestro.Core.Vault;
 
 /// <summary>Where the files are. Orkestro and Orkestro Classic use the same ones.</summary>
 /// <param name="Vault">Documents\Orkestro\Connections.orkestro</param>
-/// <param name="KeyFile">%APPDATA%\Orkestro\vault.key: the key when no master password is set.</param>
+/// <param name="KeyFile">%APPDATA%\Orkestro\vault.key: the key of a file without a password (before 0.42; then moved to the default password).</param>
 /// <param name="BackupDir">Documents\Orkestro\Backups</param>
 /// <param name="VersionFile">This app's own record of the version that last opened the file.</param>
 public sealed record VaultPaths(string Vault, string KeyFile, string BackupDir, string VersionFile)
 {
     /// <summary>
-    /// %APPDATA%\Orkestro\remembered.key, next to the key file: this computer's copy of the master password's
-    /// key, encrypted by Windows for this user (<see cref="IKeyProtection"/>), or "off" when the user chose not
-    /// to remember the password here. The password itself is kept nowhere.
+    /// %APPDATA%\Orkestro\master.key, next to the key file: this computer's copy of the master password's key
+    /// (base64), as Orkestro X's master.key on the Mac (owner, 0.42). The password itself is kept nowhere.
     /// </summary>
-    public string RememberedKeyFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "remembered.key");
+    public string MasterKeyFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "master.key");
+
+    /// <summary>There when the user chose not to remember the password on this computer.</summary>
+    public string RememberOffFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "remember-password-off");
+
+    /// <summary>0.40-0.41's copy, encrypted by Windows (DPAPI), or "off": moved to <see cref="MasterKeyFile"/>.</summary>
+    public string OldRememberedKeyFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "remembered.key");
 }
 
 public enum VaultStatus
@@ -34,6 +39,9 @@ public enum RememberedKeyState
 
     /// <summary>The file opened with it, without the password.</summary>
     Opened,
+
+    /// <summary>There was no copy that fits, and the default password opened the file (the copy is made again).</summary>
+    DefaultPassword,
 
     /// <summary>There is none: never remembered here, or its folder was removed.</summary>
     Missing,
@@ -82,15 +90,26 @@ public sealed class VaultException(string key) : Exception(key)
 /// The connections file plus its key, as in Orkestro Classic (src/main/vault/store.ts):
 /// the key file, the old keys (vault.key.old), the master password, backups and restoring them.
 /// Keys are never deleted; the one exception is turning the master password on, after every
-/// backup has been re-encrypted and checked. With a master password, this computer may keep a
-/// copy of its key protected by Windows (<paramref name="keyProtection"/>, the remembered key):
-/// then the file opens without the password, and the password is asked only when the copy is
-/// gone or doesn't fit.
+/// backup has been re-encrypted and checked. Orkestro always has a password (owner, 0.42): the
+/// default one (<see cref="DefaultPassword"/>) until the user sets their own, and a file without
+/// one is moved to it (<see cref="EnsurePasswordAsync"/>). This computer keeps a copy of the
+/// password's key in master.key: then the file opens without the password, which is asked only
+/// when the copy is gone or doesn't fit and the default password doesn't open the file either.
+/// <paramref name="oldRememberedKeyProtection"/> opens 0.40-0.41's copy, encrypted by Windows, once.
 /// </summary>
-public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection = null)
+public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKeyProtection = null)
 {
-    /// <summary>The remembered key file's content when the user chose not to remember the password here.</summary>
-    private const string RememberOff = "off";
+    /// <summary>
+    /// The password of every file until its user sets their own, the same in Orkestro X (owner, 0.42).
+    /// Anyone with the program knows it: Settings → Security says so.
+    /// </summary>
+    public const string DefaultPassword = "cloudforest";
+
+    /// <summary>0.40-0.41's remembered key file's content when the user chose not to remember the password.</summary>
+    private const string OldRememberOff = "off";
+
+    private byte[]? _defaultCheckedKey;
+    private bool _usesDefaultPassword;
 
     /// <summary>Backups made before a new version and before a restore: the last 5 are kept.</summary>
     public const int BackupsKept = 5;
@@ -115,28 +134,35 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection =
 
     public bool HasMasterPassword => _file?.Kdf is not null;
 
-    /// <summary>This computer can keep the master password's key for this user (Windows).</summary>
-    public bool CanRemember => keyProtection is not null;
-
     /// <summary>What the remembered key did at the last opening (the lock screen says why the password is asked).</summary>
     public RememberedKeyState Remembered { get; private set; }
 
-    /// <summary>This computer keeps a copy of the master password's key (Settings → Security → Remember the password).</summary>
-    public bool IsRemembered => keyProtection is not null && RememberedText() is { Length: > 0 } text && text != RememberOff;
+    /// <summary>This computer keeps a copy of the password's key (Settings → Security → Remember the password).</summary>
+    public bool IsRemembered => System.IO.File.Exists(Paths.MasterKeyFile);
 
-    /// <summary>The user chose not to remember the master password on this computer.</summary>
-    public bool RememberTurnedOff => RememberedText() == RememberOff;
+    /// <summary>The user chose not to remember the password on this computer.</summary>
+    public bool RememberTurnedOff => System.IO.File.Exists(Paths.RememberOffFile);
 
-    private string? RememberedText()
+    /// <summary>The file is open with the default password (Settings → Security offers to set one's own).</summary>
+    public bool UsesDefaultPassword
     {
-        try
+        get
         {
-            return System.IO.File.Exists(Paths.RememberedKeyFile) ? System.IO.File.ReadAllText(Paths.RememberedKeyFile).Trim() : null;
+            if (_key is null || _file?.Kdf is not { } kdf) return false;
+            if (!ReferenceEquals(_defaultCheckedKey, _key))
+            {
+                _usesDefaultPassword = CryptographicOperations.FixedTimeEquals(_key, VaultCrypto.DeriveKey(DefaultPassword, kdf));
+                _defaultCheckedKey = _key;
+            }
+            return _usesDefaultPassword;
         }
-        catch (Exception)
-        {
-            return null;
-        }
+    }
+
+    /// <summary>The password opens the file (asked before something is done with every password, such as an export).</summary>
+    public async Task<bool> CheckPasswordAsync(string password)
+    {
+        if (_file?.Kdf is not { } kdf) return true;
+        return VaultCrypto.CheckKey(_file.Sentinel, await VaultCrypto.DeriveKeyAsync(password, kdf));
     }
 
     /// <summary>Set while Orkestro Classic is open: nothing is written to the connections file.</summary>
@@ -227,6 +253,18 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection =
         if (_file?.Kdf is null) return;
         _key = null;
         Remembered = RememberedKeyState.NotUsed;
+    }
+
+    /// <summary>
+    /// A file without a password (made new, or from before 0.42) gets the default one: the file and every backup
+    /// the keys open are re-encrypted with it and the key files removed, as when a master password is turned
+    /// on; this computer remembers it. False when it already had one.
+    /// </summary>
+    public async Task<bool> EnsurePasswordAsync()
+    {
+        if (File.Kdf is not null) return false;
+        await EnableMasterPasswordAsync(DefaultPassword, remember: true);
+        return true;
     }
 
     /// <summary>Settings → Security → Remember the password on this computer: keep a copy of the key here, or not.</summary>
@@ -329,7 +367,8 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection =
         _file = next;
         _key = newKey;
         // The copy of the password's key opens nothing now: everything is re-encrypted with the new key.
-        DeleteIfExists(Paths.RememberedKeyFile);
+        DeleteIfExists(Paths.MasterKeyFile);
+        DeleteIfExists(Paths.RememberOffFile);
         Remembered = RememberedKeyState.NotUsed;
     }
 
@@ -350,8 +389,8 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection =
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
-        // A remembered copy follows the new password.
-        if (IsRemembered) await TryRememberAsync(newKey, true);
+        // A remembered copy follows the new password; the default one is always remembered (nothing to keep secret).
+        if (IsRemembered || password == DefaultPassword) await TryRememberAsync(newKey, true);
     }
 
     /// <summary>
@@ -590,54 +629,91 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? keyProtection =
     }
 
     /// <summary>
-    /// This computer's copy of the master password's key, if there is one that opens <paramref name="file"/>;
-    /// <see cref="Remembered"/> says what happened.
+    /// The key for <paramref name="file"/> without asking: this computer's copy (master.key), else the default
+    /// password (then the copy is made again); <see cref="Remembered"/> says what happened.
     /// </summary>
     private async Task<byte[]?> RememberedKeyForAsync(VaultFile file)
     {
-        if (file.Kdf is null || keyProtection is null)
+        if (file.Kdf is null)
         {
             Remembered = RememberedKeyState.NotUsed;
             return null;
         }
-        string text;
+        await MoveOldRememberedKeyAsync();
+        string? text = null;
         try
         {
-            text = (await System.IO.File.ReadAllTextAsync(Paths.RememberedKeyFile)).Trim();
+            if (System.IO.File.Exists(Paths.MasterKeyFile)) text = (await System.IO.File.ReadAllTextAsync(Paths.MasterKeyFile)).Trim();
         }
         catch (Exception)
         {
-            Remembered = RememberedKeyState.Missing;
-            return null;
-        }
-        if (text == RememberOff)
-        {
-            Remembered = RememberedKeyState.TurnedOff;
-            return null;
+            // unreadable: as if there were none
         }
         byte[]? key = null;
         try
         {
-            key = keyProtection.Unprotect(Convert.FromBase64String(text));
+            if (text is not null) key = Convert.FromBase64String(text);
         }
-        catch (Exception)
+        catch (FormatException)
         {
             // damaged
         }
-        if (key is null || key.Length != VaultCrypto.KeyLength || !VaultCrypto.CheckKey(file.Sentinel, key))
+        if (key is not null && key.Length == VaultCrypto.KeyLength && VaultCrypto.CheckKey(file.Sentinel, key))
         {
-            Remembered = RememberedKeyState.DidNotFit;
-            return null;
+            Remembered = RememberedKeyState.Opened;
+            return key;
         }
-        Remembered = RememberedKeyState.Opened;
-        return key;
+        var byDefault = await VaultCrypto.DeriveKeyAsync(DefaultPassword, file.Kdf);
+        if (VaultCrypto.CheckKey(file.Sentinel, byDefault))
+        {
+            Remembered = RememberedKeyState.DefaultPassword;
+            await TryRememberAsync(byDefault, true);
+            return byDefault;
+        }
+        Remembered = text is not null ? RememberedKeyState.DidNotFit
+            : RememberTurnedOff ? RememberedKeyState.TurnedOff
+            : RememberedKeyState.Missing;
+        return null;
     }
 
-    /// <summary>Keep a copy of the master password's key on this computer, or record "off" (the user doesn't want it here).</summary>
+    /// <summary>0.40-0.41's copy, encrypted by Windows, becomes master.key (or the "off" choice); then it goes.</summary>
+    private async Task MoveOldRememberedKeyAsync()
+    {
+        if (!System.IO.File.Exists(Paths.OldRememberedKeyFile)) return;
+        try
+        {
+            var text = (await System.IO.File.ReadAllTextAsync(Paths.OldRememberedKeyFile)).Trim();
+            if (text == OldRememberOff)
+            {
+                if (!System.IO.File.Exists(Paths.MasterKeyFile)) await WriteAtomicAsync(Paths.RememberOffFile, "off");
+            }
+            else if (oldRememberedKeyProtection?.Unprotect(Convert.FromBase64String(text)) is { Length: VaultCrypto.KeyLength } key
+                     && !System.IO.File.Exists(Paths.MasterKeyFile))
+            {
+                await WriteAtomicAsync(Paths.MasterKeyFile, Convert.ToBase64String(key));
+            }
+            // A copy that doesn't open here opens nothing; the password still opens everything.
+            DeleteIfExists(Paths.OldRememberedKeyFile);
+        }
+        catch (Exception)
+        {
+            // left as it is: the password or the default one still opens the file
+        }
+    }
+
+    /// <summary>Keep a copy of the password's key on this computer, or remove it and record that the user doesn't want one.</summary>
     private async Task RememberAsync(byte[] key, bool remember)
     {
-        if (keyProtection is null) return;
-        await WriteAtomicAsync(Paths.RememberedKeyFile, remember ? Convert.ToBase64String(keyProtection.Protect(key)) : RememberOff);
+        if (remember)
+        {
+            await WriteAtomicAsync(Paths.MasterKeyFile, Convert.ToBase64String(key));
+            DeleteIfExists(Paths.RememberOffFile);
+        }
+        else
+        {
+            DeleteIfExists(Paths.MasterKeyFile);
+            await WriteAtomicAsync(Paths.RememberOffFile, "off");
+        }
     }
 
     /// <summary>As <see cref="RememberAsync"/>, after the password is already set: a failure here only means the password is asked at the next start.</summary>

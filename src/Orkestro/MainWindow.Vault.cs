@@ -136,7 +136,6 @@ public sealed partial class MainWindow
         // Why the password is asked although this computer remembers it: its copy is gone or doesn't fit.
         LockNote.Visibility = _store.Remembered is RememberedKeyState.Missing or RememberedKeyState.DidNotFit
             ? Visibility.Visible : Visibility.Collapsed;
-        LockRemember.Visibility = _store.CanRemember ? Visibility.Visible : Visibility.Collapsed;
         LockRemember.IsChecked = !_store.RememberTurnedOff;
         UpdateNativeViews();
         UpdateEmptyState();
@@ -171,7 +170,7 @@ public sealed partial class MainWindow
         LockError.Visibility = Visibility.Collapsed;
         try
         {
-            bool? remember = _store.CanRemember ? LockRemember.IsChecked == true : null;
+            var remember = LockRemember.IsChecked == true;
             await _store.UnlockAsync(password, remember);
             Log.Info($"master password: unlocked, remembered {remember}");
             await AfterUnlockAsync();
@@ -195,57 +194,20 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// The first start of this version, or a new installation: without a master password the program asks
-    /// for one (owner, 0.40: a key kept only on this computer is lost with its folder, and the file and every
-    /// backup with it). "Not now" opens the program without it, and it is not asked again: Settings → Security
-    /// turns it on (owner, 0.41). Nor is it asked once the user turned it off there, nor while Orkestro Classic
-    /// has the file open (next start). If turning it on fails, the program opens as it is and asks again at
-    /// the next start.
+    /// A file without a password (a new installation, or one from before 0.42) gets the default password, without
+    /// a question (owner, 0.42: there is always a password, as in Orkestro X). Not while Orkestro Classic has the
+    /// file open: then at the next start.
     /// </summary>
-    private async Task OfferMasterPasswordAsync()
+    private async Task EnsurePasswordAsync()
     {
-        if (_masterOffered || !_store.IsOpen || _store.Status != VaultStatus.Unlocked || _store.HasMasterPassword || _store.ReadOnly) return;
-        if (File.Exists(AppPaths.MasterPasswordTurnedOffFile)) return;
-        _masterOffered = true;
-        Log.Info("master password: asked at start");
-        var answer = await Dialogs.MasterPasswordAsync(atStart: true);
-        if (answer.Password is not { } password)
-        {
-            if (!answer.NotNow) return;
-            Log.Info("master password: not now");
-            RecordMasterPasswordTurnedOff(true);
-            return;
-        }
+        if (!_store.IsOpen || _store.Status != VaultStatus.Unlocked || _store.HasMasterPassword || _store.ReadOnly) return;
         try
         {
-            await _store.EnableMasterPasswordAsync(password, answer.Remember);
-            Log.Info($"master password: on, remembered {answer.Remember}");
+            if (await _store.EnsurePasswordAsync()) Log.Info("password: the default password locks the file and the backups now");
         }
         catch (Exception e)
         {
-            Log.Error("master password at start", e);
-            await Dialogs.MessageAsync(L.T("Settings_Security"), L.F("Settings_MasterFailed", e.Message));
-        }
-    }
-
-    /// <summary>The user said no to the master password (turned it off in Settings, or "Not now" at the start), or turned it on.</summary>
-    public static void RecordMasterPasswordTurnedOff(bool off)
-    {
-        try
-        {
-            if (off)
-            {
-                Directory.CreateDirectory(AppPaths.OwnAppData);
-                File.WriteAllText(AppPaths.MasterPasswordTurnedOffFile, DateTime.UtcNow.ToString("O"));
-            }
-            else if (File.Exists(AppPaths.MasterPasswordTurnedOffFile))
-            {
-                File.Delete(AppPaths.MasterPasswordTurnedOffFile);
-            }
-        }
-        catch (Exception e)
-        {
-            Log.Error("master password turned off record", e);
+            Log.Error("default password", e);
         }
     }
 

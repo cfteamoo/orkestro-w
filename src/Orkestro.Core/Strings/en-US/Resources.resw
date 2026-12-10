@@ -112,15 +112,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Settings_LogHint" xml:space="preserve"><value>For bug reports: the steps of connections and errors, without passwords.</value></data>
   <data name="Settings_MasterChange" xml:space="preserve"><value>Change password…</value></data>
   <data name="Settings_MasterChanged" xml:space="preserve"><value>The master password has been changed. Backups are re-encrypted with it.</value></data>
-  <data name="Settings_MasterDisabled" xml:space="preserve"><value>The master password is off. Backups have been re-encrypted too.</value></data>
-  <data name="Settings_MasterEnabled" xml:space="preserve"><value>The master password is on. Backups are encrypted with it too. It will be asked for at the next start.</value></data>
   <data name="Settings_MasterFailed" xml:space="preserve"><value>Nothing has changed: {0}</value></data>
-  <data name="Settings_MasterHint" xml:space="preserve"><value>Passwords in the file are always encrypted. Without a master password the key is kept on this computer; with one, the file opens on another computer if you know the password.</value></data>
-  <data name="Settings_MasterOff" xml:space="preserve"><value>Master password: off</value></data>
-  <data name="Settings_MasterOffAsk" xml:space="preserve"><value>Type the master password to turn it off. The file will then open without a password on this computer.</value></data>
-  <data name="Settings_MasterOn" xml:space="preserve"><value>Master password: on</value></data>
-  <data name="Settings_MasterTurnOff" xml:space="preserve"><value>Turn off</value></data>
-  <data name="Settings_MasterTurnOn" xml:space="preserve"><value>Turn on…</value></data>
   <data name="Settings_NavAbout" xml:space="preserve"><value>About</value></data>
   <data name="Settings_NavRdp" xml:space="preserve"><value>RDP</value></data>
   <data name="Settings_NewPassword" xml:space="preserve"><value>Enter the new master password.</value></data>
@@ -574,16 +566,22 @@ Valid until: {2}</value></data>
   <data name="Settings_FilesNew" xml:space="preserve"><value>New FTP/SFTP connections</value></data>
   <data name="Files_Skip" xml:space="preserve"><value>Skip</value></data>
   <data name="Tree_OpenSftp" xml:space="preserve"><value>Open SFTP</value></data>
-  <data name="Master_SetTitle" xml:space="preserve"><value>Set a master password</value></data>
-  <data name="Master_SetNote" xml:space="preserve"><value>It will lock the connections file and the backups: without the password they open on no computer, even if they are copied. This computer remembers the password, so you don't type it at every start.</value></data>
   <data name="Master_Remember" xml:space="preserve"><value>Remember the password on this computer</value></data>
-  <data name="Master_RememberHint" xml:space="preserve"><value>Not asked at the start. You will need the password on another computer or if the copy of the key is lost.</value></data>
   <data name="Master_Warning" xml:space="preserve"><value>Keep the password somewhere besides this computer, in a password manager on your phone or in the cloud: if you forget it and lose the copy on this computer, the connections and backups can't be opened.</value></data>
-  <data name="Master_WarningLater" xml:space="preserve"><value>You can turn the master password on or off later in Settings → Security.</value></data>
-  <data name="Master_NotNow" xml:space="preserve"><value>Not now</value></data>
-  <data name="Master_TurnOn" xml:space="preserve"><value>Turn on</value></data>
-  <data name="Settings_MasterTurnOnTitle" xml:space="preserve"><value>Turn on the master password</value></data>
-  <data name="Settings_RememberHint" xml:space="preserve"><value>The password is not asked at the start: this computer keeps a copy of the key, locked by Windows to your account. If it is gone (Windows reinstalled, the program's folder removed, a new computer), the program asks for the password once.</value></data>
-  <data name="Settings_MasterEnabledRemembered" xml:space="preserve"><value>The master password is on. Backups are encrypted with it too. This computer remembers it.</value></data>
-  <data name="Lock_RememberedMissing" xml:space="preserve"><value>The password is not saved on this computer: for example, Windows was reinstalled or the program's folder was removed. Type the master password, and the program remembers it again.</value></data>
+  <data name="Settings_RememberHint" xml:space="preserve"><value>The password is not asked at the start: a copy of its key is kept in the master.key file in the program's folder. Turn it off, and the file is removed and the password is asked at every start.</value></data>
+  <data name="Lock_RememberedMissing" xml:space="preserve"><value>There is no remembered password on this computer: for example, Windows was reinstalled or the program's folder was removed. Type the password, and the program remembers it again.</value></data>
+  <data name="Settings_MasterDefault" xml:space="preserve"><value>Master password: the default one</value></data>
+  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>The default password is used: {0}. Everyone who has the program knows it. To make the connections file and the backups open only for you, set your own password.</value></data>
+  <data name="Settings_MasterOwn" xml:space="preserve"><value>Master password: your own</value></data>
+  <data name="Settings_MasterOwnHint" xml:space="preserve"><value>The connections file and the backups open only with your password, on any computer.</value></data>
+  <data name="Settings_MasterSetOwn" xml:space="preserve"><value>Set your own password…</value></data>
+  <data name="Settings_MasterSetOwnTitle" xml:space="preserve"><value>Set your own password</value></data>
+  <data name="Settings_MasterSetOwnButton" xml:space="preserve"><value>Set</value></data>
+  <data name="Settings_MasterOwnSet" xml:space="preserve"><value>Your password is set. The connections file and the backups are encrypted with it.</value></data>
+  <data name="Settings_MasterReset" xml:space="preserve"><value>Back to the default password…</value></data>
+  <data name="Settings_MasterResetTitle" xml:space="preserve"><value>Back to the default password</value></data>
+  <data name="Settings_MasterResetNote" xml:space="preserve"><value>The connections file and the backups will be locked by the default password {0}, which everyone who has the program knows. Type your current password.</value></data>
+  <data name="Settings_MasterResetButton" xml:space="preserve"><value>Go back</value></data>
+  <data name="Settings_MasterResetDone" xml:space="preserve"><value>The default password is back. The backups are re-encrypted with it.</value></data>
+  <data name="Share_MasterNote" xml:space="preserve"><value>To export the passwords, type the master password.</value></data>
 </root>

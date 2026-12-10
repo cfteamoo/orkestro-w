@@ -225,7 +225,7 @@
                 <TextBlock x:Name="LockNote" Visibility="Collapsed" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 <PasswordBox x:Name="LockPassword" KeyDown="LockPassword_KeyDown" />
-                <CheckBox x:Name="LockRemember" IsChecked="True" Visibility="Collapsed" />
+                <CheckBox x:Name="LockRemember" IsChecked="True" />
                 <TextBlock x:Name="LockError" Visibility="Collapsed" TextWrapping="Wrap"
                            Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                 <Button x:Name="UnlockButton" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}" Click="UnlockButton_Click" />

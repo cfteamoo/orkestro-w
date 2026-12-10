@@ -156,6 +156,13 @@ public sealed partial class MainWindow
     private async Task ExportFileAsync(bool share, string? folderId)
     {
         if (_store.Status != VaultStatus.Unlocked) return;
+        // The passwords leave the program: the master password is asked when this computer doesn't remember it (as in Orkestro X).
+        if (_store.HasMasterPassword && !_store.IsRemembered
+            && !await Dialogs.PasswordAsync(L.T("Lock_Title"), L.T("Share_MasterNote"), L.T("Common_Next"),
+                async pw => await _store.CheckPasswordAsync(pw) ? null : L.T("Lock_Wrong")))
+        {
+            return;
+        }
         var nodes = _store.File.Nodes;
         var choice = await TransferDialogs.ExportAsync(share, nodes, Settings.Sort, folderId);
         if (choice is null) return;
