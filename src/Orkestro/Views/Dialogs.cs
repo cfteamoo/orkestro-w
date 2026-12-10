@@ -30,6 +30,9 @@ public interface ITabContent
     bool IsLive { get; }
 
     event Action? LiveChanged;
+
+    /// <summary>"Connect as…": the sign-in typed for this tab; null for a tab that uses the saved one.</summary>
+    TypedSignIn? SignIn => null;
 }
 
 /// <summary>

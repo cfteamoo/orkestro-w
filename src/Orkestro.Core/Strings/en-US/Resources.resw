@@ -590,6 +590,8 @@ Valid until: {2}</value></data>
   <data name="Backup_Move" xml:space="preserve"><value>Move</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Couldn't move the backups: {0}. Nothing has changed.</value></data>
   <data name="Tree_OpenMstsc" xml:space="preserve"><value>Connect with mstsc</value></data>
+  <data name="Tree_OpenAs" xml:space="preserve"><value>Connect as…</value></data>
+  <data name="Tab_TitleAs" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Mstsc_NoAddress" xml:space="preserve"><value>The connection has no address.</value></data>
   <data name="Mstsc_Failed" xml:space="preserve"><value>mstsc didn't start: {0}</value></data>
   <data name="Tab_Info" xml:space="preserve"><value>Connection details</value></data>

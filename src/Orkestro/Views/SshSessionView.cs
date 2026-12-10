@@ -33,10 +33,11 @@ public sealed partial class SshSessionView : Grid, ITabContent
     private int _rows = 24;
 
     /// <param name="startDir">A folder to go to once signed in (a file tab's "Open in terminal").</param>
-    public SshSessionView(MainWindow window, string nodeId, string? startDir = null)
+    public SshSessionView(MainWindow window, string nodeId, string? startDir = null, TypedSignIn? signIn = null)
     {
         _window = window;
         NodeId = nodeId;
+        SignIn = signIn;
         _startDir = startDir;
         var dark = ThemeIsDark();
         var background = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
@@ -93,6 +94,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
     }
 
     public string? NodeId { get; }
+
+    public TypedSignIn? SignIn { get; }
 
     private bool ThemeIsDark()
     {
@@ -240,7 +243,15 @@ public sealed partial class SshSessionView : Grid, ITabContent
             WriteLine(L.F("Session_ConnectingTo", node.Port == 22 ? node.Host : $"{node.Host}:{node.Port}"));
             var user = node.Username;
             var password = _window.DecryptPassword(node);
-            if (user.Length == 0 || password is null)
+            var ask = user.Length == 0 || password is null;
+            // "Connect as…": never the saved sign-in; asked for once, then the typed one (Reconnect too).
+            if (SignIn is { } typed)
+            {
+                ask = !typed.IsTyped;
+                user = typed.User;
+                password = typed.IsTyped ? typed.Password : null;
+            }
+            if (ask)
             {
                 var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
                 if (_closing) return;
@@ -258,6 +269,11 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 }
                 user = c.Value.User;
                 password = c.Value.Password;
+                if (SignIn is { } typedNow)
+                {
+                    typedNow.Set(user, "", password);
+                    _window.SignInTyped();
+                }
             }
             var conn = new SshConnection();
             conn.Data += OnData;

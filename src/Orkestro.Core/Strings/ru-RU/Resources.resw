@@ -599,6 +599,8 @@
   <data name="Backup_Move" xml:space="preserve"><value>Перенести</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Не удалось перенести бэкапы: {0}. Ничего не изменилось.</value></data>
   <data name="Tree_OpenMstsc" xml:space="preserve"><value>Подключиться через mstsc</value></data>
+  <data name="Tree_OpenAs" xml:space="preserve"><value>Подключиться как…</value></data>
+  <data name="Tab_TitleAs" xml:space="preserve"><value>{0} ({1})</value></data>
   <data name="Mstsc_NoAddress" xml:space="preserve"><value>У подключения нет адреса.</value></data>
   <data name="Mstsc_Failed" xml:space="preserve"><value>mstsc не запустился: {0}</value></data>
   <data name="Tab_Info" xml:space="preserve"><value>Сведения о подключении</value></data>

@@ -79,10 +79,11 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     private bool _draggingOut;
     private int _attempt;
 
-    public FilesSessionView(MainWindow window, string nodeId)
+    public FilesSessionView(MainWindow window, string nodeId, TypedSignIn? signIn = null)
     {
         _window = window;
         NodeId = nodeId;
+        SignIn = signIn;
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // toolbar
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // column names
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // the list
@@ -216,6 +217,8 @@ public sealed partial class FilesSessionView : Grid, ITabContent
 
     public string? NodeId { get; }
 
+    public TypedSignIn? SignIn { get; }
+
     // ---- the tab ----
 
     /// <summary>A new tab is a session being opened.</summary>
@@ -292,6 +295,13 @@ public sealed partial class FilesSessionView : Grid, ITabContent
             var password = _window.DecryptPassword(node);
             // SFTP needs both; FTP signs in anonymously with no user name, so only a missing password is asked for.
             var ask = protocol == "sftp" ? user.Length == 0 || password is null : user.Length > 0 && password is null;
+            // "Connect as…": never the saved sign-in; asked for once, then the typed one (Reconnect too).
+            if (SignIn is { } typed)
+            {
+                ask = !typed.IsTyped;
+                user = typed.User;
+                password = typed.IsTyped ? typed.Password : null;
+            }
             if (ask)
             {
                 var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
@@ -312,6 +322,11 @@ public sealed partial class FilesSessionView : Grid, ITabContent
                 }
                 user = c.Value.User;
                 password = c.Value.Password;
+                if (SignIn is { } typedNow)
+                {
+                    typedNow.Set(user, "", password);
+                    _window.SignInTyped();
+                }
             }
             ShowMessage(L.F("Session_ConnectingTo", node.Host));
             var server = new FileServer(node.Host, node.Port, protocol, user, password ?? "", _window.Settings.FilesParallel);
@@ -756,7 +771,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
 
     private void OpenTerminal(string dir)
     {
-        if (NodeId is not null) _window.OpenTerminal(NodeId, dir);
+        if (NodeId is not null) _window.OpenTerminal(NodeId, dir, SignIn);
     }
 
     // ---- commands ----

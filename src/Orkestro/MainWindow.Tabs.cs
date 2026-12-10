@@ -14,31 +14,39 @@ public sealed partial class MainWindow
     private TabViewItem? FindTab(string nodeId) =>
         Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent c && c.NodeId == nodeId);
 
-    /// <summary>A tab of the connection of its own kind (an SSH connection's terminal, not its SFTP tab).</summary>
+    /// <summary>
+    /// A tab of the connection of its own kind (an SSH connection's terminal, not its SFTP tab), signed in
+    /// as saved: a "Connect as…" tab is someone else's session, never the one "Connect" goes to.
+    /// </summary>
     private TabViewItem? FindTab(string nodeId, NodeKind kind) =>
-        Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent c && c.NodeId == nodeId && kind switch
+        Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t => t.Tag is ITabContent { SignIn: null } c && c.NodeId == nodeId && kind switch
         {
             NodeKind.Rdp => c is RdpSessionView,
             NodeKind.Ssh => c is SshSessionView,
             _ => c is FilesSessionView,
         });
 
-    /// <summary>Open a connection: its tab if one is open already, or a new session.</summary>
-    public void OpenConnection(string id, bool newSession = false)
+    /// <summary>
+    /// Open a connection: its tab if one is open already, or a new session. asOther ("Connect as…"):
+    /// always a new tab, signed in with what is typed for it (<see cref="TypedSignIn"/>).
+    /// </summary>
+    public void OpenConnection(string id, bool newSession = false, bool asOther = false)
     {
         if (FindNode(id) is not { IsConnection: true } node) return;
-        if (!newSession && FindTab(id, node.Kind ?? NodeKind.Ftp) is { } existing)
+        if (!newSession && !asOther && FindTab(id, node.Kind ?? NodeKind.Ftp) is { } existing)
         {
             Tabs.SelectedItem = existing;
             return;
         }
+        var signIn = asOther ? new TypedSignIn() : null;
         ITabContent? content = node.Kind switch
         {
-            NodeKind.Rdp => new RdpSessionView(this, node.Id),
-            NodeKind.Ssh => new SshSessionView(this, node.Id),
-            NodeKind.Ftp => new FilesSessionView(this, node.Id),
+            NodeKind.Rdp => new RdpSessionView(this, node.Id, signIn),
+            NodeKind.Ssh => new SshSessionView(this, node.Id, null, signIn),
+            NodeKind.Ftp => new FilesSessionView(this, node.Id, signIn),
             _ => null,
         };
+        if (asOther) Log.Info($"connect as: {node.Kind} tab, sign-in to be typed");
         if (content is null) return;
         AddTab(node.Name, TabIcon(node.Kind, ConnectionIcons.IsSftp(node)), content);
     }
@@ -76,24 +84,41 @@ public sealed partial class MainWindow
     /// <summary>Orkestro's own icon font (ConnectionIcons), as in the list.</summary>
     private static IconSource TabIcon(NodeKind? kind, bool sftp) => ConnectionIcons.TabIcon(ConnectionIcons.GlyphFor(kind, sftp));
 
-    /// <summary>An SSH connection's "Open SFTP": its file tab (the one open, or a new one).</summary>
-    public void OpenSftp(string nodeId)
+    /// <summary>
+    /// An SSH connection's "Open SFTP": its file tab (the one open, or a new one). From a "Connect as…" tab
+    /// (signIn), the files of the same user: that user's file tab, or a new one with the same sign-in.
+    /// </summary>
+    public void OpenSftp(string nodeId, TypedSignIn? signIn = null)
     {
         if (FindNode(nodeId) is not { Kind: NodeKind.Ssh } node) return;
-        if (FindTab(nodeId, NodeKind.Ftp) is { } existing)
+        TabViewItem? existing;
+        if (signIn is null) existing = FindTab(nodeId, NodeKind.Ftp);
+        else
+        {
+            var user = signIn.IsTyped ? signIn.User : null;
+            existing = user is null ? null : Tabs.TabItems.OfType<TabViewItem>().FirstOrDefault(t =>
+                t.Tag is FilesSessionView { SignIn: { IsTyped: true } own } f && f.NodeId == nodeId && own.User == user);
+        }
+        if (existing is not null)
         {
             Tabs.SelectedItem = existing;
             return;
         }
-        AddTab(node.Name, TabIcon(NodeKind.Ftp, sftp: true), new FilesSessionView(this, node.Id));
+        AddTab(node.Name, TabIcon(NodeKind.Ftp, sftp: true), new FilesSessionView(this, node.Id, signIn?.Copy()));
     }
 
-    /// <summary>A file tab's "Open in terminal": an SSH session of the same server, in that folder.</summary>
-    public void OpenTerminal(string nodeId, string dir)
+    /// <summary>
+    /// A file tab's "Open in terminal": an SSH session of the same server, in that folder (from a "Connect
+    /// as…" tab, with the same sign-in).
+    /// </summary>
+    public void OpenTerminal(string nodeId, string dir, TypedSignIn? signIn = null)
     {
         if (FindNode(nodeId) is not { IsConnection: true } node) return;
-        AddTab(node.Name, TabIcon(NodeKind.Ssh, sftp: false), new SshSessionView(this, node.Id, dir));
+        AddTab(node.Name, TabIcon(NodeKind.Ssh, sftp: false), new SshSessionView(this, node.Id, dir, signIn?.Copy()));
     }
+
+    /// <summary>A "Connect as…" tab's sign-in was typed: its title gets the user name.</summary>
+    public void SignInTyped() => UpdateTabTitles();
 
     /// <summary>
     /// The servers whose sessions are open or being opened show as connected in the list (bold,
@@ -232,8 +257,11 @@ public sealed partial class MainWindow
         var mode = _store.IsOpen ? Settings.TabCompanyMode : "never";
         var plain = !_store.IsOpen || Settings.TabCompanyPlain;
         var width = _store.IsOpen ? Look.CompanyWidth(Settings.TabCompanyWidth) : null;
+        // A "Connect as…" tab: "name (user)" (owner, 0.45), once the user name is typed.
         string TitleOf(TabViewItem t) =>
-            t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { Name.Length: > 0 } n ? n.Name : (t.Header as TabHeader)?.Title.Text ?? "";
+            t.Tag is ITabContent { NodeId: { } id } c && FindNode(id) is { Name.Length: > 0 } n
+                ? c.SignIn is { IsTyped: true, User.Length: > 0 } s ? L.F("Tab_TitleAs", n.Name, s.User) : n.Name
+                : (t.Header as TabHeader)?.Title.Text ?? "";
         Node? FolderOf(TabViewItem t) =>
             t.Tag is ITabContent { NodeId: { } id } && FindNode(id) is { ParentId: { } p } && FindNode(p) is { IsFolder: true } f ? f : null;
         foreach (var t in tabs)
@@ -307,17 +335,26 @@ public sealed partial class MainWindow
             return item;
         }
         var node = content.NodeId is { } id ? FindNode(id) : null;
-        if (node is not null)
+        if (node is not null && content.SignIn is { } typed)
+        {
+            // "Connect as…": what was typed for this tab, not the saved sign-in.
+            Add(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsernameText(typed.User), typed.User.Length > 0);
+            Add(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPasswordText(typed.Password), typed.Password.Length > 0);
+        }
+        else if (node is not null)
         {
             Add(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0);
             Add(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null);
+        }
+        if (node is not null)
+        {
             menu.Items.Add(new MenuFlyoutSeparator());
             Add(L.T("Tree_Edit"), "\uE70F", () => _ = EditAsync(node.Id), !_store.ReadOnly);
             menu.Items.Add(new MenuFlyoutSeparator());
         }
         if (content.NodeId is not null) Add(L.T("Session_Reconnect"), "\uE72C", content.Reconnect);
         if (content is RdpSessionView rdp) Add(L.T("Tab_SendCad"), "\uE785", () => rdp.SendCtrlAltDel(menu), rdp.IsConnected);
-        if (content is SshSessionView && node is not null) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
+        if (content is SshSessionView && node is not null) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id, content.SignIn)));
         menu.Items.Add(new MenuFlyoutSeparator());
         if (content is RdpSessionView info) Add(L.T("Tab_Info"), "\uE946", () => _ = info.ShowInfoAsync());
         Add(L.T("Tab_Close"), "\uE711", () => CloseTab(content));

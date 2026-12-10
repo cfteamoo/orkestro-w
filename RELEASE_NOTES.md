@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.45
+
+- **"Connect as…"** in the list's menu of RDP, SSH and FTP/SFTP connections (third, after Connect;
+  RDP's "Connect with mstsc" moves down one): the sign-in is typed every time, never the saved one.
+  The window comes with the user name and password empty (RDP: the domain only when the connection
+  has it in its own field). Always a new tab, titled "name (user)"; Connect still goes to the tab
+  signed in as saved. The VPN works as for Connect. On that tab Reconnect, Copy username, Copy
+  password, Open SFTP and Open in terminal use what was typed, kept in memory until the tab closes.
+
 ## 0.44
 
 - **Tab menus as in Orkestro X**: Copy username, Copy password; Edit…; Reconnect (RDP: Send

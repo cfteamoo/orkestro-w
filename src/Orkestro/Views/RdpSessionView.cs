@@ -40,10 +40,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private bool _fixedSize;
     private (int W, int H) _sentSize;
 
-    public RdpSessionView(MainWindow window, string nodeId)
+    public RdpSessionView(MainWindow window, string nodeId, TypedSignIn? signIn = null)
     {
         _window = window;
         NodeId = nodeId;
+        SignIn = signIn;
         _overlay.Children.Add(_ring);
         _overlay.Children.Add(_title);
         _overlay.Children.Add(_details);
@@ -137,6 +138,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
     public string? NodeId { get; }
 
+    public TypedSignIn? SignIn { get; }
+
     private async Task StartAsync()
     {
         var node = _window.FindNode(NodeId);
@@ -146,7 +149,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             return;
         }
         // The saved sign-in; without a saved password it is asked for once the server is seen to answer.
-        if (_window.DecryptPassword(node) is { } password) _credentials = (node.Username, node.Domain, password);
+        // "Connect as…": never the saved one, always asked for (or the one typed for the tab it came from).
+        if (SignIn is { IsTyped: true } typed) _credentials = (typed.User, typed.Domain, typed.Password);
+        else if (SignIn is null && _window.DecryptPassword(node) is { } password) _credentials = (node.Username, node.Domain, password);
         await ConnectAsync(node);
     }
 
@@ -184,7 +189,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 ShowStatus(L.T("Session_Failed"), busy: false, details: unreachable, canReconnect: true);
                 return;
             }
-            var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, node.Username, node.Domain);
+            // "Connect as…": the user name and password empty, the domain only from its own field (owner, 0.45).
+            var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, SignIn is null ? node.Username : "", node.Domain);
             if (Stale()) return;
             if (c is null)
             {
@@ -194,6 +200,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 return;
             }
             _credentials = c.Value;
+            if (SignIn is { } typed)
+            {
+                typed.Set(c.Value.User, c.Value.Domain, c.Value.Password);
+                _window.SignInTyped();
+            }
         }
         // The Remote Desktop control is made on the window's thread and takes a moment (the first one
         // up to a second): the new tab is drawn first. Made at once, it held up WinUI's own drawing of

@@ -441,6 +441,7 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_OpenAs"), "\uE748", () => OpenConnection(node.Id, asOther: true)));
             if (node.Kind == NodeKind.Rdp) menu.Items.Add(Drawn(L.T("Tree_OpenMstsc"), ConnectionIcons.Rdp, () => _ = OpenInMstscAsync(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
@@ -540,6 +541,7 @@ public sealed partial class MainWindow
         else
         {
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
+            menu.Items.Add(Item(L.T("Tree_OpenAs"), "", () => OpenConnection(node.Id, asOther: true)));
             if (node.Kind == NodeKind.Rdp) menu.Items.Add(Item(L.T("Tree_OpenMstsc"), "", () => _ = OpenInMstscAsync(node.Id)));
             if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
