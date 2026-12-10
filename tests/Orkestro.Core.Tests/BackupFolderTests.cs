@@ -55,6 +55,16 @@ public class BackupFolderTests
     }
 
     [Fact]
+    public async Task Backups_within_one_millisecond_get_their_own_names()
+    {
+        using var t = new TestFiles();
+        var store = await WithBackupsAsync(t, 0);
+        var names = new HashSet<string>();
+        for (var i = 0; i < 5; i++) names.Add(Path.GetFileName(await store.BackupAsync("auto", keep: 10)));
+        Assert.Equal(5, names.Count);
+    }
+
+    [Fact]
     public async Task The_same_folder_moves_nothing()
     {
         using var t = new TestFiles();

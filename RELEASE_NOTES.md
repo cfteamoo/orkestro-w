@@ -24,6 +24,7 @@
   said).
 - **The log keeps the lines before the last 1 MB** in `orkestro.old.log`, instead of starting over
   empty.
+- Two backups made within one millisecond no longer get the same name (the second failed).
 
 ## 0.43
 

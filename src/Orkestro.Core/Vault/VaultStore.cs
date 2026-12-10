@@ -502,9 +502,18 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     public async Task<string> BackupAsync(string label, int? keep = null)
     {
         Directory.CreateDirectory(Paths.BackupDir);
-        var stamp = DateTime.UtcNow.ToString("yyyy'-'MM'-'dd'T'HH'-'mm'-'ss'-'fff'Z'", CultureInfo.InvariantCulture);
         var safe = Regex.Replace(label, @"[^\w.-]", "_", RegexOptions.ECMAScript);
-        var dest = Path.Combine(Paths.BackupDir, $"Connections-{stamp}-{safe}.orkestro");
+        // Two backups within one millisecond (a new version and an automatic one at the start) would get the same
+        // name: the later one moves on by a millisecond.
+        var time = DateTime.UtcNow;
+        string dest;
+        while (true)
+        {
+            var stamp = time.ToString("yyyy'-'MM'-'dd'T'HH'-'mm'-'ss'-'fff'Z'", CultureInfo.InvariantCulture);
+            dest = Path.Combine(Paths.BackupDir, $"Connections-{stamp}-{safe}.orkestro");
+            if (!System.IO.File.Exists(dest)) break;
+            time = time.AddMilliseconds(1);
+        }
         System.IO.File.Copy(Paths.Vault, dest, overwrite: false);
         await PruneBackupsAsync(keep ?? KeepBackups);
         return dest;
