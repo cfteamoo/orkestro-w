@@ -70,6 +70,9 @@ public sealed partial class MainWindow : Window
         SelectionLook.ApplyToList(Results.Resources);
         ConnectionTree.ItemsSource = _rootItems;
         Results.ItemsSource = _results;
+        // Their scroll bars only while they scroll (owner, 0.57).
+        ScrollBars.ShowOnlyWhileScrolling(ConnectionTree, "tree");
+        ScrollBars.ShowOnlyWhileScrolling(Results, "search results");
 
         var dq = DispatcherQueue;
         _reloadTimer = dq.CreateTimer();

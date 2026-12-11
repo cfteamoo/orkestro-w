@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.57
+
+- **The scroll bar of the connection list and of the search results shows only while the list scrolls**,
+  as on the Mac, on every computer: with Windows' animation effects off its thin line stayed by the
+  sidebar for good. To drag the bar, scroll a little first.
+
 ## 0.56
 
 - **Enter presses the main button** of the connection, folder and settings windows (Save, Done) from any
