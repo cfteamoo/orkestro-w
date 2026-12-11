@@ -219,9 +219,9 @@ public sealed partial class SettingsView : Grid
             S.ClassicMenu = v;
             await SaveAndApply();
         });
-        Toggle(L.T("Appearance_DarkLines"), L.T("Appearance_DarkLinesHint"), S.DarkLines, async v =>
+        Toggle(L.T("Appearance_DarkEdge"), L.T("Appearance_DarkEdgeHint"), S.DarkSidebarEdge, async v =>
         {
-            S.DarkLines = v;
+            S.DarkSidebarEdge = v;
             await SaveAndApply();
         });
 

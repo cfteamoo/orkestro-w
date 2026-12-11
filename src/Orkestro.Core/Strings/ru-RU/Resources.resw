@@ -633,6 +633,6 @@
   <data name="Backup_NeedsPassword" xml:space="preserve"><value>Этот бэкап закрыт другим паролем.</value></data>
   <data name="Backup_WrongPassword" xml:space="preserve"><value>Неверный пароль бэкапа.</value></data>
   <data name="Vault_NotDefault" xml:space="preserve"><value>Сейчас используется не пароль по умолчанию.</value></data>
-  <data name="Appearance_DarkLines" xml:space="preserve"><value>Тёмные разделительные линии</value></data>
-  <data name="Appearance_DarkLinesHint" xml:space="preserve"><value>Линия под вкладками и край боковой панели — тёмно-серые, чтобы экран сервера не сливался с вкладками и деревом.</value></data>
+  <data name="Appearance_DarkEdge" xml:space="preserve"><value>Тёмный край боковой панели</value></data>
+  <data name="Appearance_DarkEdgeHint" xml:space="preserve"><value>Край боковой панели — от верха окна до низа — тёмно-серый, как линия под вкладками.</value></data>
 </root>

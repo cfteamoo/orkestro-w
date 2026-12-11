@@ -347,11 +347,10 @@ public sealed partial class MainWindow : Window
         if (SidebarColumn.Width.Value != width) SidebarColumn.Width = new GridLength(width);
         var show = _sidebarHidden ? Visibility.Collapsed : Visibility.Visible;
         SidebarBackground.Visibility = show;
-        // Settings → Appearance → Dark dividing lines: the dark edge (top to bottom) and the line under the tab bar.
-        var dark = Settings.DarkLines;
+        // Settings → Appearance → Dark sidebar edge: the dark edge, top to bottom, instead of the light one.
+        var dark = Settings.DarkSidebarEdge;
         SidebarEdge.Visibility = _sidebarHidden || dark ? Visibility.Collapsed : Visibility.Visible;
         SidebarEdgeDark.Visibility = !_sidebarHidden && dark ? Visibility.Visible : Visibility.Collapsed;
-        TabsLine.Visibility = dark ? Visibility.Visible : Visibility.Collapsed;
         SidebarTop.Visibility = show;
         Sidebar.Visibility = show;
         SidebarSplitter.Visibility = show;

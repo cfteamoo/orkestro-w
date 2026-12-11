@@ -139,7 +139,7 @@
              (TabViewBorderBrush is CardStrokeColorDefault), over the same tab bar colour, so it goes on from that line. -->
         <Border x:Name="SidebarEdge" Grid.Row="1" Grid.Column="0" Width="1" HorizontalAlignment="Right"
                 IsHitTestVisible="False" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
-        <!-- Settings → Appearance → Dark dividing lines (0.48): the edge in the dark grey of the line under the tab bar,
+        <!-- Settings → Appearance → Dark sidebar edge (0.49): the edge in the dark grey of the line under the tab bar,
              from the window's top to its bottom, meeting that line in one corner of one colour. -->
         <Border x:Name="SidebarEdgeDark" Grid.RowSpan="2" Grid.Column="0" Width="1" HorizontalAlignment="Right"
                 IsHitTestVisible="False" Visibility="Collapsed" Background="{ThemeResource OrkTabsLineBrush}" />
@@ -201,12 +201,11 @@
             </TabView.TabStripFooter>
         </TabView>
 
-        <!-- Settings → Appearance → Dark dividing lines (0.48): the line under the tab bar, always and under the selected
-             tab too: a session's own windows and tabs are as light as the tab bar, and without it the two ran together.
+        <!-- The line under the tab bar (owner, 0.48-0.49: variant 2, always), under the selected tab too: a session's own windows and tabs are as light as the tab bar, and without it the two ran together.
              Over WinUI's own line (the same last pixel of the row), from the sidebar's edge (1 into its column) to the
              window's right edge. -->
         <Border x:Name="TabsLine" Grid.Row="0" Grid.Column="1" Margin="-1,0,0,0" Height="1" VerticalAlignment="Bottom"
-                IsHitTestVisible="False" Visibility="Collapsed" Background="{ThemeResource OrkTabsLineBrush}" />
+                IsHitTestVisible="False" Background="{ThemeResource OrkTabsLineBrush}" />
 
         <!-- The sessions and the settings: all of the area under the tabs, only the selected one visible. -->
         <!-- Square corner: a Remote Desktop window over it is square too. -->

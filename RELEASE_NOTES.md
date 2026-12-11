@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.49
+
+- **The dark grey line under the tab bar is always there** (in 0.48 it came only with the
+  setting).
+- **Settings → Appearance → Dark sidebar edge** (off by default, to try) now changes only the
+  sidebar's edge: dark grey from the window's top to its bottom, meeting the line under the tabs.
+
 ## 0.48
 
 - **Settings → Appearance → Dark dividing lines** (off by default, to try): a dark grey line under
