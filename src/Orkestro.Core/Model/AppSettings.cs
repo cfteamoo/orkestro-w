@@ -338,14 +338,14 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
-    /// Settings → Appearance → Dark dividing lines: the line under the tab bar (always, under the selected tab too) and the
-    /// sidebar's edge (top to bottom) in dark grey, so a session's own light windows don't run together with the tabs.
-    /// Off by default: the owner tries it before choosing (0.48). This app's own field.
+    /// Settings → Appearance → Dark sidebar edge: the sidebar's edge, from the window's top to its bottom, in the dark grey
+    /// of the line under the tab bar (that line is always there, 0.49). Off by default: the owner tries it before choosing.
+    /// This app's own field.
     /// </summary>
-    public bool DarkLines
+    public bool DarkSidebarEdge
     {
-        get => B("darkLines", false);
-        set => Json["darkLines"] = value;
+        get => B("darkSidebarEdge", false);
+        set => Json["darkSidebarEdge"] = value;
     }
 
     /// <summary>standard (as in Windows), white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
