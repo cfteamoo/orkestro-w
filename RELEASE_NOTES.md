@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.54
+
+- **Updates install from the app**: "A newer version" now has **Update**. Orkestro downloads the
+  installer itself (with its progress and Cancel), checks that it is complete, starts it and closes. Run
+  from the browser's download bar, the installer sometimes did not start at the first click. If the
+  download fails, the release's page can be opened instead.
+
 ## 0.53
 
 - **Remote Desktop says why a session ended**, under "Session ended" / "Could not connect": signed in from

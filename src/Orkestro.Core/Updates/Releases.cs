@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace Orkestro.Core.Updates;
 
-/// <summary>A release of this app on GitHub: its version, page and installer.</summary>
-public sealed record ReleaseInfo(string Version, string Url, string? Download);
+/// <summary>A release of this app on GitHub: its version, page, installer and the installer's size in bytes (0: unknown).</summary>
+public sealed record ReleaseInfo(string Version, string Url, string? Download, long DownloadSize = 0);
 
 /// <summary>Versions of this app ("v0.6", "0.6", "1.10") and the newest of a list of GitHub releases.</summary>
 public static class Releases
@@ -39,9 +39,9 @@ public static class Releases
             var version = tag[1..];
             if (best is not null && Compare(version, best.Version) <= 0) continue;
             var exe = (r["assets"] as JsonArray)?.OfType<JsonObject>()
-                .Select(a => (Name: (string?)a["name"] ?? "", Url: (string?)a["browser_download_url"]))
+                .Select(a => (Name: (string?)a["name"] ?? "", Url: (string?)a["browser_download_url"], Size: a["size"] is JsonValue v && v.TryGetValue<long>(out var n) ? n : 0))
                 .FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && a.Url is not null);
-            best = new ReleaseInfo(version, (string?)r["html_url"] ?? "", exe?.Url);
+            best = new ReleaseInfo(version, (string?)r["html_url"] ?? "", exe?.Url, exe?.Size ?? 0);
         }
         return best;
     }

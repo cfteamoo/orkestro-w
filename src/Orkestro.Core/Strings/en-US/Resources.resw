@@ -266,7 +266,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Updates_Newer" xml:space="preserve"><value>Orkestro {0} is available (you have {1}).</value></data>
   <data name="Updates_Latest" xml:space="preserve"><value>You have the latest version ({0}).</value></data>
   <data name="Updates_Failed" xml:space="preserve"><value>Could not check for updates: {0}</value></data>
-  <data name="Updates_Download" xml:space="preserve"><value>Download</value></data>
   <data name="Tab_Close" xml:space="preserve"><value>Close tab</value></data>
   <data name="Settings_Appearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="Appearance_Hint" xml:space="preserve"><value>Colours, the connection list, tabs and the toolbar.</value></data>
@@ -647,4 +646,11 @@ Valid until: {2}</value></data>
   <data name="Session_EnterPassword" xml:space="preserve"><value>Enter password…</value></data>
   <data name="Session_Reconnecting" xml:space="preserve"><value>Reconnecting…</value></data>
   <data name="Session_ReconnectAttempt" xml:space="preserve"><value>The connection was lost. Attempt {0} of {1}.</value></data>
+  <data name="Updates_Install" xml:space="preserve"><value>Update</value></data>
+  <data name="Updates_WillClose" xml:space="preserve"><value>Orkestro will download the installer, close and start it. Open connections will be closed.</value></data>
+  <data name="Updates_Downloading" xml:space="preserve"><value>Downloading Orkestro {0}…</value></data>
+  <data name="Updates_Progress" xml:space="preserve"><value>{0:F1} of {1:F1} MB</value></data>
+  <data name="Updates_ProgressNoTotal" xml:space="preserve"><value>{0:F1} MB</value></data>
+  <data name="Updates_DownloadFailed" xml:space="preserve"><value>The update could not be downloaded: {0}</value></data>
+  <data name="Updates_OpenPage" xml:space="preserve"><value>Open the download page</value></data>
 </root>

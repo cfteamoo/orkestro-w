@@ -1,3 +1,5 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using System.Net.Http;
 using System.Text.Json.Nodes;
 using Orkestro.Core.Rdm;
@@ -236,8 +238,97 @@ public sealed partial class MainWindow
         }
         if (!manual && _updateOffered) return;
         _updateOffered = true;
-        if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_Newer", newest.Version, current), L.T("Updates_Download")))
-            OpenLink(newest.Download ?? newest.Url);
+        if (newest.Download is null)
+        {
+            // No installer in the release: its page.
+            if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_Newer", newest.Version, current), L.T("Updates_OpenPage")))
+                OpenLink(newest.Url);
+            return;
+        }
+        if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_Newer", newest.Version, current) + "\n\n" + L.T("Updates_WillClose"),
+                L.T("Updates_Install"), yesIsDefault: true))
+            await InstallUpdateAsync(newest);
+    }
+
+    /// <summary>For the installer: no time limit of its own (a slow line), only the user's Cancel.</summary>
+    private static readonly HttpClient DownloadHttp = CreateDownloadHttp();
+
+    private static HttpClient CreateDownloadHttp()
+    {
+        var h = new HttpClient { Timeout = Timeout.InfiniteTimeSpan };
+        h.DefaultRequestHeaders.UserAgent.ParseAdd($"Orkestro/{AppPaths.Version}");
+        return h;
+    }
+
+    /// <summary>
+    /// "Update" (owner, 0.54): the installer is downloaded by the app (with its progress and Cancel), checked to be
+    /// complete, started, and the app closes. Run from the browser's download bar it sometimes did not start at the
+    /// first click. Anything that goes wrong offers the release's page instead.
+    /// </summary>
+    private async Task InstallUpdateAsync(ReleaseInfo release)
+    {
+        var cancel = new CancellationTokenSource();
+        var done = false;
+        var bar = new ProgressBar { Minimum = 0, Maximum = 100, IsIndeterminate = true, Margin = new Thickness(0, 12, 0, 4) };
+        var amount = new TextBlock { Style = FormLook.Styled("OrkSecondaryText") };
+        var panel = new StackPanel { MinWidth = 340 };
+        panel.Children.Add(new TextBlock { Text = L.F("Updates_Downloading", release.Version), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(bar);
+        panel.Children.Add(amount);
+        var dialog = new ContentDialog { Title = L.T("Updates_Title"), Content = panel, CloseButtonText = L.T("Common_Cancel") };
+        dialog.Closing += (_, _) =>
+        {
+            if (!done) cancel.Cancel();
+        };
+        var shown = Dialogs.ShowAsync(dialog);
+        var progress = new Progress<(long Done, long Total)>(p =>
+        {
+            const double mb = 1024 * 1024;
+            if (p.Total > 0)
+            {
+                bar.IsIndeterminate = false;
+                bar.Value = 100.0 * p.Done / p.Total;
+                amount.Text = L.F("Updates_Progress", p.Done / mb, p.Total / mb);
+            }
+            else amount.Text = L.F("Updates_ProgressNoTotal", p.Done / mb);
+        });
+        string? path = null;
+        Exception? error = null;
+        Log.Info($"update: downloading {release.Version}");
+        try
+        {
+            path = await UpdateDownload.DownloadAsync(DownloadHttp, AppPaths.Repository, release,
+                Path.Combine(Path.GetTempPath(), "Orkestro", "Update"), progress, cancel.Token);
+        }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            Log.Info("update: download cancelled");
+        }
+        catch (Exception e)
+        {
+            error = e;
+        }
+        done = true;
+        dialog.Hide();
+        await shown;
+        if (path is not null)
+        {
+            try
+            {
+                Log.Info($"update: downloaded, starting the installer, closing");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                Close();
+                return;
+            }
+            catch (Exception e)
+            {
+                error = e;
+            }
+        }
+        if (error is null) return;
+        Log.Error("update", error);
+        if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_DownloadFailed", error.Message), L.T("Updates_OpenPage")))
+            OpenLink(release.Url);
     }
 
     private static void OpenLink(string url)

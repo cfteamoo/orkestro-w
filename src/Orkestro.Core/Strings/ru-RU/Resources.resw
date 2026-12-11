@@ -274,7 +274,6 @@
   <data name="Updates_Newer" xml:space="preserve"><value>Доступна версия Orkestro {0} (у вас {1}).</value></data>
   <data name="Updates_Latest" xml:space="preserve"><value>У вас последняя версия ({0}).</value></data>
   <data name="Updates_Failed" xml:space="preserve"><value>Не удалось проверить обновления: {0}</value></data>
-  <data name="Updates_Download" xml:space="preserve"><value>Скачать</value></data>
   <data name="Tab_Close" xml:space="preserve"><value>Закрыть вкладку</value></data>
   <data name="Settings_Appearance" xml:space="preserve"><value>Внешний вид</value></data>
   <data name="Appearance_Hint" xml:space="preserve"><value>Цвета, список подключений, вкладки и панель инструментов.</value></data>
@@ -657,4 +656,11 @@
   <data name="Session_EnterPassword" xml:space="preserve"><value>Ввести пароль…</value></data>
   <data name="Session_Reconnecting" xml:space="preserve"><value>Восстановление соединения…</value></data>
   <data name="Session_ReconnectAttempt" xml:space="preserve"><value>Подключение прервано. Попытка {0} из {1}.</value></data>
+  <data name="Updates_Install" xml:space="preserve"><value>Обновить</value></data>
+  <data name="Updates_WillClose" xml:space="preserve"><value>Orkestro скачает установщик, закроется и запустит его. Открытые подключения будут закрыты.</value></data>
+  <data name="Updates_Downloading" xml:space="preserve"><value>Загрузка Orkestro {0}…</value></data>
+  <data name="Updates_Progress" xml:space="preserve"><value>{0:F1} из {1:F1} МБ</value></data>
+  <data name="Updates_ProgressNoTotal" xml:space="preserve"><value>{0:F1} МБ</value></data>
+  <data name="Updates_DownloadFailed" xml:space="preserve"><value>Не удалось скачать обновление: {0}</value></data>
+  <data name="Updates_OpenPage" xml:space="preserve"><value>Открыть страницу загрузки</value></data>
 </root>
