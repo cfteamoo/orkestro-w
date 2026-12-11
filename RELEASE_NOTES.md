@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.55
+
+- **A dropped Remote Desktop session is brought back by the tab alone**: Microsoft's own reconnection
+  is off, so its window no longer comes up in turn with the tab's screen (0.53). The tab connects anew
+  with the same sign-in, and the server puts you back into your open session: up to 5 attempts, one
+  every 5 seconds. **Reconnect** now always works: it starts a new attempt at once.
+- **The reasons are in Microsoft's own words**, in English and Russian, as Windows has them ("another
+  connection" in Russian as the Remote Desktop Connection window says it); the server's name is put
+  where Windows leaves it out.
+
 ## 0.54
 
 - **Updates install from the app**: "A newer version" now has **Update**. Orkestro downloads the

@@ -67,6 +67,17 @@ public class RdpEndTests
     }
 
     [Fact]
+    public void Only_a_session_nobody_ended_is_brought_back()
+    {
+        Assert.True(Orkestro.Core.Net.RdpEnds.IsDropped(264, 0));
+        Assert.True(Orkestro.Core.Net.RdpEnds.IsDropped(2308, 0));
+        Assert.False(Orkestro.Core.Net.RdpEnds.IsDropped(1, 0)); // closed here
+        Assert.False(Orkestro.Core.Net.RdpEnds.IsDropped(2, 11)); // the user, on the server
+        Assert.False(Orkestro.Core.Net.RdpEnds.IsDropped(3, 5)); // another connection
+        Assert.False(Orkestro.Core.Net.RdpEnds.IsDropped(2055, 0)); // the password
+    }
+
+    [Fact]
     public void A_wrong_password_offers_to_type_it()
     {
         var end = Orkestro.Core.Net.RdpEnds.Describe(2055, 0, false);
@@ -87,6 +98,11 @@ public class RdpEndTests
     public void The_list_of_causes_keeps_one_cause_per_line()
     {
         foreach (var language in Orkestro.Core.Localization.Strings.Languages)
-            Assert.Equal(4, Orkestro.Core.Localization.Strings.Table(language)["RdpEnd_NotReachable"].Split('\n').Length);
+        {
+            var lines = Orkestro.Core.Localization.Strings.Table(language)["RdpEnd_NotReachable"].Split('\n');
+            Assert.Contains(lines, l => l.StartsWith("1) "));
+            Assert.Contains(lines, l => l.StartsWith("2) "));
+            Assert.Contains(lines, l => l.StartsWith("3) "));
+        }
     }
 }

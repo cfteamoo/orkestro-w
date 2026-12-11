@@ -258,14 +258,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         {
             if (ReferenceEquals(client, _client)) OnDisconnected(reason, extended, text);
         });
-        _client.AutoReconnecting += (reason, attempt) => DispatcherQueue.TryEnqueue(() =>
-        {
-            if (ReferenceEquals(client, _client)) OnAutoReconnecting(reason, attempt);
-        });
-        _client.AutoReconnected += () => DispatcherQueue.TryEnqueue(() =>
-        {
-            if (ReferenceEquals(client, _client)) OnReconnected("auto-reconnected");
-        });
 
         var s = _window.Settings;
         string Own(string key, bool global) => node.Get(key) switch
@@ -515,7 +507,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_selected) _client?.Focus();
     }
 
-    // ---- Bringing a dropped session back (owner, 0.53): on this tab's own screen, not Microsoft's window ----
+    // ---- Bringing a dropped session back (owner, 0.53; 0.55: by connecting anew) ----
 
     /// <summary>Attempts, as Microsoft's own reconnection window made them on the owner's computer.</summary>
     private const int ReconnectAttempts = 5;
@@ -529,22 +521,14 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private DispatcherQueueTimer? _reconnectTimer;
 
     /// <summary>
-    /// The network went (a VPN turned off…): the control hands the attempts to this tab (autoReconnectContinueManual),
-    /// which shows them and makes one every 5 seconds, up to 5; "Reconnect" makes the next one at once.
+    /// A session that was up dropped (the network, a VPN turned off): it is brought back on this tab's own screen,
+    /// by connecting anew with the same sign-in (the server puts the user back into the session left open), up to 5
+    /// attempts, one every 5 seconds; "Reconnect" starts the next one at once. The VPN is left as it is.
     /// </summary>
-    private void OnAutoReconnecting(int reason, int controlAttempt)
+    private void StartReconnecting(int reason)
     {
-        if (_closing) return;
-        if (_reconnects > 0)
-        {
-            Log.Info($"rdp reconnect: the control reports {reason} (its attempt {controlAttempt}) during attempt {_reconnects}");
-            return;
-        }
-        Log.Info($"rdp reconnect: the connection dropped ({reason}), {ReconnectAttempts} attempts on this tab's screen");
-        _connected = false;
-        _loginDone = false;
+        Log.Info($"rdp reconnect: the session dropped ({reason}), {ReconnectAttempts} attempts on this tab's screen");
         _scaleTimer.Stop();
-        UpdateNative();
         if (_reconnectTimer is null)
         {
             _reconnectTimer = DispatcherQueue.CreateTimer();
@@ -557,28 +541,28 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
     private void ReconnectAttempt()
     {
-        if (_client is null) return;
+        if (_closing || _window.FindNode(NodeId) is not { } node)
+        {
+            StopReconnecting();
+            return;
+        }
         _reconnects = Math.Min(_reconnects + 1, ReconnectAttempts);
         Log.Info($"rdp reconnect: attempt {_reconnects} of {ReconnectAttempts}");
+        _reconnectTimer?.Stop();
+        Connect(node); // a new connection, the attempt before it (if any) closed
         ShowStatus(L.T("Session_Reconnecting"), busy: true, details: L.F("Session_ReconnectAttempt", _reconnects, ReconnectAttempts),
             reconnectNow: ReconnectNow, cancel: CancelReconnect);
-        _client.Reconnect();
-        _reconnectTimer?.Stop();
         _reconnectTimer?.Start();
     }
 
-    /// <summary>Every 5 seconds: still connecting — wait; not connected — the next attempt, or the end after the last.</summary>
+    /// <summary>Every 5 seconds: an attempt still under way — wait; over and not connected — the next, or the end after the last.</summary>
     private void ReconnectTick()
     {
-        if (_closing || _reconnects == 0 || _client is null) return;
-        switch (_client.State)
+        if (_closing || _reconnects == 0) return;
+        if (_client?.State is 1 or 2)
         {
-            case 1:
-                OnReconnected("connected");
-                return;
-            case 2:
-                _reconnectTimer?.Start();
-                return;
+            _reconnectTimer?.Start();
+            return;
         }
         if (_reconnects >= ReconnectAttempts)
         {
@@ -589,15 +573,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         ReconnectAttempt();
     }
 
+    /// <summary>"Reconnect": the attempt under way (if any) gives way to a new one, at once.</summary>
     private void ReconnectNow()
     {
-        if (_reconnects == 0 || _client is null) return;
-        if (_client.State != 0)
-        {
-            Log.Info("rdp reconnect: Reconnect while an attempt is under way");
-            return;
-        }
-        Log.Info("rdp reconnect: Reconnect, the next attempt now");
+        if (_reconnects == 0) return;
+        Log.Info("rdp reconnect: Reconnect, a new attempt now");
         ReconnectAttempt();
     }
 
@@ -616,13 +596,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         ShowStatus(L.T("Session_Ended"), busy: false, details: details, canReconnect: true);
     }
 
-    private void OnReconnected(string how)
-    {
-        if (_reconnects == 0) return;
-        Log.Info($"rdp reconnect: {how}");
-        OnConnected();
-    }
-
     private void StopReconnecting()
     {
         _reconnects = 0;
@@ -634,6 +607,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_reconnects > 0 || _reconnectOver)
         {
             // An attempt failed (the next one comes from the timer), or the end is already on the screen.
+            if (_reconnects > 0) Log.Info($"rdp reconnect: attempt {_reconnects} failed ({reason})");
             Log.Info($"rdp disconnected {reason}, extended {extended}, while bringing the session back");
             _connected = false;
             UpdateNative();
@@ -648,6 +622,11 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         UpdateNative();
         if (_closing) return;
         Log.Info($"rdp disconnected {reason}, extended {extended}");
+        if (wasConnected && RdpEnds.IsDropped(reason, extended))
+        {
+            StartReconnecting(reason);
+            return;
+        }
         if (wasConnected)
         {
             ShowEnd(wasConnected, reason, extended, text);

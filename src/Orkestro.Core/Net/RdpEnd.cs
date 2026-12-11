@@ -14,8 +14,9 @@ public enum RdpEndKind
 }
 
 /// <summary>
-/// What the tab says under its title: a sentence of this app's own (Key, in English and Russian, from the meaning of
-/// Microsoft's texts), Windows' own text (WindowsText: for the rarer reasons, in Windows' language), or nothing.
+/// What the tab says under its title: a text of this app (Key, in English and Russian: Microsoft's own wording, word
+/// for word, from Windows in each language — owner, 0.55; "another connection" in Russian as mstsc's own window has
+/// it), Windows' own text (WindowsText: for the rarer reasons, in Windows' language), or nothing.
 /// </summary>
 public sealed record RdpEnd(RdpEndKind Kind, string? Key, bool WindowsText);
 
@@ -47,4 +48,11 @@ public static class RdpEnds
         }
         return new(wasConnected ? RdpEndKind.Ended : RdpEndKind.Failed, null, true);
     }
+
+    /// <summary>
+    /// A session that was up and went without anyone ending it (the network, a VPN turned off): the tab brings it
+    /// back. Not one closed here, by the user or the server, nor a sign-in refused.
+    /// </summary>
+    public static bool IsDropped(int reason, int extended) =>
+        extended == 0 && reason is not (1 or 2 or 3 or 2055 or 2567);
 }

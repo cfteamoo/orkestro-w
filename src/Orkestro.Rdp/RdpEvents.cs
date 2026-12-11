@@ -24,7 +24,7 @@ public interface IRdpEvents
     [DispId(4)]
     void OnDisconnected(int discReason);
 
-    /// <summary>The control is about to bring a dropped session back; pArcContinueStatus: 0 automatic, 1 stop, 2 manual.</summary>
+    /// <summary>The control is about to bring a dropped session back (only logged: its reconnection is off, 0.55).</summary>
     [DispId(17)]
     void OnAutoReconnecting(int disconnectReason, int attemptCount, ref int pArcContinueStatus);
 
@@ -45,7 +45,7 @@ internal sealed class RdpEventSink(RdpClient owner) : IRdpEvents
     public void OnDisconnected(int discReason) => owner.RaiseDisconnected(discReason);
 
     public void OnAutoReconnecting(int disconnectReason, int attemptCount, ref int pArcContinueStatus) =>
-        pArcContinueStatus = owner.RaiseAutoReconnecting(disconnectReason, attemptCount);
+        owner.RaiseAutoReconnecting(disconnectReason, attemptCount);
 
     public void OnAutoReconnected() => owner.RaiseAutoReconnected();
 }
