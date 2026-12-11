@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.50
+
+- **The VPN panel looks like the settings**: the VPNs are in white cards with a line between the
+  rows, "Connected" first and "Others" below, and "On" / "Off" before every switch. A message under a
+  name (connecting, an error in red) stays as it was.
+
 ## 0.49
 
 - **The dark grey line under the tab bar is always there** (in 0.48 it came only with the

@@ -409,6 +409,7 @@
   <data name="Vpn_ButtonTip" xml:space="preserve"><value>VPN Windows</value></data>
   <data name="VpnPanel_Connected" xml:space="preserve"><value>Подключены</value></data>
   <data name="VpnPanel_All" xml:space="preserve"><value>Все VPN Windows</value></data>
+  <data name="VpnPanel_Others" xml:space="preserve"><value>Остальные</value></data>
   <data name="VpnPanel_StateConnected" xml:space="preserve"><value>подключён</value></data>
   <data name="VpnPanel_Connecting" xml:space="preserve"><value>подключается…</value></data>
   <data name="VpnPanel_Disconnecting" xml:space="preserve"><value>отключается…</value></data>

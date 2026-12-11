@@ -401,6 +401,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Vpn_ButtonTip" xml:space="preserve"><value>VPNs of Windows</value></data>
   <data name="VpnPanel_Connected" xml:space="preserve"><value>Connected</value></data>
   <data name="VpnPanel_All" xml:space="preserve"><value>All VPNs of Windows</value></data>
+  <data name="VpnPanel_Others" xml:space="preserve"><value>Others</value></data>
   <data name="VpnPanel_StateConnected" xml:space="preserve"><value>connected</value></data>
   <data name="VpnPanel_Connecting" xml:space="preserve"><value>connecting…</value></data>
   <data name="VpnPanel_Disconnecting" xml:space="preserve"><value>disconnecting…</value></data>

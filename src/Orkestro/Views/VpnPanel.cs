@@ -9,7 +9,8 @@ namespace Orkestro.Views;
 
 /// <summary>
 /// The VPN panel (the VPN button on the tab bar): every VPN of Windows (Settings → Network → VPN),
-/// the connected ones first, each with a switch. On: it connects (the sign-in Windows keeps for it,
+/// in cards as the settings are (0.50, the owner's variant B): "Connected" first, then "Others"; each
+/// row a name and "On" / "Off" with a switch. On: it connects (the sign-in Windows keeps for it,
 /// or Windows' own sign-in window); off: it disconnects, the others stay up. It drops from the
 /// button to the bottom of the window, over the Remote Desktop pictures (a window of its own, as the
 /// menus are). Rows keep their places while it is open; their states follow Windows.
@@ -19,7 +20,10 @@ public sealed class VpnPanel
     private readonly MainWindow _window;
     private readonly VpnController _vpn;
     private readonly Flyout _flyout;
-    private readonly StackPanel _rows = new();
+    private readonly StackPanel _rows = new() { Margin = new Thickness(12, 10, 14, 12) };
+
+    /// <summary>The rows of the last card: where a VPN that Windows got meanwhile is added.</summary>
+    private StackPanel? _lastCard;
 
     /// <summary>The list in its scroller, made once (an element stands in one place only: one made anew
     /// at each opening around the same list was refused, and the panel opened only the first time, 0.32).</summary>
@@ -35,6 +39,7 @@ public sealed class VpnPanel
     {
         public required string Name { get; init; }
         public required ToggleSwitch Switch { get; init; }
+        public required TextBlock Word { get; init; }
         public required TextBlock Status { get; init; }
         public VpnState State { get; set; }
         /// <summary>A connect or disconnect of this panel under way (its request, to call it off).</summary>
@@ -57,9 +62,8 @@ public sealed class VpnPanel
         _scroll = new ScrollViewer
         {
             Content = _rows,
-            Width = 330,
+            Width = 340,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            Padding = new Thickness(0, 6, 0, 6),
         };
         _flyout.Content = _scroll;
         _timer = window.DispatcherQueue.CreateTimer();
@@ -147,39 +151,63 @@ public sealed class VpnPanel
     {
         _rows.Children.Clear();
         _byName.Clear();
+        _lastCard = null;
+        _rows.Children.Add(new TextBlock
+        {
+            Text = L.T("VpnPanel_All"),
+            Margin = new Thickness(2, 0, 2, 8),
+            Style = FormLook.Styled("OrkSecondaryText"),
+        });
         if (list.Count == 0)
         {
             _rows.Children.Add(new TextBlock
             {
                 Text = L.T("VpnPanel_None"),
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(14, 8, 14, 8),
-                Style = FormLook.Styled("OrkSecondaryText"),
+                Margin = new Thickness(2, 0, 2, 0),
             });
             return;
         }
         var up = list.Where(v => v.State != VpnState.Disconnected).OrderBy(v => v.Name, Comparer<string>.Create(TreeOps.CompareNames)).ToList();
         var down = list.Where(v => v.State == VpnState.Disconnected).OrderBy(v => v.Name, Comparer<string>.Create(TreeOps.CompareNames)).ToList();
-        if (up.Count > 0)
+        // "Others" only under "Connected"; all disconnected: one card without a heading.
+        var both = up.Count > 0 && down.Count > 0;
+        if (up.Count > 0) Group(L.T("VpnPanel_Connected"), up); // also alone: it says they are connected
+        if (down.Count > 0) Group(both ? L.T("VpnPanel_Others") : null, down);
+    }
+
+    /// <summary>A heading (or none) and a card with the rows of these VPNs.</summary>
+    private void Group(string? heading, List<VpnInfo> vpns)
+    {
+        if (heading is not null)
         {
-            _rows.Children.Add(Header(L.T("VpnPanel_Connected")));
-            foreach (var v in up) Add(v);
+            _rows.Children.Add(new TextBlock
+            {
+                Text = heading,
+                FontSize = 12,
+                FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Margin = new Thickness(2, _lastCard is null ? 0 : 4, 2, 6),
+            });
         }
-        if (down.Count > 0)
-        {
-            _rows.Children.Add(Header(L.T("VpnPanel_All")));
-            foreach (var v in down) Add(v);
-        }
+        var rows = new StackPanel();
+        _lastCard = rows;
+        _rows.Children.Add(FormLook.Card(rows));
+        foreach (var v in vpns) Add(v, rows);
     }
 
     /// <summary>The states of the rows there are; one Windows added meanwhile comes at the end.</summary>
     private void Update(List<VpnInfo> list)
     {
+        if (_lastCard is null && list.Count > 0)
+        {
+            Build(list); // the panel said there were none
+            return;
+        }
         foreach (var v in list)
         {
             if (!_byName.TryGetValue(v.Name, out var row))
             {
-                Add(v);
+                Add(v, _lastCard!);
                 continue;
             }
             if (row.Busy) continue;
@@ -188,32 +216,29 @@ public sealed class VpnPanel
         }
     }
 
-    private static TextBlock Header(string text) => new()
-    {
-        Text = text,
-        Margin = new Thickness(14, 8, 14, 2),
-        Style = FormLook.Styled("OrkSecondaryText"),
-        FontSize = 12,
-    };
-
-    private void Add(VpnInfo v)
+    private void Add(VpnInfo v, StackPanel card)
     {
         var name = new TextBlock { Text = v.Name, TextWrapping = TextWrapping.Wrap };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
-        var toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Top };
+        var word = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Style = FormLook.Styled("OrkSecondaryText") };
+        // The knob only, "On" / "Off" before it (as the switches of the settings).
+        var toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center };
         var texts = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         texts.Children.Add(name);
         texts.Children.Add(status);
-        var grid = new Grid { Padding = new Thickness(14, 6, 6, 6), ColumnSpacing = 8 };
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        right.Children.Add(word);
+        right.Children.Add(toggle);
+        var grid = new Grid { ColumnSpacing = 10 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(texts);
-        Grid.SetColumn(toggle, 1);
-        grid.Children.Add(toggle);
-        var row = new Row { Name = v.Name, Switch = toggle, Status = status, State = v.State };
+        Grid.SetColumn(right, 1);
+        grid.Children.Add(right);
+        var row = new Row { Name = v.Name, Switch = toggle, Word = word, Status = status, State = v.State };
         toggle.Toggled += (_, _) => _ = ToggledAsync(row);
         _byName[v.Name] = row;
-        _rows.Children.Add(grid);
+        FormLook.AddRow(card, new Border { Child = grid, Padding = new Thickness(14, 8, 12, 8), MinHeight = 44 });
         Show(row);
     }
 
@@ -223,6 +248,7 @@ public sealed class VpnPanel
         row.Setting = true;
         row.Switch.IsOn = row.Busy ? row.Switch.IsOn : row.State != VpnState.Disconnected;
         row.Setting = false;
+        row.Word.Text = row.Switch.IsOn ? L.T("Common_On") : L.T("Common_Off");
         string text;
         if (row.Error is { } error && row.State == VpnState.Disconnected && !row.Busy)
         {
