@@ -197,6 +197,12 @@
             </TabView.TabStripFooter>
         </TabView>
 
+        <!-- The line under the tab bar, always and under the selected tab too (owner, 0.48): the session's own windows
+             and tabs are as light as the tab bar, and without it the two ran together. Over WinUI's own line (the same
+             last pixel of the row), from the sidebar's edge (1 into its column) to the window's right edge. -->
+        <Border x:Name="TabsLine" Grid.Row="0" Grid.Column="1" Margin="-1,0,0,0" Height="1" VerticalAlignment="Bottom"
+                IsHitTestVisible="False" Background="{ThemeResource OrkTabsLineBrush}" />
+
         <!-- The sessions and the settings: all of the area under the tabs, only the selected one visible. -->
         <!-- Square corner: a Remote Desktop window over it is square too. -->
         <Grid x:Name="SessionHost" Grid.Row="1" Grid.Column="1" />

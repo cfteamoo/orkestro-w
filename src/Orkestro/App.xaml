@@ -10,6 +10,21 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
             <!--
+              The line under the tab bar (owner, 0.48: variant 2, dark grey), solid so that it is one colour over the
+              tab bar and over the selected tab; lighter in the dark theme, so it is still seen.
+            -->
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="OrkTabsLineBrush" Color="#8A8A8A" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="OrkTabsLineBrush" Color="#6E6E6E" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="OrkTabsLineBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+            <!--
               Colours of the settings and connection windows, from the theme of the element they
               are in (Settings → General → Theme): looked up in code they came from the theme of
               Windows instead, and the dark theme got light cards.

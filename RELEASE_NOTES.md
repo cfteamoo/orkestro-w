@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.48
+
+- **A dark grey line under the tab bar**, always, under the selected tab too: a session's own
+  windows and tabs are as light as the tab bar, and the two ran together.
+
 ## 0.47
 
 - **A default password of its own for every connections file**, instead of `cloudforest`, which
