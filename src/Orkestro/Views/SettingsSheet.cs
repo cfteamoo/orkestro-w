@@ -36,6 +36,9 @@ public sealed class SettingsSheet : Sheet
 
     public SettingsView View { get; }
 
+    /// <summary>Enter: Done (owner, 0.56).</summary>
+    protected override void OnEnter() => CloseSheet();
+
     /// <summary>The keyboard comes here (Esc closes, Tab stays inside).</summary>
     public override void OnShown() => _done.Focus(FocusState.Programmatic);
 }

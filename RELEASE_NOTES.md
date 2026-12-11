@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.56
+
+- **Enter presses the main button** of the connection, folder and settings windows (Save, Done) from any
+  field: a number (the port), a list or a switch kept the key before, and the settings had no Enter at all.
+  A button still presses itself on Enter, an open list picks its item, a field of several lines starts a
+  new line.
+- **Reconnect on the "Reconnecting" screen** works as Reconnect in the tab's menu: the attempts stop and
+  the tab connects as any other connection, its VPN brought up if it has one. The attempts themselves
+  still leave the VPN alone.
+
 ## 0.55
 
 - **A dropped Remote Desktop session is brought back by the tab alone**: Microsoft's own reconnection

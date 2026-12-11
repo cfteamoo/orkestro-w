@@ -134,16 +134,11 @@ internal sealed class ConnectionSheet : Sheet
 
         Children.Add(layout);
 
-        var enter = new KeyboardAccelerator { Key = VirtualKey.Enter };
-        enter.Invoked += (_, e) =>
-        {
-            e.Handled = true;
-            Save();
-        };
-        KeyboardAccelerators.Add(enter);
-
         UpdateHeader();
     }
+
+    /// <summary>Enter: Save, from any field of any tab (0.56; before, a number box or a list kept the key).</summary>
+    protected override void OnEnter() => Save();
 
     public override void OnShown()
     {

@@ -573,12 +573,19 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         ReconnectAttempt();
     }
 
-    /// <summary>"Reconnect": the attempt under way (if any) gives way to a new one, at once.</summary>
+    /// <summary>
+    /// "Reconnect" (owner, 0.56): as Reconnect of the tab's menu — no more attempts, a connection as any other (its
+    /// VPN brought up if it has one, the address checked, signing in). The attempts themselves leave the VPN alone.
+    /// </summary>
     private void ReconnectNow()
     {
-        if (_reconnects == 0) return;
-        Log.Info("rdp reconnect: Reconnect, a new attempt now");
-        ReconnectAttempt();
+        if (_reconnects == 0 || _window.FindNode(NodeId) is not { } node) return;
+        Log.Info("rdp reconnect: Reconnect, connecting as from the tab's menu");
+        StopReconnecting();
+        // The attempt under way goes now: what it would still report (a disconnect) must not end the new connection.
+        _client?.Dispose();
+        _client = null;
+        _ = ConnectAsync(node);
     }
 
     private void CancelReconnect()
