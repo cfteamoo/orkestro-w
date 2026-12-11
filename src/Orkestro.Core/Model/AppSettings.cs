@@ -337,6 +337,17 @@ public sealed class AppSettings(JsonObject json)
         set => Json["classicMenu"] = value;
     }
 
+    /// <summary>
+    /// Settings → Appearance → Dark dividing lines: the line under the tab bar (always, under the selected tab too) and the
+    /// sidebar's edge (top to bottom) in dark grey, so a session's own light windows don't run together with the tabs.
+    /// Off by default: the owner tries it before choosing (0.48). This app's own field.
+    /// </summary>
+    public bool DarkLines
+    {
+        get => B("darkLines", false);
+        set => Json["darkLines"] = value;
+    }
+
     /// <summary>standard (as in Windows), white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>
     public string SidebarColor
     {

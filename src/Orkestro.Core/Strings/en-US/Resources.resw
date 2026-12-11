@@ -623,4 +623,6 @@ Valid until: {2}</value></data>
   <data name="Backup_NeedsPassword" xml:space="preserve"><value>This backup is locked with another password.</value></data>
   <data name="Backup_WrongPassword" xml:space="preserve"><value>Wrong password for this backup.</value></data>
   <data name="Vault_NotDefault" xml:space="preserve"><value>The default password is not in use.</value></data>
+  <data name="Appearance_DarkLines" xml:space="preserve"><value>Dark dividing lines</value></data>
+  <data name="Appearance_DarkLinesHint" xml:space="preserve"><value>The line under the tabs and the edge of the sidebar in dark grey, so that a server’s screen doesn’t run together with the tabs and the list.</value></data>
 </root>

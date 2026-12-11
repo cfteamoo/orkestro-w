@@ -219,6 +219,11 @@ public sealed partial class SettingsView : Grid
             S.ClassicMenu = v;
             await SaveAndApply();
         });
+        Toggle(L.T("Appearance_DarkLines"), L.T("Appearance_DarkLinesHint"), S.DarkLines, async v =>
+        {
+            S.DarkLines = v;
+            await SaveAndApply();
+        });
 
         Group(L.T("Appearance_List"));
         Combo(L.T("Settings_Sort"), L.T("Appearance_SortHint"), new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>

@@ -2,8 +2,10 @@
 
 ## 0.48
 
-- **A dark grey line under the tab bar**, always, under the selected tab too: a session's own
-  windows and tabs are as light as the tab bar, and the two ran together.
+- **Settings → Appearance → Dark dividing lines** (off by default, to try): a dark grey line under
+  the tab bar, always, under the selected tab too, and the sidebar's edge in the same grey from the
+  window's top to its bottom. A session's own windows and tabs are as light as the tab bar, and the
+  two ran together.
 
 ## 0.47
 
