@@ -5,6 +5,7 @@ namespace Orkestro.Rdp;
 /// <summary>
 /// The events of the Remote Desktop control (IMsTscAxEvents, a dispatch interface). Only the
 /// events used here are listed: the control calls the others by number and they are ignored.
+/// The numbers are checked against Windows' own mstscax.dll by a test (RdpEventIdsTests).
 /// </summary>
 [ComImport]
 [Guid("336D5562-EFA8-482E-8CB3-C5C0FC7A7DB6")]
@@ -22,6 +23,13 @@ public interface IRdpEvents
 
     [DispId(4)]
     void OnDisconnected(int discReason);
+
+    /// <summary>The control is about to bring a dropped session back; pArcContinueStatus: 0 automatic, 1 stop, 2 manual.</summary>
+    [DispId(17)]
+    void OnAutoReconnecting(int disconnectReason, int attemptCount, ref int pArcContinueStatus);
+
+    [DispId(33)]
+    void OnAutoReconnected();
 }
 
 [ComVisible(true)]
@@ -35,6 +43,11 @@ internal sealed class RdpEventSink(RdpClient owner) : IRdpEvents
     public void OnLoginComplete() => owner.RaiseLoginComplete();
 
     public void OnDisconnected(int discReason) => owner.RaiseDisconnected(discReason);
+
+    public void OnAutoReconnecting(int disconnectReason, int attemptCount, ref int pArcContinueStatus) =>
+        pArcContinueStatus = owner.RaiseAutoReconnecting(disconnectReason, attemptCount);
+
+    public void OnAutoReconnected() => owner.RaiseAutoReconnected();
 }
 
 /// <summary>The ActiveX control, created by its class id, with its events hooked up.</summary>

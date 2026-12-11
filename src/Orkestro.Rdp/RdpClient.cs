@@ -142,8 +142,18 @@ public sealed class RdpClient : IDisposable
     public event Action? Connected;
     public event Action? LoginComplete;
 
-    /// <summary>The reason code and Windows' own text for it.</summary>
-    public event Action<int, string>? Disconnected;
+    /// <summary>The reason code, the extended reason (ExtendedDisconnectReason) and Windows' own text for them.</summary>
+    public event Action<int, int, string>? Disconnected;
+
+    /// <summary>
+    /// A dropped session (the network, a VPN turned off) is to be brought back: its reason and the control's attempt.
+    /// The container takes the attempts over (autoReconnectContinueManual, Microsoft's way for a container's own
+    /// reconnection screen): the control makes none and shows nothing of its own; <see cref="Reconnect"/> makes one.
+    /// </summary>
+    public event Action<int, int>? AutoReconnecting;
+
+    /// <summary>The dropped session is back.</summary>
+    public event Action? AutoReconnected;
 
     public IntPtr Handle => _host.Handle;
 
@@ -409,17 +419,47 @@ public sealed class RdpClient : IDisposable
 
     internal void RaiseDisconnected(int reason)
     {
+        var extended = 0;
         string text;
         try
         {
-            text = (string)Rdp.GetErrorDescription((uint)reason, (uint)(int)Rdp.ExtendedDisconnectReason);
+            extended = (int)Rdp.ExtendedDisconnectReason;
+            text = (string)Rdp.GetErrorDescription((uint)reason, (uint)extended);
         }
         catch (Exception)
         {
             text = "";
         }
-        Trace?.Invoke($"event disconnected {reason}");
-        Disconnected?.Invoke(reason, text ?? "");
+        Trace?.Invoke($"event disconnected {reason}, extended {extended}");
+        Disconnected?.Invoke(reason, extended, text ?? "");
+    }
+
+    /// <returns>2: autoReconnectContinueManual (the container makes the attempts).</returns>
+    internal int RaiseAutoReconnecting(int reason, int attempt)
+    {
+        Trace?.Invoke($"event auto-reconnecting {reason}, attempt {attempt}: the container takes it over");
+        AutoReconnecting?.Invoke(reason, attempt);
+        return 2;
+    }
+
+    internal void RaiseAutoReconnected()
+    {
+        Trace?.Invoke("event auto-reconnected");
+        AutoReconnected?.Invoke();
+    }
+
+    /// <summary>One attempt to bring the dropped session back (after <see cref="AutoReconnecting"/>).</summary>
+    public void Reconnect()
+    {
+        try
+        {
+            Rdp.Connect();
+            Trace?.Invoke("reconnect: attempt made");
+        }
+        catch (Exception e)
+        {
+            Trace?.Invoke($"reconnect: refused ({e.GetType().Name}: {e.Message})");
+        }
     }
 
     public void Dispose()

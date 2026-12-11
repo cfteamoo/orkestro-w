@@ -338,13 +338,13 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
-    /// Settings → Appearance → VPN panel colour: tabBar (a light shade of the tab bar's colour, as it was before this
-    /// setting, 0.34), standard (Windows' own), a colour of the sidebar's list (white, gray, blue, purple, pink, red,
-    /// orange, yellow, green) or custom. This app's own field.
+    /// Settings → Appearance → VPN panel → Panel colour: standard (Windows' own, out of the box: owner, 0.53), tabBar (a
+    /// light shade of the tab bar's colour, as it was from 0.34 to 0.52), a colour of the sidebar's list (white, gray,
+    /// blue, purple, pink, red, orange, yellow, green) or custom. This app's own field.
     /// </summary>
     public string VpnPanelColor
     {
-        get => S("vpnPanelColor", "tabBar");
+        get => S("vpnPanelColor", "standard");
         set => Json["vpnPanelColor"] = value;
     }
 

@@ -634,10 +634,27 @@
   <data name="Backup_NeedsPassword" xml:space="preserve"><value>Этот бэкап закрыт другим паролем.</value></data>
   <data name="Backup_WrongPassword" xml:space="preserve"><value>Неверный пароль бэкапа.</value></data>
   <data name="Vault_NotDefault" xml:space="preserve"><value>Сейчас используется не пароль по умолчанию.</value></data>
-  <data name="Appearance_VpnPanelColor" xml:space="preserve"><value>Цвет панели VPN</value></data>
+  <data name="Appearance_VpnPanelColor" xml:space="preserve"><value>Цвет панели</value></data>
   <data name="Appearance_VpnPanel" xml:space="preserve"><value>Панель VPN</value></data>
   <data name="Appearance_VpnPanelHint" xml:space="preserve"><value>Список, как у Windows, или белые карточки, как в настройках.</value></data>
   <data name="VpnLook_List" xml:space="preserve"><value>Список</value></data>
   <data name="VpnLook_Cards" xml:space="preserve"><value>Карточки</value></data>
   <data name="Color_tabBar" xml:space="preserve"><value>Оттенок панели вкладок</value></data>
+  <data name="Appearance_VpnStyle" xml:space="preserve"><value>Стиль</value></data>
+  <data name="RdpEnd_OtherConnection" xml:space="preserve"><value>Вы отключены, так как к удалённому компьютеру выполнено другое подключение.</value></data>
+  <data name="RdpEnd_AdminDisconnected" xml:space="preserve"><value>Возможно, подключение завершил администратор. Попробуйте подключиться снова.</value></data>
+  <data name="RdpEnd_LoggedOff" xml:space="preserve"><value>Выполнен выход из удалённого компьютера: сеанс мог завершить администратор или другой пользователь.</value></data>
+  <data name="RdpEnd_Idle" xml:space="preserve"><value>Сеанс завершён, так как удалённый компьютер долго не получал от вас никаких действий.</value></data>
+  <data name="RdpEnd_WrongPassword" xml:space="preserve"><value>Неверное имя пользователя или пароль.</value></data>
+  <data name="RdpEnd_NoSuchUser" xml:space="preserve"><value>Пользователя с таким именем нет. Проверьте имя пользователя.</value></data>
+  <data name="RdpEnd_NotFound" xml:space="preserve"><value>Не найден компьютер «{0}». Проверьте имя компьютера.</value></data>
+  <data name="RdpEnd_NotReachable" xml:space="preserve"><value>Не удаётся подключиться к удалённому компьютеру. Возможные причины:
+1) удалённый доступ к серверу не включён;
+2) удалённый компьютер выключен;
+3) удалённый компьютер недоступен в сети.</value></data>
+  <data name="RdpEnd_Timeout" xml:space="preserve"><value>Компьютеры не смогли соединиться за отведённое время. Попробуйте подключиться снова.</value></data>
+  <data name="RdpEnd_ReconnectFailed" xml:space="preserve"><value>Не удалось восстановить подключение к удалённому компьютеру. Проверьте сеть или VPN.</value></data>
+  <data name="Session_EnterPassword" xml:space="preserve"><value>Ввести пароль…</value></data>
+  <data name="Session_Reconnecting" xml:space="preserve"><value>Восстановление соединения…</value></data>
+  <data name="Session_ReconnectAttempt" xml:space="preserve"><value>Подключение прервано. Попытка {0} из {1}.</value></data>
 </root>

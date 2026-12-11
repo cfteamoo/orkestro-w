@@ -1,5 +1,19 @@
 # Release notes
 
+## 0.53
+
+- **Remote Desktop says why a session ended**, under "Session ended" / "Could not connect": signed in from
+  another computer, disconnected or signed out by the administrator, idle, no such user, the computer not
+  found or not answering (each cause on its own line), a timeout. Rarer reasons keep Windows' own text;
+  signing out or disconnecting yourself says nothing more.
+- **Wrong user name or password**: "Enter password…" opens the sign-in window with the user name filled
+  in; what is typed is kept for this tab only, as with "Connect as…".
+- **A dropped connection (the network, a VPN turned off) is brought back on the tab's own screen**
+  instead of Microsoft's "Reconnecting" window: up to 5 attempts, one every 5 seconds, "Reconnect" for the
+  next one at once, "Cancel" to stop.
+- **Settings → Appearance → VPN panel**, a group of its own after the colours: Style and Panel colour.
+  The panel's colour is now Windows' own out of the box (the tab bar's shade is still in the list).
+
 ## 0.52
 
 - **Settings → Appearance → VPN panel colour**: a shade of the tab bar (as before, out of the box),

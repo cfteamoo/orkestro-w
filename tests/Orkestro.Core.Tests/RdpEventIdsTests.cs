@@ -52,3 +52,41 @@ public class RdpEventIdsTests
             Assert.True(ids.TryGetValue(name, out var real) && real == id, $"{name}: expected {id}; the control has {all}");
     }
 }
+
+public class RdpEndTests
+{
+    [Fact]
+    public void Usual_reasons_get_a_sentence_of_this_app()
+    {
+        Assert.Equal(new Orkestro.Core.Net.RdpEnd(Orkestro.Core.Net.RdpEndKind.Ended, "RdpEnd_OtherConnection", false), Orkestro.Core.Net.RdpEnds.Describe(3, 5, true));
+        Assert.Equal("RdpEnd_AdminDisconnected", Orkestro.Core.Net.RdpEnds.Describe(3, 1, true).Key);
+        Assert.Equal("RdpEnd_LoggedOff", Orkestro.Core.Net.RdpEnds.Describe(3, 2, true).Key);
+        Assert.Equal("RdpEnd_Idle", Orkestro.Core.Net.RdpEnds.Describe(3, 3, true).Key);
+        Assert.Equal("RdpEnd_NotReachable", Orkestro.Core.Net.RdpEnds.Describe(516, 0, false).Key);
+        Assert.Equal(Orkestro.Core.Net.RdpEndKind.Failed, Orkestro.Core.Net.RdpEnds.Describe(260, 0, false).Kind);
+    }
+
+    [Fact]
+    public void A_wrong_password_offers_to_type_it()
+    {
+        var end = Orkestro.Core.Net.RdpEnds.Describe(2055, 0, false);
+        Assert.Equal(Orkestro.Core.Net.RdpEndKind.WrongPassword, end.Kind);
+        Assert.Equal("RdpEnd_WrongPassword", end.Key);
+    }
+
+    [Fact]
+    public void The_users_own_sign_out_says_nothing_and_rare_reasons_keep_windows_text()
+    {
+        Assert.Equal(new Orkestro.Core.Net.RdpEnd(Orkestro.Core.Net.RdpEndKind.Ended, null, false), Orkestro.Core.Net.RdpEnds.Describe(3, 12, true));
+        Assert.Equal(new Orkestro.Core.Net.RdpEnd(Orkestro.Core.Net.RdpEndKind.Ended, null, false), Orkestro.Core.Net.RdpEnds.Describe(2, 11, true));
+        Assert.Equal(new Orkestro.Core.Net.RdpEnd(Orkestro.Core.Net.RdpEndKind.Failed, null, true), Orkestro.Core.Net.RdpEnds.Describe(1800, 0, false));
+        Assert.Equal(new Orkestro.Core.Net.RdpEnd(Orkestro.Core.Net.RdpEndKind.Ended, null, true), Orkestro.Core.Net.RdpEnds.Describe(1800, 0, true));
+    }
+
+    [Fact]
+    public void The_list_of_causes_keeps_one_cause_per_line()
+    {
+        foreach (var language in Orkestro.Core.Localization.Strings.Languages)
+            Assert.Equal(4, Orkestro.Core.Localization.Strings.Table(language)["RdpEnd_NotReachable"].Split('\n').Length);
+    }
+}

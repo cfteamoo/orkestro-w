@@ -280,9 +280,9 @@ public class VpnPlanTests
     public void The_vpn_panel_has_a_colour_of_its_own()
     {
         var settings = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
-        Assert.Equal("tabBar", settings.VpnPanelColor);
+        Assert.Equal("standard", settings.VpnPanelColor);
         Assert.Equal("list", settings.VpnPanelLook);
-        // Out of the box: the shade of the tab bar, as before the setting.
+        // The shade of the tab bar, as from 0.34 to 0.52.
         Assert.Equal(Orkestro.Core.Model.Look.PanelColor("blue", "", false), Orkestro.Core.Model.Look.VpnPanelColor("tabBar", "", "blue", "", false));
         Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("tabBar", "", "standard", "", false));
         // Windows' own, whatever the tab bar.

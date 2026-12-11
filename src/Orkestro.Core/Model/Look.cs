@@ -9,8 +9,8 @@ public static class Look
     /// <summary>"standard": as in Windows (Mica); "gray": the grey of Orkestro Classic.</summary>
     public static readonly string[] TabBarColors = ["standard", "gray", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
-    /// <summary>The VPN panel's colours: a shade of the tab bar (out of the box), Windows' own, then the sidebar's.</summary>
-    public static readonly string[] VpnPanelColors = ["tabBar", "standard", "white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+    /// <summary>The VPN panel's colours: Windows' own (out of the box), a shade of the tab bar, then the sidebar's.</summary>
+    public static readonly string[] VpnPanelColors = ["standard", "tabBar", "white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
     private static readonly Dictionary<string, string> Sidebar = new()
     {

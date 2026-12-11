@@ -219,17 +219,20 @@ public sealed partial class SettingsView : Grid
             S.ClassicMenu = v;
             await SaveAndApply();
         });
+
+        // VPN panel (owner, 0.53): its own group, right after the colours.
+        Group(L.T("Appearance_VpnPanel"));
+        Combo(L.T("Appearance_VpnStyle"), L.T("Appearance_VpnPanelHint"),
+            new[] { ("list", L.T("VpnLook_List")), ("cards", L.T("VpnLook_Cards")) }, S.VpnPanelLook, async v =>
+            {
+                S.VpnPanelLook = v;
+                await SaveAndApply();
+            });
         ColorCombo(L.T("Appearance_VpnPanelColor"), "", Look.VpnPanelColors, c => Look.VpnPanelSample(c, S.TabBarColor, S.TabBarCustomColor),
             S.VpnPanelColor, S.VpnPanelCustomColor, async (choice, custom) =>
             {
                 S.VpnPanelColor = choice;
                 if (custom is not null) S.VpnPanelCustomColor = custom;
-                await SaveAndApply();
-            });
-        Combo(L.T("Appearance_VpnPanel"), L.T("Appearance_VpnPanelHint"),
-            new[] { ("list", L.T("VpnLook_List")), ("cards", L.T("VpnLook_Cards")) }, S.VpnPanelLook, async v =>
-            {
-                S.VpnPanelLook = v;
                 await SaveAndApply();
             });
 

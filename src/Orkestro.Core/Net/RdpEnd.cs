@@ -1,0 +1,50 @@
+namespace Orkestro.Core.Net;
+
+/// <summary>How a Remote Desktop session ended (or did not start), as the tab says it.</summary>
+public enum RdpEndKind
+{
+    /// <summary>"Session ended".</summary>
+    Ended,
+
+    /// <summary>"Could not connect".</summary>
+    Failed,
+
+    /// <summary>"Could not connect" with the wrong user name or password: the tab offers to type the password.</summary>
+    WrongPassword,
+}
+
+/// <summary>
+/// What the tab says under its title: a sentence of this app's own (Key, in English and Russian, from the meaning of
+/// Microsoft's texts), Windows' own text (WindowsText: for the rarer reasons, in Windows' language), or nothing.
+/// </summary>
+public sealed record RdpEnd(RdpEndKind Kind, string? Key, bool WindowsText);
+
+public static class RdpEnds
+{
+    /// <summary>
+    /// The disconnect reason (OnDisconnected) and the extended one (ExtendedDisconnectReason). Windows' texts were
+    /// read on the owner's computer (0.53): in Windows' language, none for a wrong password (2055), and for the
+    /// user's own sign-out or disconnect an "internal error" or a list of possible causes: own sentences there.
+    /// </summary>
+    public static RdpEnd Describe(int reason, int extended, bool wasConnected)
+    {
+        switch (extended)
+        {
+            case 1: return new(RdpEndKind.Ended, "RdpEnd_AdminDisconnected", false); // exDiscReasonAPIInitiatedDisconnect
+            case 2: return new(RdpEndKind.Ended, "RdpEnd_LoggedOff", false); // exDiscReasonAPIInitiatedLogoff
+            case 3: return new(RdpEndKind.Ended, "RdpEnd_Idle", false); // exDiscReasonServerIdleTimeout
+            case 5: return new(RdpEndKind.Ended, "RdpEnd_OtherConnection", false); // exDiscReasonReplacedByOtherConnection
+            case 11 or 12: return new(RdpEndKind.Ended, null, false); // the user disconnected or signed out on the server
+        }
+        switch (reason)
+        {
+            case 1 or 2 or 3: return new(RdpEndKind.Ended, null, false); // closed here, by the user there, by the server
+            case 2055: return new(RdpEndKind.WrongPassword, "RdpEnd_WrongPassword", false);
+            case 2567: return new(RdpEndKind.Failed, "RdpEnd_NoSuchUser", false);
+            case 260: return new(RdpEndKind.Failed, "RdpEnd_NotFound", false);
+            case 516: return new(RdpEndKind.Failed, "RdpEnd_NotReachable", false);
+            case 264: return new(RdpEndKind.Failed, "RdpEnd_Timeout", false);
+        }
+        return new(wasConnected ? RdpEndKind.Ended : RdpEndKind.Failed, null, true);
+    }
+}

@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Orkestro.Core.Model;
+using Orkestro.Core.Net;
 using Orkestro.Rdp;
 using Orkestro.Services;
 
@@ -170,6 +171,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         var attempt = ++_attempt;
         _endPending = false;
         _endTicket++;
+        StopReconnecting();
+        _reconnectOver = false;
         SetLive(true);
         bool Stale() => _closing || attempt != _attempt;
         var vpn = await _window.Vpn.EnsureAsync(node, this, name => ShowStatus(L.F("Vpn_Step", name), busy: true));
@@ -251,9 +254,17 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         {
             if (ReferenceEquals(client, _client)) OnLoginComplete();
         });
-        _client.Disconnected += (reason, text) => DispatcherQueue.TryEnqueue(() =>
+        _client.Disconnected += (reason, extended, text) => DispatcherQueue.TryEnqueue(() =>
         {
-            if (ReferenceEquals(client, _client)) OnDisconnected(reason, text);
+            if (ReferenceEquals(client, _client)) OnDisconnected(reason, extended, text);
+        });
+        _client.AutoReconnecting += (reason, attempt) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(client, _client)) OnAutoReconnecting(reason, attempt);
+        });
+        _client.AutoReconnected += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(client, _client)) OnReconnected("auto-reconnected");
         });
 
         var s = _window.Settings;
@@ -494,6 +505,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _endTicket++;
             Log.Info("rdp connected after a disconnect while connecting: the server sent the connection on");
         }
+        if (_reconnects > 0) Log.Info($"rdp reconnect: connected after attempt {_reconnects}");
+        StopReconnecting();
+        _reconnectOver = false;
         _connected = true;
         _everConnected = true;
         _overlay.Visibility = Visibility.Collapsed;
@@ -501,8 +515,131 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_selected) _client?.Focus();
     }
 
-    private void OnDisconnected(int reason, string text)
+    // ---- Bringing a dropped session back (owner, 0.53): on this tab's own screen, not Microsoft's window ----
+
+    /// <summary>Attempts, as Microsoft's own reconnection window made them on the owner's computer.</summary>
+    private const int ReconnectAttempts = 5;
+
+    /// <summary>Attempts made so far; 0: not bringing a session back.</summary>
+    private int _reconnects;
+
+    /// <summary>Cancelled or given up: the disconnect that follows says nothing of its own.</summary>
+    private bool _reconnectOver;
+
+    private DispatcherQueueTimer? _reconnectTimer;
+
+    /// <summary>
+    /// The network went (a VPN turned off…): the control hands the attempts to this tab (autoReconnectContinueManual),
+    /// which shows them and makes one every 5 seconds, up to 5; "Reconnect" makes the next one at once.
+    /// </summary>
+    private void OnAutoReconnecting(int reason, int controlAttempt)
     {
+        if (_closing) return;
+        if (_reconnects > 0)
+        {
+            Log.Info($"rdp reconnect: the control reports {reason} (its attempt {controlAttempt}) during attempt {_reconnects}");
+            return;
+        }
+        Log.Info($"rdp reconnect: the connection dropped ({reason}), {ReconnectAttempts} attempts on this tab's screen");
+        _connected = false;
+        _loginDone = false;
+        _scaleTimer.Stop();
+        UpdateNative();
+        if (_reconnectTimer is null)
+        {
+            _reconnectTimer = DispatcherQueue.CreateTimer();
+            _reconnectTimer.Interval = TimeSpan.FromSeconds(5);
+            _reconnectTimer.IsRepeating = false;
+            _reconnectTimer.Tick += (_, _) => ReconnectTick();
+        }
+        ReconnectAttempt();
+    }
+
+    private void ReconnectAttempt()
+    {
+        if (_client is null) return;
+        _reconnects = Math.Min(_reconnects + 1, ReconnectAttempts);
+        Log.Info($"rdp reconnect: attempt {_reconnects} of {ReconnectAttempts}");
+        ShowStatus(L.T("Session_Reconnecting"), busy: true, details: L.F("Session_ReconnectAttempt", _reconnects, ReconnectAttempts),
+            reconnectNow: ReconnectNow, cancel: CancelReconnect);
+        _client.Reconnect();
+        _reconnectTimer?.Stop();
+        _reconnectTimer?.Start();
+    }
+
+    /// <summary>Every 5 seconds: still connecting — wait; not connected — the next attempt, or the end after the last.</summary>
+    private void ReconnectTick()
+    {
+        if (_closing || _reconnects == 0 || _client is null) return;
+        switch (_client.State)
+        {
+            case 1:
+                OnReconnected("connected");
+                return;
+            case 2:
+                _reconnectTimer?.Start();
+                return;
+        }
+        if (_reconnects >= ReconnectAttempts)
+        {
+            Log.Info("rdp reconnect: every attempt failed");
+            EndReconnecting(L.T("RdpEnd_ReconnectFailed"));
+            return;
+        }
+        ReconnectAttempt();
+    }
+
+    private void ReconnectNow()
+    {
+        if (_reconnects == 0 || _client is null) return;
+        if (_client.State != 0)
+        {
+            Log.Info("rdp reconnect: Reconnect while an attempt is under way");
+            return;
+        }
+        Log.Info("rdp reconnect: Reconnect, the next attempt now");
+        ReconnectAttempt();
+    }
+
+    private void CancelReconnect()
+    {
+        if (_reconnects == 0) return;
+        Log.Info("rdp reconnect: cancelled");
+        EndReconnecting("");
+    }
+
+    private void EndReconnecting(string details)
+    {
+        StopReconnecting();
+        _reconnectOver = true;
+        _client?.Disconnect();
+        ShowStatus(L.T("Session_Ended"), busy: false, details: details, canReconnect: true);
+    }
+
+    private void OnReconnected(string how)
+    {
+        if (_reconnects == 0) return;
+        Log.Info($"rdp reconnect: {how}");
+        OnConnected();
+    }
+
+    private void StopReconnecting()
+    {
+        _reconnects = 0;
+        _reconnectTimer?.Stop();
+    }
+
+    private void OnDisconnected(int reason, int extended, string text)
+    {
+        if (_reconnects > 0 || _reconnectOver)
+        {
+            // An attempt failed (the next one comes from the timer), or the end is already on the screen.
+            Log.Info($"rdp disconnected {reason}, extended {extended}, while bringing the session back");
+            _connected = false;
+            UpdateNative();
+            if (_reconnects == 0) _reconnectOver = false;
+            return;
+        }
         var wasConnected = _connected;
         _connected = false;
         _loginDone = false;
@@ -510,10 +647,10 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _snapshot.Source = null;
         UpdateNative();
         if (_closing) return;
-        Log.Info($"rdp disconnected {reason}");
+        Log.Info($"rdp disconnected {reason}, extended {extended}");
         if (wasConnected)
         {
-            ShowEnd(wasConnected, reason, text);
+            ShowEnd(wasConnected, reason, extended, text);
             return;
         }
         // Before the session is there, the server may send the connection on (to another server of
@@ -521,7 +658,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         // moment later by itself, with no new connect. So the end is shown only if nothing comes
         // within a second; shown at once, "Session ended" flashed for a moment.
         _endPending = true;
-        _ = ShowEndLaterAsync(_client, ++_endTicket, _attempt, reason, text);
+        _ = ShowEndLaterAsync(_client, ++_endTicket, _attempt, reason, extended, text);
     }
 
     private bool _endPending;
@@ -529,7 +666,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     /// <summary>A pending end is called off by every newer event (connected, a new attempt).</summary>
     private int _endTicket;
 
-    private async Task ShowEndLaterAsync(RdpClient? client, int ticket, int attempt, int reason, string text)
+    private async Task ShowEndLaterAsync(RdpClient? client, int ticket, int attempt, int reason, int extended, string text)
     {
         await Task.Delay(1000);
         if (_closing || ticket != _endTicket || attempt != _attempt || !ReferenceEquals(client, _client)) return;
@@ -540,16 +677,41 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             Log.Info($"rdp disconnected {reason} while connecting, the client goes on ({(state == 1 ? "connected" : "connecting")}): not an end");
             return;
         }
-        ShowEnd(false, reason, text);
+        ShowEnd(false, reason, extended, text);
     }
 
-    private void ShowEnd(bool wasConnected, int reason, string text)
+    /// <summary>
+    /// The end and its reason under the title (owner, 0.53): this app's own sentence for the usual reasons, Windows'
+    /// own text for the rarer ones, nothing where the user did it himself; a wrong password offers to type it.
+    /// </summary>
+    private void ShowEnd(bool wasConnected, int reason, int extended, string text)
     {
-        // 1: closed here, 2: by the user on the server, 3: by the server.
-        if (wasConnected || reason is 1 or 2 or 3)
-            ShowStatus(L.T("Session_Ended"), busy: false, details: reason is 1 or 2 or 3 ? "" : text, canReconnect: true);
-        else
-            ShowStatus(L.T("Session_Failed"), busy: false, details: text.Length > 0 ? text : L.F("Rdp_Code", reason), canReconnect: true);
+        var end = RdpEnds.Describe(reason, extended, wasConnected);
+        var details = end.Key is { } key
+            ? (key == "RdpEnd_NotFound" ? L.F(key, _window.FindNode(NodeId)?.Host ?? "") : L.T(key))
+            : end.WindowsText ? (text.Trim().Length > 0 ? text.Trim() : L.F("Rdp_Code", reason)) : "";
+        Log.Info($"rdp end: {end.Kind}, {(end.Key ?? (end.WindowsText ? "windows text" : "no text"))}");
+        var title = end.Kind == RdpEndKind.Ended ? L.T("Session_Ended") : L.T("Session_Failed");
+        ShowStatus(title, busy: false, details: details, canReconnect: true, enterPassword: end.Kind == RdpEndKind.WrongPassword);
+    }
+
+    /// <summary>
+    /// "Enter password…" after a wrong one (owner, 0.53): the sign-in window with the user name filled in and the
+    /// password empty; what is typed is kept in memory for this tab only, as with "Connect as…".
+    /// </summary>
+    private async Task EnterPasswordAsync()
+    {
+        if (_window.FindNode(NodeId) is not { } node) return;
+        var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, _credentials?.User ?? node.Username, _credentials?.Domain ?? node.Domain);
+        if (c is null || _closing) return;
+        _credentials = c.Value;
+        if (SignIn is { } typed)
+        {
+            typed.Set(c.Value.User, c.Value.Domain, c.Value.Password);
+            _window.SignInTyped();
+        }
+        Log.Info("rdp: password typed after a wrong one");
+        await ConnectAsync(node);
     }
 
     /// <summary>A new tab is a session being opened.</summary>
@@ -565,7 +727,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     }
 
     /// <summary>A step under way (busy) keeps the session live; an end or a failure (not busy) does not.</summary>
-    private void ShowStatus(string title, bool busy, string details = "", bool canReconnect = false)
+    private void ShowStatus(string title, bool busy, string details = "", bool canReconnect = false,
+        bool enterPassword = false, Action? reconnectNow = null, Action? cancel = null)
     {
         SetLive(busy);
         _overlay.Visibility = Visibility.Visible;
@@ -573,22 +736,44 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _title.Text = title;
         _details.Text = details;
         _details.Visibility = details.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Several lines (a list of causes): from the left, each on its own line, as Microsoft's own windows have it.
+        _details.TextAlignment = details.Contains('\n') ? TextAlignment.Left : TextAlignment.Center;
         _buttons.Children.Clear();
-        if (!busy)
+        if (busy)
         {
-            if (canReconnect)
+            // Bringing a dropped session back: the next attempt at once, or no more.
+            if (reconnectNow is not null)
             {
-                var again = new Button { Content = L.T("Session_Reconnect"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-                again.Click += (_, _) =>
-                {
-                    if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
-                };
-                _buttons.Children.Add(again);
+                var now = new Button { Content = L.T("Session_Reconnect"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+                now.Click += (_, _) => reconnectNow();
+                _buttons.Children.Add(now);
             }
-            var close = new Button { Content = L.T("Session_Close") };
-            close.Click += (_, _) => _window.CloseTab(this);
-            _buttons.Children.Add(close);
+            if (cancel is not null)
+            {
+                var stop = new Button { Content = L.T("Common_Cancel") };
+                stop.Click += (_, _) => cancel();
+                _buttons.Children.Add(stop);
+            }
+            return;
         }
+        if (enterPassword)
+        {
+            var type = new Button { Content = L.T("Session_EnterPassword"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            type.Click += (_, _) => _ = EnterPasswordAsync();
+            _buttons.Children.Add(type);
+        }
+        else if (canReconnect)
+        {
+            var again = new Button { Content = L.T("Session_Reconnect"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            again.Click += (_, _) =>
+            {
+                if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
+            };
+            _buttons.Children.Add(again);
+        }
+        var close = new Button { Content = L.T("Session_Close") };
+        close.Click += (_, _) => _window.CloseTab(this);
+        _buttons.Children.Add(close);
     }
 
     /// <summary>
