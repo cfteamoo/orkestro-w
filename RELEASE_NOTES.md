@@ -1,5 +1,23 @@
 # Release notes
 
+## 0.47
+
+- **A default password of its own for every connections file**, instead of `cloudforest`, which
+  everyone had. The program makes it (20 letters and digits) and remembers it on this computer; it
+  is kept next to the backups in `Connections-password-<computer>.txt` (the password only), so the
+  backups still open if this computer's copy is lost. A file on `cloudforest` moves to a password of
+  its own at the first start, its backups with it. The password file is checked at every start and
+  before every backup, moves with the backups, and comes back if deleted; "Keep" never deletes it.
+  Whoever has the backup folder can open the backups: Settings → Security says so.
+- **Set your own password** removes the default password's file once every backup is re-encrypted,
+  and offers to copy the previous password for backups copied elsewhere. "Back to the default
+  password" is gone.
+- **Restoring a backup never changes the file's password**: the backup is re-encrypted with the
+  current one. A backup locked with a password the program doesn't know asks for it.
+- **Backup folder**: Change… moves the backups (and the password file) without a question, and
+  warns when the new folder already has backups ("Keep" counts them too). Backups made in the
+  default folder while the chosen one couldn't be reached move back to it.
+
 ## 0.46
 
 - **RDP tabs work on Windows Server 2019.** Its Remote Desktop client lists the newest control

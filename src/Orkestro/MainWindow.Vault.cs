@@ -202,20 +202,41 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// A file without a password (a new installation, or one from before 0.42) gets the default password, without
-    /// a question (owner, 0.42: there is always a password, as in Orkestro X). Not while Orkestro Classic has the
-    /// file open: then at the next start.
+    /// A file without a password (a new installation, or one from before 0.42) or with the old shared one (0.42-0.46)
+    /// gets a default password of its own, without a question (owner, 0.47); then, at every start, its password file
+    /// next to the backups is checked (automatic backups may be off). Not while Orkestro Classic has the file open:
+    /// then at the next start.
     /// </summary>
     private async Task EnsurePasswordAsync()
     {
-        if (!_store.IsOpen || _store.Status != VaultStatus.Unlocked || _store.HasMasterPassword || _store.ReadOnly) return;
+        if (!_store.IsOpen || _store.Status != VaultStatus.Unlocked || _store.ReadOnly) return;
         try
         {
-            if (await _store.EnsurePasswordAsync()) Log.Info("password: the default password locks the file and the backups now");
+            if (await _store.EnsurePasswordAsync()) Log.Info("password: a default password of its own locks the file and the backups now");
+            await _store.EnsurePasswordFileAsync();
         }
         catch (Exception e)
         {
             Log.Error("default password", e);
+        }
+    }
+
+    /// <summary>
+    /// The backup folder again, and the backups made in the default folder while the chosen one couldn't be reached
+    /// come back to it with their password files (owner, 0.47, as in Orkestro X).
+    /// </summary>
+    public async Task GatherBackupsAsync()
+    {
+        var dir = RefreshBackupFolder();
+        if (AppPaths.SamePath(dir, AppPaths.DefaultBackupFolder)) return;
+        try
+        {
+            var moved = await _store.GatherBackupsAsync(AppPaths.DefaultBackupFolder);
+            if (moved > 0) Log.Info($"backups: {moved} came back from the default folder");
+        }
+        catch (Exception e)
+        {
+            Log.Error("gather backups", e);
         }
     }
 
@@ -245,13 +266,43 @@ public sealed partial class MainWindow
         return dir;
     }
 
-    /// <summary>Restore a backup (from the settings): the tree shows the restored file.</summary>
+    /// <summary>
+    /// Restore a backup (from the settings): the tree shows the restored file. A backup with a password the program
+    /// doesn't know asks for it (owner, 0.47).
+    /// </summary>
     public async Task<bool> RestoreBackupAsync(string name)
     {
         if (!EnsureWritable()) return false;
         try
         {
-            var status = await _store.RestoreBackupAsync(name);
+            VaultStatus status;
+            try
+            {
+                status = await _store.RestoreBackupAsync(name);
+            }
+            catch (VaultException e) when (e.Key == "Backup_NeedsPassword")
+            {
+                VaultStatus? restored = null;
+                var ok = await Dialogs.PasswordAsync(L.T("Backup_RestoreTitle"), L.T("Backup_NeedsPasswordNote"), L.T("Backup_Restore"), async pw =>
+                {
+                    try
+                    {
+                        restored = await _store.RestoreBackupAsync(name, pw);
+                        return null;
+                    }
+                    catch (VaultException w)
+                    {
+                        return w.Key == "Backup_WrongPassword" ? L.T("Lock_Wrong") : L.T(w.Key);
+                    }
+                    catch (Exception w)
+                    {
+                        Log.Error("restore", w);
+                        return w.Message;
+                    }
+                });
+                if (!ok || restored is not { } r) return false;
+                status = r;
+            }
             ApplySettingsToUi();
             if (status == VaultStatus.Locked)
             {

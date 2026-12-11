@@ -23,6 +23,12 @@ public sealed record VaultPaths(string Vault, string KeyFile, string BackupDir, 
 
     /// <summary>0.40-0.41's copy, encrypted by Windows (DPAPI), or "off": moved to <see cref="MasterKeyFile"/>.</summary>
     public string OldRememberedKeyFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "remembered.key");
+
+    /// <summary>
+    /// This computer's copy of the file's default password (0.47), so that the password file next to the backups can be
+    /// written again when it is deleted or the backups go elsewhere: the key in master.key can't give the password back.
+    /// </summary>
+    public string DefaultPasswordFile => Path.Combine(Path.GetDirectoryName(KeyFile) ?? "", "default-password");
 }
 
 public enum VaultStatus
@@ -101,10 +107,30 @@ public sealed class VaultException(string key) : Exception(key)
 public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKeyProtection = null)
 {
     /// <summary>
-    /// The password of every file until its user sets their own, the same in Orkestro X (owner, 0.42).
-    /// Anyone with the program knows it: Settings → Security says so.
+    /// The password every file had until its user set their own, the same in Orkestro X (0.42-0.46). Since 0.47 each
+    /// file gets its own default password (<see cref="DefaultPasswordText"/>); this one is still tried when a file or a
+    /// backup is opened (an older version's, or the Mac's), and a file found with it moves to a password of its own.
     /// </summary>
     public const string DefaultPassword = "cloudforest";
+
+    /// <summary>
+    /// What this computer is called in its password file's name (two computers writing backups to one folder each keep
+    /// their own). Windows' computer name; the tests set another.
+    /// </summary>
+    public string ComputerName { get; set; } = Environment.MachineName;
+
+    /// <summary>
+    /// Another folder whose password files open the file too: the default backup folder while a chosen one is used
+    /// (backups and their password file stay there while the chosen one can't be reached).
+    /// </summary>
+    public string? OtherBackupDir { get; set; }
+
+    private static readonly Regex PasswordFileName = new(@"^Connections-password-.+\.txt$", RegexOptions.IgnoreCase);
+
+    private static readonly Regex DefaultPasswordShape = new("^[a-z0-9]{5}(-[a-z0-9]{5}){3}$");
+
+    private byte[]? _defaultTextKey;
+    private string? _defaultText;
 
     /// <summary>0.40-0.41's remembered key file's content when the user chose not to remember the password.</summary>
     private const string OldRememberOff = "off";
@@ -149,8 +175,38 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     /// <summary>The user chose not to remember the password on this computer.</summary>
     public bool RememberTurnedOff => System.IO.File.Exists(Paths.RememberOffFile);
 
-    /// <summary>The file is open with the default password (Settings → Security offers to set one's own).</summary>
-    public bool UsesDefaultPassword
+    /// <summary>
+    /// The file is open with its default password, or with the old shared one before the move (Settings → Security
+    /// offers to set one's own; ☰ → Lock is hidden: the password lies next to the backups).
+    /// </summary>
+    public bool UsesDefaultPassword => DefaultPasswordText is not null || UsesOldDefaultPassword;
+
+    /// <summary>
+    /// The file's default password (owner, 0.47: made by the program for this file, kept in a text file next to the
+    /// backups) when the file is open with it; null with one's own password, or with the old shared one.
+    /// </summary>
+    public string? DefaultPasswordText
+    {
+        get
+        {
+            if (_key is null || _file?.Kdf is not { } kdf) return null;
+            if (ReferenceEquals(_defaultTextKey, _key)) return _defaultText;
+            _defaultText = null;
+            foreach (var text in DefaultPasswordCandidates())
+            {
+                if (CryptographicOperations.FixedTimeEquals(_key, VaultCrypto.DeriveKey(text, kdf)))
+                {
+                    _defaultText = text;
+                    break;
+                }
+            }
+            _defaultTextKey = _key;
+            return _defaultText;
+        }
+    }
+
+    /// <summary>The file is open with <see cref="DefaultPassword"/> (cloudforest): it moves to a password of its own.</summary>
+    public bool UsesOldDefaultPassword
     {
         get
         {
@@ -265,15 +321,180 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     }
 
     /// <summary>
-    /// A file without a password (made new, or from before 0.42) gets the default one: the file and every backup
-    /// the keys open are re-encrypted with it and the key files removed, as when a master password is turned
-    /// on; this computer remembers it. False when it already had one.
+    /// A file without a password (made new, or from before 0.42) or with the old shared one (cloudforest, 0.42-0.46)
+    /// gets a default password of its own (owner, 0.47): the file and every backup it opens are re-encrypted with it,
+    /// as for a password change; this computer remembers it, and it is written next to the backups. The password is
+    /// written down before anything changes, so it is never lost (a second try takes the same one). False when the
+    /// file already had a password of its own or its default one.
     /// </summary>
     public async Task<bool> EnsurePasswordAsync()
     {
-        if (File.Kdf is not null) return false;
-        await EnableMasterPasswordAsync(DefaultPassword, remember: true);
+        RequireKey();
+        var fromOld = File.Kdf is not null && UsesOldDefaultPassword;
+        if (File.Kdf is not null && !fromOld) return false;
+        var text = ReadPasswordText(Paths.DefaultPasswordFile) is { } kept && DefaultPasswordShape.IsMatch(kept) ? kept : NewDefaultPassword();
+        await WriteAtomicAsync(Paths.DefaultPasswordFile, text);
+        await WritePasswordFileAsync(text, cleanUp: false);
+        if (fromOld)
+        {
+            await ChangeMasterPasswordAsync(DefaultPassword, text);
+            await TryRememberAsync(RequireKey(), true);
+        }
+        else
+        {
+            await EnableMasterPasswordAsync(text, remember: true);
+        }
+        _defaultText = text;
+        _defaultTextKey = _key;
+        await EnsurePasswordFileAsync();
         return true;
+    }
+
+    /// <summary>A new default password: 20 letters and digits that can't be taken for one another, in groups of five.</summary>
+    public static string NewDefaultPassword()
+    {
+        const string alphabet = "abcdefghjkmnpqrstuvwxyz23456789";
+        var text = new System.Text.StringBuilder();
+        for (var i = 0; i < 20; i++)
+        {
+            if (i > 0 && i % 5 == 0) text.Append('-');
+            text.Append(alphabet[RandomNumberGenerator.GetInt32(alphabet.Length)]);
+        }
+        return text.ToString();
+    }
+
+    /// <summary>
+    /// With the default password: this computer's copy of it is there, and so is its password file in the backup folder,
+    /// holding it; other password files there with the same password (from an earlier name of this computer) go. At
+    /// every start and before every backup (owner, 0.47: automatic backups can be off). With one's own password: nothing.
+    /// </summary>
+    public async Task EnsurePasswordFileAsync()
+    {
+        if (DefaultPasswordText is not { } text) return;
+        await TrySaveDefaultPasswordAsync(text);
+        await WritePasswordFileAsync(text, cleanUp: true);
+    }
+
+    /// <summary>
+    /// Settings → Security → Set your own password…, from the default one: the file and the backups are re-encrypted
+    /// with it and this computer remembers it. The default password's file goes only when every backup it opened was
+    /// re-encrypted; else it stays, or those backups could never be opened (owner, 0.47). The old password (for backups
+    /// copied elsewhere before) and the number of backups left as they were.
+    /// </summary>
+    public async Task<(string Old, int Skipped)> SetOwnPasswordAsync(string password)
+    {
+        var old = DefaultPasswordText ?? (UsesOldDefaultPassword ? DefaultPassword : throw new VaultException("Vault_NotDefault"));
+        var skipped = await ChangeMasterPasswordAsync(old, password);
+        await TryRememberAsync(RequireKey(), true);
+        DeleteIfExists(Paths.DefaultPasswordFile);
+        if (skipped == 0)
+        {
+            foreach (var f in PasswordFilesIn(Paths.BackupDir))
+            {
+                if (ReadPasswordText(f) == old) DeleteIfExists(f);
+            }
+        }
+        _defaultText = null;
+        _defaultTextKey = _key;
+        return (old, skipped);
+    }
+
+    /// <summary>The password files in a folder: <c>Connections-password-&lt;computer&gt;.txt</c>, holding only the password.</summary>
+    public static List<string> PasswordFilesIn(string? dir)
+    {
+        if (dir is null || !Directory.Exists(dir)) return [];
+        try
+        {
+            return Directory.EnumerateFiles(dir).Where(p => PasswordFileName.IsMatch(Path.GetFileName(p))).Order(StringComparer.Ordinal).ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    /// <summary>This computer's password file in <paramref name="dir"/>.</summary>
+    public string PasswordFileIn(string dir)
+    {
+        var name = new string(ComputerName.Select(c => c < ' ' || "\\/:*?\"<>|".Contains(c) ? '_' : c).ToArray()).Trim().TrimEnd('.');
+        return Path.Combine(dir, $"Connections-password-{(name.Length > 0 ? name : "computer")}.txt");
+    }
+
+    /// <summary>A password file's password (spaces and line ends around it dropped: it may have been edited by hand).</summary>
+    public static string? ReadPasswordText(string path)
+    {
+        try
+        {
+            if (!System.IO.File.Exists(path)) return null;
+            var text = System.IO.File.ReadAllText(path).Trim();
+            return text.Length > 0 ? text : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The default passwords there are: this computer's copy, then the password files next to the backups.</summary>
+    private IEnumerable<string> DefaultPasswordCandidates()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        if (ReadPasswordText(Paths.DefaultPasswordFile) is { } own && seen.Add(own)) yield return own;
+        foreach (var dir in new[] { Paths.BackupDir, OtherBackupDir })
+        {
+            foreach (var f in PasswordFilesIn(dir))
+            {
+                if (ReadPasswordText(f) is { } text && seen.Add(text)) yield return text;
+            }
+        }
+    }
+
+    private async Task TrySaveDefaultPasswordAsync(string text)
+    {
+        try
+        {
+            if (ReadPasswordText(Paths.DefaultPasswordFile) != text) await WriteAtomicAsync(Paths.DefaultPasswordFile, text);
+        }
+        catch (Exception)
+        {
+            // the password file next to the backups still has it
+        }
+    }
+
+    /// <summary>
+    /// This computer's password file in the backup folder holds <paramref name="text"/>. One there with another default
+    /// password under this computer's name (an earlier installation's, say) is not overwritten but moved aside: its
+    /// backups still need it. cleanUp: other files with this same password go (an earlier name of this computer).
+    /// </summary>
+    private async Task WritePasswordFileAsync(string text, bool cleanUp)
+    {
+        var dir = Paths.BackupDir;
+        Directory.CreateDirectory(dir);
+        var mine = PasswordFileIn(dir);
+        var there = ReadPasswordText(mine);
+        if (there != text)
+        {
+            if (there is not null && DefaultPasswordShape.IsMatch(there)) System.IO.File.Move(mine, FreeName(mine));
+            await WriteAtomicAsync(mine, text);
+        }
+        if (!cleanUp) return;
+        foreach (var f in PasswordFilesIn(dir))
+        {
+            if (!string.Equals(Path.GetFileName(f), Path.GetFileName(mine), StringComparison.OrdinalIgnoreCase) && ReadPasswordText(f) == text) DeleteIfExists(f);
+        }
+    }
+
+    /// <summary>"name.txt" → "name-2.txt", "name-3.txt"…: the first one not taken.</summary>
+    private static string FreeName(string path)
+    {
+        var dir = Path.GetDirectoryName(path)!;
+        var stem = Path.GetFileNameWithoutExtension(path);
+        var ext = Path.GetExtension(path);
+        for (var n = 2; ; n++)
+        {
+            var next = Path.Combine(dir, $"{stem}-{n}{ext}");
+            if (!System.IO.File.Exists(next)) return next;
+        }
     }
 
     /// <summary>Settings → Security → Remember the password on this computer: keep a copy of the key here, or not.</summary>
@@ -390,8 +611,11 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         Remembered = RememberedKeyState.NotUsed;
     }
 
-    /// <summary>Change the master password; the current one is checked first.</summary>
-    public async Task ChangeMasterPasswordAsync(string current, string password)
+    /// <summary>
+    /// Change the master password; the current one is checked first. The number of backups left as they were (a
+    /// password in them that doesn't open).
+    /// </summary>
+    public async Task<int> ChangeMasterPasswordAsync(string current, string password)
     {
         var oldKey = RequireKey();
         RequireWritable();
@@ -400,15 +624,16 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         if (!VaultCrypto.CheckKey(File.Sentinel, check)) throw new WrongPasswordException();
         var newKdf = KdfParams.CreateNew();
         var newKey = await VaultCrypto.DeriveKeyAsync(password, newKdf);
-        var (backups, _) = await PrepareBackupsAsync([oldKey], newKey, newKdf);
+        var (backups, skipped) = await PrepareBackupsAsync([oldKey], newKey, newKdf);
         var next = Rekeyed(backups, oldKey, newKey, newKdf);
         CommitBackups(backups);
         await WriteAsync(next.Serialize());
         _file = next;
         _key = newKey;
         NoteUnreadable();
-        // A remembered copy follows the new password; the default one is always remembered (nothing to keep secret).
-        if (IsRemembered || password == DefaultPassword) await TryRememberAsync(newKey, true);
+        // A remembered copy follows the new password.
+        if (IsRemembered) await TryRememberAsync(newKey, true);
+        return skipped;
     }
 
     /// <summary>
@@ -502,6 +727,14 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     public async Task<string> BackupAsync(string label, int? keep = null)
     {
         Directory.CreateDirectory(Paths.BackupDir);
+        try
+        {
+            await EnsurePasswordFileAsync();
+        }
+        catch (Exception)
+        {
+            // the backup still goes; the next start writes the password file again
+        }
         var safe = Regex.Replace(label, @"[^\w.-]", "_", RegexOptions.ECMAScript);
         // Two backups within one millisecond (a new version and an automatic one at the start) would get the same
         // name: the later one moves on by a millisecond.
@@ -524,29 +757,89 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     public void UseBackupDir(string dir) => Paths = Paths with { BackupDir = dir };
 
     /// <summary>
-    /// Every backup moves to <paramref name="dir"/>, where backups are made from now on. All are copied first and the
-    /// old ones removed only when every copy is there; if a copy fails, the copies go and nothing changes. A backup
-    /// of the same name already there is kept and the old one left where it was. Other files of either folder are
-    /// not touched. The number of backups moved.
+    /// Every backup and every password file moves to <paramref name="dir"/>, where backups are made from now on (owner,
+    /// 0.47: without a question). All are copied first and the old ones removed only when every copy is there; if a copy
+    /// fails, the copies go and nothing changes. A backup of the same name already there is kept and the old one left
+    /// where it was; a password file of the same name with the same password just goes, one with another password
+    /// moves in under a free name. Other files of either folder are not touched. The number of backups moved.
     /// </summary>
     public async Task<int> MoveBackupsAsync(string dir)
     {
-        var from = Paths.BackupDir;
-        if (string.Equals(Path.GetFullPath(from).TrimEnd('\\', '/'), Path.GetFullPath(dir).TrimEnd('\\', '/'), StringComparison.OrdinalIgnoreCase))
+        if (SameDir(Paths.BackupDir, dir))
         {
             UseBackupDir(dir);
             return 0;
         }
-        Directory.CreateDirectory(dir);
-        var copied = new List<(string From, string To)>();
+        var moved = await MoveBackupFilesAsync(Paths.BackupDir, dir);
+        UseBackupDir(dir);
+        await EnsurePasswordFileAsync();
+        return moved;
+    }
+
+    /// <summary>
+    /// The backups made in <paramref name="dir"/> (the default folder) while the chosen one couldn't be reached come
+    /// back to the backup folder with their password files, as in Orkestro X (owner, 0.47). The number moved.
+    /// </summary>
+    public async Task<int> GatherBackupsAsync(string dir)
+    {
+        if (SameDir(Paths.BackupDir, dir) || !Directory.Exists(dir)) return 0;
+        if (BackupNamesIn(dir).Count == 0 && PasswordFilesIn(dir).Count == 0) return 0;
+        var moved = await MoveBackupFilesAsync(dir, Paths.BackupDir);
+        await EnsurePasswordFileAsync();
+        return moved;
+    }
+
+    /// <summary>How many backups a folder holds (Settings → Backups → Change… warns about them).</summary>
+    public static int CountBackupsIn(string dir) => BackupNamesIn(dir).Count;
+
+    private static bool SameDir(string a, string b) =>
+        string.Equals(Path.GetFullPath(a).TrimEnd('\\', '/'), Path.GetFullPath(b).TrimEnd('\\', '/'),
+            OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
+    private static List<string> BackupNamesIn(string dir)
+    {
+        if (!Directory.Exists(dir)) return [];
         try
         {
-            foreach (var b in await ListBackupsAsync())
+            return Directory.EnumerateFiles(dir).Select(Path.GetFileName).OfType<string>()
+                .Where(n => BackupName.Match(n) is { Success: true } m && StampTime(m.Groups[1].Value) is not null).ToList();
+        }
+        catch (Exception)
+        {
+            return [];
+        }
+    }
+
+    private static async Task<int> MoveBackupFilesAsync(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        var copied = new List<(string From, string To)>();
+        var same = new List<string>();
+        var backups = 0;
+        try
+        {
+            foreach (var name in BackupNamesIn(from))
             {
-                var source = Path.Combine(from, b.Name);
-                var target = Path.Combine(dir, b.Name);
+                var target = Path.Combine(to, name);
                 if (System.IO.File.Exists(target)) continue;
+                var source = Path.Combine(from, name);
                 await Task.Run(() => System.IO.File.Copy(source, target));
+                copied.Add((source, target));
+                backups++;
+            }
+            foreach (var source in PasswordFilesIn(from))
+            {
+                var target = Path.Combine(to, Path.GetFileName(source));
+                if (System.IO.File.Exists(target))
+                {
+                    if (ReadPasswordText(target) == ReadPasswordText(source))
+                    {
+                        same.Add(source);
+                        continue;
+                    }
+                    target = FreeName(target);
+                }
+                System.IO.File.Copy(source, target);
                 copied.Add((source, target));
             }
         }
@@ -555,9 +848,9 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
             foreach (var c in copied) DeleteIfExists(c.To);
             throw;
         }
-        UseBackupDir(dir);
         foreach (var c in copied) DeleteIfExists(c.From);
-        return copied.Count;
+        foreach (var f in same) DeleteIfExists(f);
+        return backups;
     }
 
     public async Task<List<BackupInfo>> ListBackupsAsync()
@@ -631,30 +924,25 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     }
 
     /// <summary>
-    /// Restore a backup: the current file is backed up first ("restore"), then replaced and opened
-    /// again. A backup that can't be opened here (damaged, or made with another key) is refused
-    /// before anything changes. One made with a key this computer had before comes back as it is
-    /// and its key becomes the current one; the current key joins the old ones.
+    /// Restore a backup: the current file is backed up first ("restore"), then the backup's connections take its place,
+    /// re-encrypted with the current password, which never changes (owner, 0.47: else the password file would no
+    /// longer open the other backups). The backup is read with the current key, a key this computer had (no password),
+    /// a default password (this computer's, the password files', the old shared one) or <paramref name="password"/>.
+    /// None fits: Backup_NeedsPassword (the window asks for its password), Backup_WrongPassword (the one given
+    /// doesn't open it) or Backup_OtherKey; nothing has changed then.
     /// </summary>
-    public async Task<VaultStatus> RestoreBackupAsync(string name)
+    public async Task<VaultStatus> RestoreBackupAsync(string name, string? password = null)
     {
         RequireWritable();
+        var current = RequireKey();
         if (!BackupName.IsMatch(name) || Path.GetFileName(name) != name) throw new ArgumentException("invalid backup name", nameof(name));
-        var text = await System.IO.File.ReadAllTextAsync(Path.Combine(Paths.BackupDir, name));
-        var file = VaultFile.Parse(text);
-        byte[]? switchTo = null;
-        if (file.Kdf is null)
-        {
-            var key = await ReadKeyFileAsync();
-            if (key is null || !VaultCrypto.CheckKey(file.Sentinel, key))
-            {
-                switchTo = (await OldKeysAsync()).FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k))
-                    ?? throw new VaultException("Backup_OtherKey");
-            }
-        }
+        var file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(Paths.BackupDir, name)));
+        var key = await BackupKeyAsync(file, current, password);
+        var next = RekeyFile(file, key, current, []);
+        next.Kdf = File.Kdf;
+        next.Settings.MasterPassword = File.Kdf is not null;
         if (System.IO.File.Exists(Paths.Vault)) await BackupAsync("restore");
-        // The key first: if the file write fails, opening still finds the current file's key among the old.
-        if (switchTo is not null) await MakeCurrentKeyAsync(switchTo);
+        var text = next.Serialize();
         await _writing.WaitAsync();
         try
         {
@@ -665,7 +953,31 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         {
             _writing.Release();
         }
-        return await OpenAsync();
+        _file = VaultFile.Parse(text);
+        NoteUnreadable();
+        return Status;
+    }
+
+    private async Task<byte[]> BackupKeyAsync(VaultFile file, byte[] current, string? password)
+    {
+        if (VaultCrypto.CheckKey(file.Sentinel, current)) return current;
+        if (file.Kdf is null)
+        {
+            var keys = new List<byte[]>();
+            if (await ReadKeyFileAsync() is { } k) keys.Add(k);
+            keys.AddRange(await OldKeysAsync());
+            return keys.FirstOrDefault(x => VaultCrypto.CheckKey(file.Sentinel, x)) ?? throw new VaultException("Backup_OtherKey");
+        }
+        var tried = new List<string>();
+        if (password is not null) tried.Add(password);
+        tried.AddRange(DefaultPasswordCandidates());
+        tried.Add(DefaultPassword);
+        foreach (var text in tried.Distinct(StringComparer.Ordinal))
+        {
+            var k = await VaultCrypto.DeriveKeyAsync(text, file.Kdf);
+            if (VaultCrypto.CheckKey(file.Sentinel, k)) return k;
+        }
+        throw new VaultException(password is null ? "Backup_NeedsPassword" : "Backup_WrongPassword");
     }
 
     private async Task PruneBackupsAsync(int keep)
@@ -740,7 +1052,19 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
             Remembered = RememberedKeyState.Opened;
             return key;
         }
-        var byDefault = await VaultCrypto.DeriveKeyAsync(DefaultPassword, file.Kdf);
+        // The default password, from this computer's copy or a password file next to the backups (master.key lost).
+        foreach (var candidate in DefaultPasswordCandidates())
+        {
+            var k = await VaultCrypto.DeriveKeyAsync(candidate, file.Kdf!);
+            if (!VaultCrypto.CheckKey(file.Sentinel, k)) continue;
+            Remembered = RememberedKeyState.DefaultPassword;
+            await TryRememberAsync(k, true);
+            _defaultText = candidate;
+            _defaultTextKey = k;
+            await TrySaveDefaultPasswordAsync(candidate);
+            return k;
+        }
+        var byDefault = await VaultCrypto.DeriveKeyAsync(DefaultPassword, file.Kdf!);
         if (VaultCrypto.CheckKey(file.Sentinel, byDefault))
         {
             Remembered = RememberedKeyState.DefaultPassword;

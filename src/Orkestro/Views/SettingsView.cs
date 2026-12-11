@@ -787,12 +787,13 @@ public sealed partial class SettingsView : Grid
         if (byDefault)
         {
             buttons.Children.Add(MakeButton(L.T("Settings_MasterSetOwn"), unlocked, SetOwnPasswordAsync));
-            Row(L.T("Settings_MasterDefault"), L.F("Settings_MasterDefaultHint", VaultStore.DefaultPassword), buttons);
+            // The password itself is not shown, and there is no Copy (owner, 0.47): it is in the file next to the backups.
+            Row(L.T("Settings_MasterDefault"), L.T("Settings_MasterDefaultHint"), buttons);
         }
         else
         {
+            // No way back to the default password (owner, 0.47): one's own changes only to another one's own.
             buttons.Children.Add(MakeButton(L.T("Settings_MasterChange"), unlocked, ChangeMasterAsync));
-            buttons.Children.Add(MakeButton(L.T("Settings_MasterReset"), unlocked, ResetPasswordAsync));
             Row(L.T("Settings_MasterOwn"), L.T("Settings_MasterOwnHint"), buttons);
             // This computer's copy of the password's key (master.key): no password at the start. With the default
             // password there is nothing to choose: it opens the file by itself.
@@ -878,25 +879,40 @@ public sealed partial class SettingsView : Grid
 
     // ---- master password ----
 
-    /// <summary>From the default password to one's own; this computer keeps remembering it.</summary>
+    /// <summary>
+    /// From the default password to one's own; this computer keeps remembering it. Then a window says once what became
+    /// of the default password's file, and offers the old password for backups copied elsewhere before (owner, 0.47).
+    /// </summary>
     private async Task SetOwnPasswordAsync()
     {
         var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterSetOwnTitle"), L.T("Master_Warning"), L.T("Settings_MasterSetOwnButton"), 4, "Settings_TooShort");
         if (pw is null) return;
-        await RunAsync(() => _window.Store.HasMasterPassword
-                ? _window.Store.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, pw)
-                : _window.Store.EnableMasterPasswordAsync(pw, remember: true),
-            L.T("Settings_MasterOwnSet"));
+        if (!_window.Store.HasMasterPassword)
+        {
+            await RunAsync(() => _window.Store.EnableMasterPasswordAsync(pw, remember: true), L.T("Settings_MasterOwnSet"));
+            return;
+        }
+        (string Old, int Skipped) done = default;
+        await RunAsync(async () => done = await _window.Store.SetOwnPasswordAsync(pw), null, () => OwnPasswordSetAsync(done.Old, done.Skipped));
     }
 
-    /// <summary>Back to the default password: the current one is asked first.</summary>
-    private async Task ResetPasswordAsync()
+    /// <summary>"Your own password is set": the old password is not shown, only copied (owner, 0.47).</summary>
+    private async Task OwnPasswordSetAsync(string old, int skipped)
     {
-        string? current = null;
-        var ok = await Dialogs.PasswordAsync(L.T("Settings_MasterResetTitle"), L.F("Settings_MasterResetNote", VaultStore.DefaultPassword),
-            L.T("Settings_MasterResetButton"), CurrentPassword(pw => current = pw));
-        if (!ok || current is null) return;
-        await RunAsync(() => _window.Store.ChangeMasterPasswordAsync(current, VaultStore.DefaultPassword), L.T("Settings_MasterResetDone"));
+        var d = new ContentDialog
+        {
+            Title = L.T("Master_OwnSetTitle"),
+            Content = Dialogs.Text(skipped == 0 ? L.T("Master_OwnSetText") : L.P("Master_OwnSetKept", skipped)),
+            PrimaryButtonText = L.T("Master_CopyOld"),
+            CloseButtonText = L.T("Common_Done"),
+            DefaultButton = ContentDialogButton.Close,
+        };
+        d.PrimaryButtonClick += (_, args) =>
+        {
+            args.Cancel = true;
+            _window.CopyPasswordText(old);
+        };
+        await Dialogs.ShowAsync(d);
     }
 
     /// <summary>Checks the current password for a password window; a right one is handed to <paramref name="keep"/>.</summary>
@@ -924,13 +940,14 @@ public sealed partial class SettingsView : Grid
         await RunAsync(() => _window.Store.ChangeMasterPasswordAsync(current, pw), L.T("Settings_MasterChanged"));
     }
 
-    private async Task RunAsync(Func<Task> action, string done)
+    private async Task RunAsync(Func<Task> action, string? done, Func<Task>? then = null)
     {
         if (!_window.EnsureWritable()) return;
         try
         {
             await action();
-            await Dialogs.MessageAsync(L.T("Settings_Security"), done);
+            if (done is not null) await Dialogs.MessageAsync(L.T("Settings_Security"), done);
+            if (then is not null) await then();
             await _window.TellUnreadablePasswordsAsync();
         }
         catch (VaultChangedOnDiskException)
@@ -958,9 +975,10 @@ public sealed partial class SettingsView : Grid
     // ---- backups ----
 
     /// <summary>
-    /// Settings → Backups → Change…: another folder for the backups (owner, 0.43). The backups there are now move to it
-    /// (copied first, the old ones removed only when every copy is there); choosing Documents\Orkestro\Backups goes
-    /// back to the default one.
+    /// Settings → Backups → Change…: another folder for the backups (owner, 0.43). The backups and the password files
+    /// move to it without a question (owner, 0.47, as in Orkestro X; copied first, the old ones removed only when every
+    /// copy is there); a folder that already has backups warns first: Keep counts them with these. Choosing
+    /// Documents\Orkestro\Backups goes back to the default one (no warning: only this computer's backups are there).
     /// </summary>
     private async Task ChangeBackupFolderAsync()
     {
@@ -977,11 +995,11 @@ public sealed partial class SettingsView : Grid
             Build();
             return;
         }
-        var count = (await _window.Store.ListBackupsAsync()).Count;
-        var text = count > 0
-            ? string.Concat(L.F("Backup_MoveNote", target), "\n\n", L.F("Backup_MoveExisting", count, current))
-            : L.F("Backup_MoveNote", target);
-        if (!await Dialogs.ConfirmAsync(L.T("Backup_Folder"), text, count > 0 ? L.T("Backup_Move") : L.T("Common_Save"))) return;
+        if (!AppPaths.SamePath(target, AppPaths.DefaultBackupFolder) && VaultStore.CountBackupsIn(target) > 0)
+        {
+            var keep = L.P("Backup_KeepN", S.BackupKeep).ToLower(CultureInfo.CurrentUICulture);
+            if (!await Dialogs.ConfirmAsync(L.T("Backup_Folder"), L.F("Backup_FolderHasBackups", keep), L.T("Backup_UseThisFolder"), yesIsDefault: true)) return;
+        }
         try
         {
             var moved = await _window.Store.MoveBackupsAsync(target);
@@ -1000,7 +1018,7 @@ public sealed partial class SettingsView : Grid
     {
         try
         {
-            _window.RefreshBackupFolder();
+            await _window.GatherBackupsAsync();
             await _window.Store.BackupAsync("manual", S.BackupKeep);
             _window.ShowStatus(L.T("Backup_Made"), InfoBarSeverity.Success);
         }

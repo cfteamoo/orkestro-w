@@ -72,7 +72,8 @@ public static class Dialogs
     public static Task MessageAsync(string title, string text) =>
         ShowAsync(new ContentDialog { Title = title, Content = Text(text), CloseButtonText = L.T("Common_Ok"), DefaultButton = ContentDialogButton.Close });
 
-    public static async Task<bool> ConfirmAsync(string title, string text, string yes)
+    /// <summary>Yes or Cancel; Cancel is the default button unless <paramref name="yesIsDefault"/>.</summary>
+    public static async Task<bool> ConfirmAsync(string title, string text, string yes, bool yesIsDefault = false)
     {
         var d = new ContentDialog
         {
@@ -80,7 +81,7 @@ public static class Dialogs
             Content = Text(text),
             PrimaryButtonText = yes,
             CloseButtonText = L.T("Common_Cancel"),
-            DefaultButton = ContentDialogButton.Close,
+            DefaultButton = yesIsDefault ? ContentDialogButton.Primary : ContentDialogButton.Close,
         };
         return await ShowAsync(d) == ContentDialogResult.Primary;
     }

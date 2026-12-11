@@ -570,24 +570,16 @@ Valid until: {2}</value></data>
   <data name="Settings_RememberHint" xml:space="preserve"><value>The password is not asked at the start: a copy of its key is kept in the master.key file in the program's folder. Turn it off, and the file is removed and the password is asked at every start.</value></data>
   <data name="Lock_RememberedMissing" xml:space="preserve"><value>There is no remembered password on this computer: for example, Windows was reinstalled or the program's folder was removed. Type the password, and the program remembers it again.</value></data>
   <data name="Settings_MasterDefault" xml:space="preserve"><value>Master password: the default one</value></data>
-  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>The default password is used: {0}. Everyone who has the program knows it. To make the connections file and the backups open only for you, set your own password.</value></data>
+  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>The program made this password for this connections file, and this computer remembers it. It is kept in the backup folder: whoever gets that folder opens both the connections and the backups. To make them open only for you, set your own password.</value></data>
   <data name="Settings_MasterOwn" xml:space="preserve"><value>Master password: your own</value></data>
   <data name="Settings_MasterOwnHint" xml:space="preserve"><value>The connections file and the backups open only with your password, on any computer.</value></data>
   <data name="Settings_MasterSetOwn" xml:space="preserve"><value>Set your own password…</value></data>
   <data name="Settings_MasterSetOwnTitle" xml:space="preserve"><value>Set your own password</value></data>
   <data name="Settings_MasterSetOwnButton" xml:space="preserve"><value>Set</value></data>
   <data name="Settings_MasterOwnSet" xml:space="preserve"><value>Your password is set. The connections file and the backups are encrypted with it.</value></data>
-  <data name="Settings_MasterReset" xml:space="preserve"><value>Back to the default password…</value></data>
-  <data name="Settings_MasterResetTitle" xml:space="preserve"><value>Back to the default password</value></data>
-  <data name="Settings_MasterResetNote" xml:space="preserve"><value>The connections file and the backups will be locked by the default password {0}, which everyone who has the program knows. Type your current password.</value></data>
-  <data name="Settings_MasterResetButton" xml:space="preserve"><value>Go back</value></data>
-  <data name="Settings_MasterResetDone" xml:space="preserve"><value>The default password is back. The backups are re-encrypted with it.</value></data>
   <data name="Share_MasterNote" xml:space="preserve"><value>To export the passwords, type the master password.</value></data>
   <data name="Backup_Change" xml:space="preserve"><value>Change…</value></data>
   <data name="Backup_FolderMissing" xml:space="preserve"><value>The folder {0} can't be reached now: backups are made in {1}.</value></data>
-  <data name="Backup_MoveNote" xml:space="preserve"><value>Backups will be made in the folder {0}.</value></data>
-  <data name="Backup_MoveExisting" xml:space="preserve"><value>The backups made so far ({0}) move there from the old folder: {1}</value></data>
-  <data name="Backup_Move" xml:space="preserve"><value>Move</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Couldn't move the backups: {0}. Nothing has changed.</value></data>
   <data name="Tree_OpenMstsc" xml:space="preserve"><value>Connect with mstsc</value></data>
   <data name="Tree_OpenAs" xml:space="preserve"><value>Connect as…</value></data>
@@ -618,4 +610,17 @@ Valid until: {2}</value></data>
   <data name="Vault_UnreadablePasswords" xml:space="preserve"><value>The passwords of these connections don't open (the file had been damaged before) and are left as they are. Type them again:
 {0}</value></data>
   <data name="Backup_Unreadable" xml:space="preserve"><value>damaged: passwords that don't open ({0})</value></data>
+  <data name="Master_OwnSetTitle" xml:space="preserve"><value>Your own password is set</value></data>
+  <data name="Master_OwnSetText" xml:space="preserve"><value>The connections file and the backups are re-encrypted with your password, and the file with the default password is deleted. Backups you copied elsewhere before open with the previous password — copy it if you need them.</value></data>
+  <data name="Master_OwnSetKept_one" xml:space="preserve"><value>The connections file and the backups are re-encrypted with your password. {0} backup could not be re-encrypted — the file with the default password is kept so that it can still be opened. Backups you copied elsewhere before open with the previous password — copy it if you need them.</value></data>
+  <data name="Master_OwnSetKept_other" xml:space="preserve"><value>The connections file and the backups are re-encrypted with your password. {0} backups could not be re-encrypted — the file with the default password is kept so that they can still be opened. Backups you copied elsewhere before open with the previous password — copy it if you need them.</value></data>
+  <data name="Master_CopyOld" xml:space="preserve"><value>Copy the previous password</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Done</value></data>
+  <data name="Backup_FolderHasBackups" xml:space="preserve"><value>This folder already has backups. “Keep: {0}” counts them together with yours, and the oldest will be deleted.</value></data>
+  <data name="Backup_UseThisFolder" xml:space="preserve"><value>Use this folder</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Restore the backup</value></data>
+  <data name="Backup_NeedsPasswordNote" xml:space="preserve"><value>This backup is locked with another password. Type it: the backup is restored and re-encrypted with the current password.</value></data>
+  <data name="Backup_NeedsPassword" xml:space="preserve"><value>This backup is locked with another password.</value></data>
+  <data name="Backup_WrongPassword" xml:space="preserve"><value>Wrong password for this backup.</value></data>
+  <data name="Vault_NotDefault" xml:space="preserve"><value>The default password is not in use.</value></data>
 </root>

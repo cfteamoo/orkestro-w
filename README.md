@@ -10,10 +10,12 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
   MIT): browse, upload and download (drag and drop with Explorer), edit in Notepad, rename,
   permissions, delete.
 - **Connection tree** with folders, drag and drop, search; sessions in tabs.
-- **Passwords encrypted** (AES-256-GCM) with a master password (Argon2id), always: the default one
-  (`cloudforest`, as in Orkestro X) until you set your own in Settings → Security. This computer
-  remembers it (a copy of its key in `master.key`), so it is asked only on another computer, when
-  that copy is gone, or when you turn remembering off.
+- **Passwords encrypted** (AES-256-GCM) with a master password (Argon2id), always: a default one
+  the program makes for each connections file, until you set your own in Settings → Security. The
+  default password is kept next to the backups (`Connections-password-<computer>.txt`, the password
+  only), so whoever has the backup folder can open them; this computer also remembers it (a copy of
+  its key in `master.key`). Your own password is asked only on another computer, when that copy is
+  gone, or when you turn remembering off.
 - **Backups** of the connections file, restore, re-encryption with the master password.
 - **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
 - **Remote Desktop Manager**: import and export of `.rdm` files, passwords included.

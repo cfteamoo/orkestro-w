@@ -19,16 +19,16 @@ public class PasswordSafetyTests
     private static Secret Foreign(string text) => VaultCrypto.Encrypt(text, VaultCrypto.NewKey());
 
     [Fact]
-    public async Task Own_then_default_then_a_save_then_own_again_keeps_every_password()
+    public async Task Default_then_a_save_then_own_then_another_keeps_every_password()
     {
         using var t = new TestFiles();
         var store = await OpenAsync(t);
         await store.EnsurePasswordAsync();
-        await store.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, "First-1");
-        await store.ChangeMasterPasswordAsync("First-1", VaultStore.DefaultPassword);
         store.File.Find("c-office")!.Name = "Office renamed";
         await store.SaveAsync();
-        await store.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, "Second-2");
+        await store.SetOwnPasswordAsync("First-1");
+        await store.SaveAsync();
+        await store.ChangeMasterPasswordAsync("First-1", "Second-2");
 
         File.Delete(t.Paths.MasterKeyFile);
         var reopened = new VaultStore(t.Paths);
@@ -64,7 +64,7 @@ public class PasswordSafetyTests
         await reopened.OpenAsync();
         Assert.Equal(new[] { "c-office" }, reopened.UnreadablePasswordIds);
         Assert.True(await reopened.EnsurePasswordAsync());
-        await reopened.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, "Own-1");
+        await reopened.SetOwnPasswordAsync("Own-1");
         Assert.Equal(bad, reopened.File.Find("c-office")!.Password);
         Assert.Equal(new[] { "c-office" }, reopened.UnreadablePasswordIds);
         // It was there already: saving goes on.

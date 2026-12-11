@@ -579,24 +579,16 @@
   <data name="Settings_RememberHint" xml:space="preserve"><value>Пароль не спрашивается при запуске: копия ключа лежит в файле master.key в папке программы. Выключите — файл удалится, и пароль будет спрашиваться при каждом запуске.</value></data>
   <data name="Lock_RememberedMissing" xml:space="preserve"><value>На этом компьютере нет запомненного пароля: например, Windows переустановили или папку программы удалили. Введите пароль — программа снова его запомнит.</value></data>
   <data name="Settings_MasterDefault" xml:space="preserve"><value>Мастер-пароль: по умолчанию</value></data>
-  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>Используется пароль по умолчанию: {0}. Его знает каждый, у кого есть программа. Чтобы файл подключений и бэкапы открывались только вам, задайте свой пароль.</value></data>
+  <data name="Settings_MasterDefaultHint" xml:space="preserve"><value>Пароль создан программой для этого файла подключений и запоминается на компьютере. Он лежит в папке бэкапов: кто получит эту папку, откроет и подключения, и бэкапы. Чтобы их открывали только вы, задайте свой пароль.</value></data>
   <data name="Settings_MasterOwn" xml:space="preserve"><value>Мастер-пароль: свой</value></data>
   <data name="Settings_MasterOwnHint" xml:space="preserve"><value>Файл подключений и бэкапы открываются только с вашим паролем — на любом компьютере.</value></data>
   <data name="Settings_MasterSetOwn" xml:space="preserve"><value>Задать свой пароль…</value></data>
   <data name="Settings_MasterSetOwnTitle" xml:space="preserve"><value>Задать свой пароль</value></data>
   <data name="Settings_MasterSetOwnButton" xml:space="preserve"><value>Задать</value></data>
   <data name="Settings_MasterOwnSet" xml:space="preserve"><value>Свой пароль задан. Файл подключений и бэкапы перешифрованы им.</value></data>
-  <data name="Settings_MasterReset" xml:space="preserve"><value>Вернуть пароль по умолчанию…</value></data>
-  <data name="Settings_MasterResetTitle" xml:space="preserve"><value>Вернуть пароль по умолчанию</value></data>
-  <data name="Settings_MasterResetNote" xml:space="preserve"><value>Файл подключений и бэкапы будут закрыты паролем по умолчанию {0} — его знает каждый, у кого есть программа. Введите текущий пароль.</value></data>
-  <data name="Settings_MasterResetButton" xml:space="preserve"><value>Вернуть</value></data>
-  <data name="Settings_MasterResetDone" xml:space="preserve"><value>Пароль по умолчанию возвращён. Бэкапы перешифрованы им.</value></data>
   <data name="Share_MasterNote" xml:space="preserve"><value>Чтобы выгрузить пароли, введите мастер-пароль.</value></data>
   <data name="Backup_Change" xml:space="preserve"><value>Изменить…</value></data>
   <data name="Backup_FolderMissing" xml:space="preserve"><value>Папка {0} сейчас недоступна — бэкапы делаются в {1}.</value></data>
-  <data name="Backup_MoveNote" xml:space="preserve"><value>Бэкапы будут делаться в папке {0}.</value></data>
-  <data name="Backup_MoveExisting" xml:space="preserve"><value>Бэкапы, которые уже есть ({0}), переедут туда из прежней папки: {1}</value></data>
-  <data name="Backup_Move" xml:space="preserve"><value>Перенести</value></data>
   <data name="Backup_MoveFailed" xml:space="preserve"><value>Не удалось перенести бэкапы: {0}. Ничего не изменилось.</value></data>
   <data name="Tree_OpenMstsc" xml:space="preserve"><value>Подключиться через mstsc</value></data>
   <data name="Tree_OpenAs" xml:space="preserve"><value>Подключиться как…</value></data>
@@ -627,4 +619,18 @@
   <data name="Vault_UnreadablePasswords" xml:space="preserve"><value>Пароли этих подключений не открываются (файл был повреждён раньше) и остались как есть. Введите их заново:
 {0}</value></data>
   <data name="Backup_Unreadable" xml:space="preserve"><value>повреждён: не открываются пароли ({0})</value></data>
+  <data name="Master_OwnSetTitle" xml:space="preserve"><value>Свой пароль задан</value></data>
+  <data name="Master_OwnSetText" xml:space="preserve"><value>Файл подключений и бэкапы перешифрованы вашим паролем, файл с паролем по умолчанию удалён. Бэкапы, которые вы раньше копировали в другие места, открываются прежним паролем — скопируйте его, если они вам нужны.</value></data>
+  <data name="Master_OwnSetKept_one" xml:space="preserve"><value>Файл подключений и бэкапы перешифрованы вашим паролем. {0} бэкап не удалось перешифровать — файл с паролем по умолчанию оставлен, чтобы его можно было открыть. Бэкапы, которые вы раньше копировали в другие места, открываются прежним паролем — скопируйте его, если они вам нужны.</value></data>
+  <data name="Master_OwnSetKept_few" xml:space="preserve"><value>Файл подключений и бэкапы перешифрованы вашим паролем. {0} бэкапа не удалось перешифровать — файл с паролем по умолчанию оставлен, чтобы их можно было открыть. Бэкапы, которые вы раньше копировали в другие места, открываются прежним паролем — скопируйте его, если они вам нужны.</value></data>
+  <data name="Master_OwnSetKept_many" xml:space="preserve"><value>Файл подключений и бэкапы перешифрованы вашим паролем. {0} бэкапов не удалось перешифровать — файл с паролем по умолчанию оставлен, чтобы их можно было открыть. Бэкапы, которые вы раньше копировали в другие места, открываются прежним паролем — скопируйте его, если они вам нужны.</value></data>
+  <data name="Master_CopyOld" xml:space="preserve"><value>Скопировать прежний пароль</value></data>
+  <data name="Common_Done" xml:space="preserve"><value>Готово</value></data>
+  <data name="Backup_FolderHasBackups" xml:space="preserve"><value>В этой папке уже есть бэкапы. «Хранить: {0}» считает их вместе с вашими, и самые старые будут удаляться.</value></data>
+  <data name="Backup_UseThisFolder" xml:space="preserve"><value>Выбрать эту папку</value></data>
+  <data name="Backup_RestoreTitle" xml:space="preserve"><value>Восстановить бэкап</value></data>
+  <data name="Backup_NeedsPasswordNote" xml:space="preserve"><value>Этот бэкап закрыт другим паролем. Введите его — бэкап восстановится и будет перешифрован текущим паролем.</value></data>
+  <data name="Backup_NeedsPassword" xml:space="preserve"><value>Этот бэкап закрыт другим паролем.</value></data>
+  <data name="Backup_WrongPassword" xml:space="preserve"><value>Неверный пароль бэкапа.</value></data>
+  <data name="Vault_NotDefault" xml:space="preserve"><value>Сейчас используется не пароль по умолчанию.</value></data>
 </root>

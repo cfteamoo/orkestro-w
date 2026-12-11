@@ -188,6 +188,8 @@ public sealed partial class MainWindow : Window
         VaultStatus status;
         try
         {
+            // Password files in the default backup folder open the file too (master.key lost while a chosen folder is used).
+            _store.OtherBackupDir = AppPaths.DefaultBackupFolder;
             status = await _store.OpenAsync();
         }
         catch (VaultFormatException e)
@@ -223,7 +225,7 @@ public sealed partial class MainWindow : Window
         UpdateEmptyState();
         try
         {
-            RefreshBackupFolder();
+            await GatherBackupsAsync();
             await _store.BackupIfNewVersionAsync(AppPaths.Version);
             if (Settings.BackupEnabled) await _store.AutoBackupIfDueAsync(Settings.BackupFrequency, Settings.BackupKeep);
         }
@@ -231,7 +233,7 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("backup on start", e);
         }
-        // After the backup of a new version: moving to the default password re-encrypts it too.
+        // After the backup of a new version: moving to a default password of its own re-encrypts it too.
         await EnsurePasswordAsync();
         StartVpnWatch();
         // Settings → General → Check at start (on by default, as in Orkestro Classic).

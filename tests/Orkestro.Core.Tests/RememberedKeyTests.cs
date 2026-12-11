@@ -37,7 +37,7 @@ public class RememberedKeyTests
     private static async Task<VaultStore> WithOwnPasswordAsync(TestFiles t)
     {
         var store = await WithDefaultPasswordAsync(t);
-        await store.ChangeMasterPasswordAsync(VaultStore.DefaultPassword, Own);
+        await store.SetOwnPasswordAsync(Own);
         return store;
     }
 
@@ -66,11 +66,12 @@ public class RememberedKeyTests
         var store = await WithDefaultPasswordAsync(t);
         Assert.False(File.Exists(t.Paths.KeyFile));
         Assert.False(File.Exists(t.Paths.KeyFile + ".old"));
-        Assert.True(await store.CheckPasswordAsync(VaultStore.DefaultPassword));
+        Assert.True(await store.CheckPasswordAsync(store.DefaultPasswordText!));
+        Assert.False(await store.CheckPasswordAsync(VaultStore.DefaultPassword));
         Assert.False(await store.CheckPasswordAsync("wrong"));
         Assert.Equal("Rdp-Secret-1", store.Decrypt(store.File.Find("c-office")!.Password!));
         // The copy holds the password's key, not the password.
-        Assert.DoesNotContain(VaultStore.DefaultPassword, File.ReadAllText(t.Paths.MasterKeyFile));
+        Assert.DoesNotContain(store.DefaultPasswordText!, File.ReadAllText(t.Paths.MasterKeyFile));
     }
 
     [Fact]
@@ -137,15 +138,14 @@ public class RememberedKeyTests
     }
 
     [Fact]
-    public async Task Back_to_the_default_password_is_always_remembered()
+    public async Task The_default_password_is_remembered_even_after_remembering_was_turned_off()
     {
         using var t = new TestFiles();
-        var store = await WithOwnPasswordAsync(t);
-        await store.SetRememberedAsync(false);
-        await store.ChangeMasterPasswordAsync(Own, VaultStore.DefaultPassword);
-        Assert.True(store.UsesDefaultPassword);
+        var store = new VaultStore(t.Paths);
+        await store.OpenAsync();
+        File.WriteAllText(t.Paths.RememberOffFile, "off");
+        Assert.True(await store.EnsurePasswordAsync());
         Assert.True(store.IsRemembered);
-        Assert.False(store.RememberTurnedOff);
         Assert.Equal(VaultStatus.Unlocked, await new VaultStore(t.Paths).OpenAsync());
     }
 
@@ -196,7 +196,9 @@ public class RememberedKeyTests
         var store = await WithOwnPasswordAsync(t);
         var backup = await store.BackupAsync("manual");
         Assert.Equal(VaultStatus.Unlocked, await store.RestoreBackupAsync(Path.GetFileName(backup)));
-        Assert.Equal(RememberedKeyState.Opened, store.Remembered);
+        var reopened = new VaultStore(t.Paths);
+        Assert.Equal(VaultStatus.Unlocked, await reopened.OpenAsync());
+        Assert.Equal(RememberedKeyState.Opened, reopened.Remembered);
     }
 
     [Fact]
