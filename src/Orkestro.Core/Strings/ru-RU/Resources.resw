@@ -634,6 +634,10 @@
   <data name="Backup_NeedsPassword" xml:space="preserve"><value>Этот бэкап закрыт другим паролем.</value></data>
   <data name="Backup_WrongPassword" xml:space="preserve"><value>Неверный пароль бэкапа.</value></data>
   <data name="Vault_NotDefault" xml:space="preserve"><value>Сейчас используется не пароль по умолчанию.</value></data>
-  <data name="Appearance_DarkEdge" xml:space="preserve"><value>Тёмный край боковой панели</value></data>
-  <data name="Appearance_DarkEdgeHint" xml:space="preserve"><value>Край боковой панели — от верха окна до низа — тёмно-серый, как линия под вкладками.</value></data>
+  <data name="Appearance_VpnPanelColor" xml:space="preserve"><value>Цвет панели VPN</value></data>
+  <data name="Appearance_VpnPanel" xml:space="preserve"><value>Панель VPN</value></data>
+  <data name="Appearance_VpnPanelHint" xml:space="preserve"><value>Список, как у Windows, или белые карточки, как в настройках.</value></data>
+  <data name="VpnLook_List" xml:space="preserve"><value>Список</value></data>
+  <data name="VpnLook_Cards" xml:space="preserve"><value>Карточки</value></data>
+  <data name="Color_tabBar" xml:space="preserve"><value>Оттенок панели вкладок</value></data>
 </root>

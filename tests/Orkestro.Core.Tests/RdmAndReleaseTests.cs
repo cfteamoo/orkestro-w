@@ -277,6 +277,28 @@ public class VpnPlanTests
     }
 
     [Fact]
+    public void The_vpn_panel_has_a_colour_of_its_own()
+    {
+        var settings = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
+        Assert.Equal("tabBar", settings.VpnPanelColor);
+        Assert.Equal("list", settings.VpnPanelLook);
+        // Out of the box: the shade of the tab bar, as before the setting.
+        Assert.Equal(Orkestro.Core.Model.Look.PanelColor("blue", "", false), Orkestro.Core.Model.Look.VpnPanelColor("tabBar", "", "blue", "", false));
+        Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("tabBar", "", "standard", "", false));
+        // Windows' own, whatever the tab bar.
+        Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("standard", "", "blue", "", false));
+        // The sidebar's light colours.
+        Assert.Equal("#edf5ee", Orkestro.Core.Model.Look.VpnPanelColor("green", "", "blue", "", false));
+        Assert.Equal("#ffffff", Orkestro.Core.Model.Look.VpnPanelColor("white", "", "standard", "", false));
+        Assert.Equal("#abcdef", Orkestro.Core.Model.Look.VpnPanelColor("custom", "#ABCDEF", "standard", "", false));
+        Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("custom", "nonsense", "standard", "", false));
+        // The dark theme: dark, for white text; white, grey and a light custom colour: Windows' own.
+        Assert.True(Orkestro.Core.Model.Look.WantsLightText(Orkestro.Core.Model.Look.VpnPanelColor("green", "", "standard", "", true)!));
+        Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("gray", "", "standard", "", true));
+        Assert.Null(Orkestro.Core.Model.Look.VpnPanelColor("custom", "#abcdef", "standard", "", true));
+    }
+
+    [Fact]
     public void Switching_off_other_companies_vpns_is_off_out_of_the_box()
     {
         Assert.False(new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject()).VpnSwitchOthers);

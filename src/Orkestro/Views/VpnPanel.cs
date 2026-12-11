@@ -9,8 +9,8 @@ namespace Orkestro.Views;
 
 /// <summary>
 /// The VPN panel (the VPN button on the tab bar): every VPN of Windows (Settings → Network → VPN),
-/// in cards as the settings are (0.50, the owner's variant B; 0.51: as wide as Windows' own VPN panel,
-/// 360, the cards from edge to edge): "Connected" first, then "Others"; each
+/// 360 wide as Windows' own VPN panel (0.51). Settings → Appearance → VPN panel: a list (out of the box,
+/// as before 0.50) or cards as the settings are (0.50, the owner's variant B, from edge to edge in 0.51): "Connected" first, then "Others"; each
 /// row a name and "On" / "Off" with a switch. On: it connects (the sign-in Windows keeps for it,
 /// or Windows' own sign-in window); off: it disconnects, the others stay up. It drops from the
 /// button to the bottom of the window, over the Remote Desktop pictures (a window of its own, as the
@@ -21,7 +21,10 @@ public sealed class VpnPanel
     private readonly MainWindow _window;
     private readonly VpnController _vpn;
     private readonly Flyout _flyout;
-    private readonly StackPanel _rows = new() { Margin = new Thickness(0, 10, 0, 12) };
+    private readonly StackPanel _rows = new();
+
+    /// <summary>Settings → Appearance → VPN panel is "cards" (read at each opening).</summary>
+    private bool _cards;
 
     /// <summary>The rows of the last card: where a VPN that Windows got meanwhile is added.</summary>
     private StackPanel? _lastCard;
@@ -153,6 +156,13 @@ public sealed class VpnPanel
         _rows.Children.Clear();
         _byName.Clear();
         _lastCard = null;
+        _cards = _window.Settings.VpnPanelLook == "cards";
+        if (!_cards)
+        {
+            BuildList(list);
+            return;
+        }
+        _rows.Margin = new Thickness(0, 10, 0, 12);
         _rows.Children.Add(new TextBlock
         {
             Text = L.T("VpnPanel_All"),
@@ -176,6 +186,44 @@ public sealed class VpnPanel
         if (up.Count > 0) Group(L.T("VpnPanel_Connected"), up); // also alone: it says they are connected
         if (down.Count > 0) Group(both ? L.T("VpnPanel_Others") : null, down);
     }
+
+    /// <summary>The list (as before 0.50): "Connected" and its rows, then "All VPNs of Windows" and the others.</summary>
+    private void BuildList(List<VpnInfo> list)
+    {
+        _rows.Margin = new Thickness(0, 6, 0, 6);
+        if (list.Count == 0)
+        {
+            _rows.Children.Add(new TextBlock
+            {
+                Text = L.T("VpnPanel_None"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(14, 8, 14, 8),
+                Style = FormLook.Styled("OrkSecondaryText"),
+            });
+            return;
+        }
+        var up = list.Where(v => v.State != VpnState.Disconnected).OrderBy(v => v.Name, Comparer<string>.Create(TreeOps.CompareNames)).ToList();
+        var down = list.Where(v => v.State == VpnState.Disconnected).OrderBy(v => v.Name, Comparer<string>.Create(TreeOps.CompareNames)).ToList();
+        if (up.Count > 0)
+        {
+            _rows.Children.Add(ListHeader(L.T("VpnPanel_Connected")));
+            foreach (var v in up) Add(v, _rows);
+        }
+        if (down.Count > 0)
+        {
+            _rows.Children.Add(ListHeader(L.T("VpnPanel_All")));
+            foreach (var v in down) Add(v, _rows);
+        }
+        _lastCard = _rows;
+    }
+
+    private static TextBlock ListHeader(string text) => new()
+    {
+        Text = text,
+        Margin = new Thickness(14, 8, 14, 2),
+        Style = FormLook.Styled("OrkSecondaryText"),
+        FontSize = 12,
+    };
 
     /// <summary>A heading (or none) and a card with the rows of these VPNs.</summary>
     private void Group(string? heading, List<VpnInfo> vpns)
@@ -226,24 +274,38 @@ public sealed class VpnPanel
         var name = new TextBlock { Text = v.Name, TextWrapping = TextWrapping.Wrap };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 };
         var word = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Style = FormLook.Styled("OrkSecondaryText") };
-        // The knob only, "On" / "Off" before it (as the switches of the settings).
-        var toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center };
         var texts = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
         texts.Children.Add(name);
         texts.Children.Add(status);
-        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
-        right.Children.Add(word);
-        right.Children.Add(toggle);
-        var grid = new Grid { ColumnSpacing = 10 };
+        var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.Children.Add(texts);
-        Grid.SetColumn(right, 1);
-        grid.Children.Add(right);
+        ToggleSwitch toggle;
+        if (_cards)
+        {
+            // The knob only, "On" / "Off" before it (as the switches of the settings).
+            toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+            right.Children.Add(word);
+            right.Children.Add(toggle);
+            grid.ColumnSpacing = 10;
+            Grid.SetColumn(right, 1);
+            grid.Children.Add(right);
+        }
+        else
+        {
+            toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Top };
+            grid.ColumnSpacing = 8;
+            grid.Padding = new Thickness(14, 6, 6, 6);
+            Grid.SetColumn(toggle, 1);
+            grid.Children.Add(toggle);
+        }
         var row = new Row { Name = v.Name, Switch = toggle, Word = word, Status = status, State = v.State };
         toggle.Toggled += (_, _) => _ = ToggledAsync(row);
         _byName[v.Name] = row;
-        FormLook.AddRow(card, new Border { Child = grid, Padding = new Thickness(14, 8, 14, 8), MinHeight = 44 });
+        if (_cards) FormLook.AddRow(card, new Border { Child = grid, Padding = new Thickness(14, 8, 14, 8), MinHeight = 44 });
+        else card.Children.Add(grid);
         Show(row);
     }
 

@@ -338,14 +338,31 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
-    /// Settings → Appearance → Dark sidebar edge: the sidebar's edge, from the window's top to its bottom, in the dark grey
-    /// of the line under the tab bar (that line is always there, 0.49). Off by default: the owner tries it before choosing.
-    /// This app's own field.
+    /// Settings → Appearance → VPN panel colour: tabBar (a light shade of the tab bar's colour, as it was before this
+    /// setting, 0.34), standard (Windows' own), a colour of the sidebar's list (white, gray, blue, purple, pink, red,
+    /// orange, yellow, green) or custom. This app's own field.
     /// </summary>
-    public bool DarkSidebarEdge
+    public string VpnPanelColor
     {
-        get => B("darkSidebarEdge", false);
-        set => Json["darkSidebarEdge"] = value;
+        get => S("vpnPanelColor", "tabBar");
+        set => Json["vpnPanelColor"] = value;
+    }
+
+    /// <summary>#rrggbb for VpnPanelColor "custom".</summary>
+    public string VpnPanelCustomColor
+    {
+        get => S("vpnPanelCustomColor", "");
+        set => Json["vpnPanelCustomColor"] = value;
+    }
+
+    /// <summary>
+    /// Settings → Appearance → VPN panel: list (the rows as they were before 0.50, out of the box) or cards (as the
+    /// settings, 0.50–0.51). This app's own field.
+    /// </summary>
+    public string VpnPanelLook
+    {
+        get => S("vpnPanelLook", "list");
+        set => Json["vpnPanelLook"] = value;
     }
 
     /// <summary>standard (as in Windows), white, gray, blue, purple, pink, red, orange, yellow, green or custom.</summary>

@@ -624,6 +624,10 @@ Valid until: {2}</value></data>
   <data name="Backup_NeedsPassword" xml:space="preserve"><value>This backup is locked with another password.</value></data>
   <data name="Backup_WrongPassword" xml:space="preserve"><value>Wrong password for this backup.</value></data>
   <data name="Vault_NotDefault" xml:space="preserve"><value>The default password is not in use.</value></data>
-  <data name="Appearance_DarkEdge" xml:space="preserve"><value>Dark sidebar edge</value></data>
-  <data name="Appearance_DarkEdgeHint" xml:space="preserve"><value>The edge of the sidebar, from the top of the window to its bottom, in the dark grey of the line under the tabs.</value></data>
+  <data name="Appearance_VpnPanelColor" xml:space="preserve"><value>VPN panel colour</value></data>
+  <data name="Appearance_VpnPanel" xml:space="preserve"><value>VPN panel</value></data>
+  <data name="Appearance_VpnPanelHint" xml:space="preserve"><value>A list as Windows has it, or white cards as in the settings.</value></data>
+  <data name="VpnLook_List" xml:space="preserve"><value>List</value></data>
+  <data name="VpnLook_Cards" xml:space="preserve"><value>Cards</value></data>
+  <data name="Color_tabBar" xml:space="preserve"><value>Shade of the tab bar</value></data>
 </root>

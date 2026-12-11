@@ -9,6 +9,9 @@ public static class Look
     /// <summary>"standard": as in Windows (Mica); "gray": the grey of Orkestro Classic.</summary>
     public static readonly string[] TabBarColors = ["standard", "gray", "white", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
 
+    /// <summary>The VPN panel's colours: a shade of the tab bar (out of the box), Windows' own, then the sidebar's.</summary>
+    public static readonly string[] VpnPanelColors = ["tabBar", "standard", "white", "gray", "blue", "purple", "pink", "red", "orange", "yellow", "green"];
+
     private static readonly Dictionary<string, string> Sidebar = new()
     {
         ["white"] = "#ffffff",
@@ -126,6 +129,35 @@ public static class Look
         if (choice != "custom" && Sidebar.TryGetValue(choice, out var pale)) return pale;
         return Shade(bar, 0.88);
     }
+
+    /// <summary>
+    /// The VPN panel's colour, or null for Windows' own. tabBar: <see cref="PanelColor"/> of the tab bar's choice; a
+    /// colour of the sidebar's list: that light colour; custom: as it is. The dark theme: a dark shade of the tab bar's
+    /// colour of the same name (white and grey: Windows' own); a custom colour only if it is dark itself.
+    /// </summary>
+    public static string? VpnPanelColor(string choice, string custom, string tabBarChoice, string tabBarCustom, bool dark)
+    {
+        switch (choice)
+        {
+            case "tabBar":
+                return PanelColor(tabBarChoice, tabBarCustom, dark);
+            case "custom":
+                if (!IsHex(custom)) return null;
+                var c = custom.ToLowerInvariant();
+                return !dark ? c : WantsLightText(c) ? c : null;
+        }
+        if (!Sidebar.TryGetValue(choice, out var pale)) return null; // standard
+        if (!dark) return pale;
+        return choice is "white" or "gray" ? null : Mix(TabBar[choice], "#202020", 0.75);
+    }
+
+    /// <summary>A sample colour for the VPN panel's choices (tabBar: the shade of the tab bar as it is set).</summary>
+    public static string VpnPanelSample(string choice, string tabBarChoice, string tabBarCustom) => choice switch
+    {
+        "tabBar" => PanelColor(tabBarChoice, tabBarCustom, false) ?? "#f9f9f9",
+        "standard" => "#f9f9f9",
+        _ => Sidebar.GetValueOrDefault(choice, "#ffffff"),
+    };
 
     /// <summary><paramref name="amount"/> of <paramref name="other"/> into <paramref name="hex"/>.</summary>
     public static string Mix(string hex, string other, double amount)

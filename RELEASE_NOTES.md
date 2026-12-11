@@ -1,5 +1,13 @@
 # Release notes
 
+## 0.52
+
+- **Settings → Appearance → VPN panel colour**: a shade of the tab bar (as before, out of the box),
+  Windows' own colour, a colour of the sidebar's list or a colour of your own.
+- **Settings → Appearance → VPN panel**: a list (out of the box, as before 0.50) or cards (as in
+  0.51). Both are as wide as Windows' own VPN panel.
+- The **Dark sidebar edge** switch is gone: the edge is light, as it was with the switch off.
+
 ## 0.51
 
 - **The VPN panel is as wide as Windows' own** (360, it was 342), and its cards go from edge to

@@ -72,7 +72,8 @@ public sealed partial class MainWindow
     public Windows.UI.Color? VpnPanelColor()
     {
         if (!_store.IsOpen) return null;
-        var hex = Orkestro.Core.Model.Look.PanelColor(Settings.TabBarColor, Settings.TabBarCustomColor, Root.ActualTheme == ElementTheme.Dark);
+        var hex = Orkestro.Core.Model.Look.VpnPanelColor(Settings.VpnPanelColor, Settings.VpnPanelCustomColor,
+            Settings.TabBarColor, Settings.TabBarCustomColor, Root.ActualTheme == ElementTheme.Dark);
         return hex is null ? null : Hex(hex);
     }
 

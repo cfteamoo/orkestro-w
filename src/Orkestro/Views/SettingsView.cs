@@ -219,11 +219,19 @@ public sealed partial class SettingsView : Grid
             S.ClassicMenu = v;
             await SaveAndApply();
         });
-        Toggle(L.T("Appearance_DarkEdge"), L.T("Appearance_DarkEdgeHint"), S.DarkSidebarEdge, async v =>
-        {
-            S.DarkSidebarEdge = v;
-            await SaveAndApply();
-        });
+        ColorCombo(L.T("Appearance_VpnPanelColor"), "", Look.VpnPanelColors, c => Look.VpnPanelSample(c, S.TabBarColor, S.TabBarCustomColor),
+            S.VpnPanelColor, S.VpnPanelCustomColor, async (choice, custom) =>
+            {
+                S.VpnPanelColor = choice;
+                if (custom is not null) S.VpnPanelCustomColor = custom;
+                await SaveAndApply();
+            });
+        Combo(L.T("Appearance_VpnPanel"), L.T("Appearance_VpnPanelHint"),
+            new[] { ("list", L.T("VpnLook_List")), ("cards", L.T("VpnLook_Cards")) }, S.VpnPanelLook, async v =>
+            {
+                S.VpnPanelLook = v;
+                await SaveAndApply();
+            });
 
         Group(L.T("Appearance_List"));
         Combo(L.T("Settings_Sort"), L.T("Appearance_SortHint"), new[] { ("az", L.T("Tree_SortAz")), ("manual", L.T("Tree_SortManual")) }, S.Sort, async v =>

@@ -139,10 +139,6 @@
              (TabViewBorderBrush is CardStrokeColorDefault), over the same tab bar colour, so it goes on from that line. -->
         <Border x:Name="SidebarEdge" Grid.Row="1" Grid.Column="0" Width="1" HorizontalAlignment="Right"
                 IsHitTestVisible="False" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
-        <!-- Settings → Appearance → Dark sidebar edge (0.49): the edge in the dark grey of the line under the tab bar,
-             from the window's top to its bottom, meeting that line in one corner of one colour. -->
-        <Border x:Name="SidebarEdgeDark" Grid.RowSpan="2" Grid.Column="0" Width="1" HorizontalAlignment="Right"
-                IsHitTestVisible="False" Visibility="Collapsed" Background="{ThemeResource OrkTabsLineBrush}" />
 
         <local:Splitter x:Name="SidebarSplitter" Grid.RowSpan="2" Grid.Column="0" Width="6" Margin="0,0,-3,0"
                         HorizontalAlignment="Right" Background="Transparent"
