@@ -19,7 +19,7 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
 - **Backups** of the connections file, restore, re-encryption with the master password.
 - **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
 - **Remote Desktop Manager**: import and export of `.rdm` files, passwords included.
-- **Updates**: checks this repository's releases.
+- **Updates**: checks this repository's releases; "Update" downloads the installer, starts it and closes the app.
 - English and Russian.
 
 Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups
