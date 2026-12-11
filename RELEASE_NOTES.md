@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.51
+
+- **The VPN panel is as wide as Windows' own** (360, it was 342), and its cards go from edge to
+  edge, without corners or sides: the names have more room.
+
 ## 0.50
 
 - **The VPN panel looks like the settings**: the VPNs are in white cards with a line between the

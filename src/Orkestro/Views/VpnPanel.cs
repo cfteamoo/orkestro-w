@@ -9,7 +9,8 @@ namespace Orkestro.Views;
 
 /// <summary>
 /// The VPN panel (the VPN button on the tab bar): every VPN of Windows (Settings → Network → VPN),
-/// in cards as the settings are (0.50, the owner's variant B): "Connected" first, then "Others"; each
+/// in cards as the settings are (0.50, the owner's variant B; 0.51: as wide as Windows' own VPN panel,
+/// 360, the cards from edge to edge): "Connected" first, then "Others"; each
 /// row a name and "On" / "Off" with a switch. On: it connects (the sign-in Windows keeps for it,
 /// or Windows' own sign-in window); off: it disconnects, the others stay up. It drops from the
 /// button to the bottom of the window, over the Remote Desktop pictures (a window of its own, as the
@@ -20,7 +21,7 @@ public sealed class VpnPanel
     private readonly MainWindow _window;
     private readonly VpnController _vpn;
     private readonly Flyout _flyout;
-    private readonly StackPanel _rows = new() { Margin = new Thickness(12, 10, 14, 12) };
+    private readonly StackPanel _rows = new() { Margin = new Thickness(0, 10, 0, 12) };
 
     /// <summary>The rows of the last card: where a VPN that Windows got meanwhile is added.</summary>
     private StackPanel? _lastCard;
@@ -62,7 +63,7 @@ public sealed class VpnPanel
         _scroll = new ScrollViewer
         {
             Content = _rows,
-            Width = 340,
+            Width = 358, // with the presenter's border: 360, as Windows' own VPN panel (measured on the owner's pictures, 0.51)
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
         _flyout.Content = _scroll;
@@ -155,7 +156,7 @@ public sealed class VpnPanel
         _rows.Children.Add(new TextBlock
         {
             Text = L.T("VpnPanel_All"),
-            Margin = new Thickness(2, 0, 2, 8),
+            Margin = new Thickness(14, 0, 14, 8),
             Style = FormLook.Styled("OrkSecondaryText"),
         });
         if (list.Count == 0)
@@ -164,7 +165,7 @@ public sealed class VpnPanel
             {
                 Text = L.T("VpnPanel_None"),
                 TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(2, 0, 2, 0),
+                Margin = new Thickness(14, 0, 14, 0),
             });
             return;
         }
@@ -186,12 +187,16 @@ public sealed class VpnPanel
                 Text = heading,
                 FontSize = 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
-                Margin = new Thickness(2, _lastCard is null ? 0 : 4, 2, 6),
+                Margin = new Thickness(14, _lastCard is null ? 0 : 4, 14, 6),
             });
         }
         var rows = new StackPanel();
         _lastCard = rows;
-        _rows.Children.Add(FormLook.Card(rows));
+        // From edge to edge: no corners, no sides, only the lines above and below (owner, 0.51).
+        var card = FormLook.Card(rows);
+        card.CornerRadius = new CornerRadius(0);
+        card.BorderThickness = new Thickness(0, 1, 0, 1);
+        _rows.Children.Add(card);
         foreach (var v in vpns) Add(v, rows);
     }
 
@@ -238,7 +243,7 @@ public sealed class VpnPanel
         var row = new Row { Name = v.Name, Switch = toggle, Word = word, Status = status, State = v.State };
         toggle.Toggled += (_, _) => _ = ToggledAsync(row);
         _byName[v.Name] = row;
-        FormLook.AddRow(card, new Border { Child = grid, Padding = new Thickness(14, 8, 12, 8), MinHeight = 44 });
+        FormLook.AddRow(card, new Border { Child = grid, Padding = new Thickness(14, 8, 14, 8), MinHeight = 44 });
         Show(row);
     }
 
