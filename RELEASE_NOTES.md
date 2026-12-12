@@ -1,5 +1,15 @@
 # Release notes
 
+## 0.58
+
+- **Betas and releases**, as on the Mac. Every 0.N is a beta; from 1.0 on there are releases for
+  everyone (1.0, 1.1 …) and the betas before each of them (1.1 beta 1, 1.1 beta 2 …).
+  **Settings → Updates → Get beta versions**: off, only releases are offered. Untouched, it is on
+  where a beta is installed, so whoever tests betas keeps getting them.
+- **The installer's SHA-256** is under every release's text, and **Update** checks the downloaded
+  installer against it: a file changed on its way is not started.
+- The update window says when the new version is a beta; About shows "1.1 beta 2" for a beta.
+
 ## 0.57
 
 - **The scroll bar of the connection list and of the search results shows only while the list scrolls**,

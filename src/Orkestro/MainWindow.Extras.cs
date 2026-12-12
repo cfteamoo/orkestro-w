@@ -222,7 +222,7 @@ public sealed partial class MainWindow
         try
         {
             var json = await Http.GetStringAsync($"https://api.github.com/repos/{AppPaths.Repository}/releases?per_page=20");
-            newest = Releases.Newest(JsonNode.Parse(json) as JsonArray ?? new JsonArray());
+            newest = Releases.Newest(JsonNode.Parse(json) as JsonArray ?? new JsonArray(), GetsBetas);
         }
         catch (Exception e)
         {
@@ -233,22 +233,30 @@ public sealed partial class MainWindow
         var current = AppPaths.Version;
         if (newest is null || Releases.Compare(newest.Version, current) <= 0)
         {
-            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Latest", current));
+            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Latest", AppPaths.DisplayVersion));
             return;
         }
+        Log.Info($"update check: {newest.Version}{(newest.Beta ? " (beta)" : "")} is newer than {current}, SHA-256 {(newest.Sha256 is null ? "not given" : "given")}");
+        var offer = L.F("Updates_Newer", Releases.Display(newest.Version), AppPaths.DisplayVersion)
+            + (newest.Beta ? "\n\n" + L.T("Updates_IsBeta") : "");
         if (!manual && _updateOffered) return;
         _updateOffered = true;
         if (newest.Download is null)
         {
             // No installer in the release: its page.
-            if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_Newer", newest.Version, current), L.T("Updates_OpenPage")))
+            if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), offer, L.T("Updates_OpenPage")))
                 OpenLink(newest.Url);
             return;
         }
-        if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), L.F("Updates_Newer", newest.Version, current) + "\n\n" + L.T("Updates_WillClose"),
+        if (await Dialogs.ConfirmAsync(L.T("Updates_Title"), offer + "\n\n" + L.T("Updates_WillClose"),
                 L.T("Updates_Install"), yesIsDefault: true))
             await InstallUpdateAsync(newest);
     }
+
+    /// <summary>
+    /// Settings → Updates → Get beta versions; never touched: on when this build is a beta itself (owner, 0.58).
+    /// </summary>
+    internal bool GetsBetas => Settings.GetBetas ?? Releases.IsBeta(AppPaths.Version);
 
     /// <summary>For the installer: no time limit of its own (a slow line), only the user's Cancel.</summary>
     private static readonly HttpClient DownloadHttp = CreateDownloadHttp();
@@ -272,7 +280,7 @@ public sealed partial class MainWindow
         var bar = new ProgressBar { Minimum = 0, Maximum = 100, IsIndeterminate = true, Margin = new Thickness(0, 12, 0, 4) };
         var amount = new TextBlock { Style = FormLook.Styled("OrkSecondaryText") };
         var panel = new StackPanel { MinWidth = 340 };
-        panel.Children.Add(new TextBlock { Text = L.F("Updates_Downloading", release.Version), TextWrapping = TextWrapping.Wrap });
+        panel.Children.Add(new TextBlock { Text = L.F("Updates_Downloading", Releases.Display(release.Version)), TextWrapping = TextWrapping.Wrap });
         panel.Children.Add(bar);
         panel.Children.Add(amount);
         var dialog = new ContentDialog { Title = L.T("Updates_Title"), Content = panel, CloseButtonText = L.T("Common_Cancel") };

@@ -92,15 +92,26 @@ public static class AppPaths
         BackupFolder,
         Path.Combine(OwnAppData, "last-version"));
 
-    /// <summary>"0.1" for 0.1.0.0.</summary>
-    public static string Version
+    /// <summary>
+    /// This build's version as VERSION has it: "0.58", "1.1-beta2", "1.1" (the workflow passes it as the informational
+    /// version; the assembly's own number has no room for "-beta2").
+    /// </summary>
+    public static string Version { get; } = ReadVersion();
+
+    private static string ReadVersion()
     {
-        get
+        var info = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        if (info is { Length: > 0 })
         {
-            var v = Assembly.GetExecutingAssembly().GetName().Version;
-            return v is null ? "0.0" : $"{v.Major}.{v.Minor}";
+            var plus = info.IndexOf('+');
+            return plus >= 0 ? info[..plus] : info;
         }
+        var v = Assembly.GetExecutingAssembly().GetName().Version;
+        return v is null ? "0.0" : $"{v.Major}.{v.Minor}";
     }
+
+    /// <summary>The version for people: "1.1 beta 2".</summary>
+    public static string DisplayVersion => Orkestro.Core.Updates.Releases.Display(Version);
 
     public const string Repository = "cfteamoo/orkestro-w";
 

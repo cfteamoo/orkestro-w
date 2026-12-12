@@ -662,4 +662,7 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Updates_ProgressNoTotal" xml:space="preserve"><value>{0:F1} MB</value></data>
   <data name="Updates_DownloadFailed" xml:space="preserve"><value>The update could not be downloaded: {0}</value></data>
   <data name="Updates_OpenPage" xml:space="preserve"><value>Open the download page</value></data>
+  <data name="Settings_GetBetas" xml:space="preserve"><value>Get beta versions</value></data>
+  <data name="Settings_GetBetasHint" xml:space="preserve"><value>Builds between the releases: new things sooner, mistakes possible. Off: releases only.</value></data>
+  <data name="Updates_IsBeta" xml:space="preserve"><value>It is a beta version: new things sooner, mistakes possible.</value></data>
 </root>

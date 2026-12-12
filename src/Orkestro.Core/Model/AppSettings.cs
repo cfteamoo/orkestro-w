@@ -260,6 +260,17 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>Look for a newer version at start.</summary>
+    /// <summary>
+    /// Settings → Updates → Get beta versions (0.58, as Orkestro X); null: never touched — then on when this build is a
+    /// beta itself (whoever installed a beta keeps getting them; owner's choice), off on a release for everyone.
+    /// This app's own field.
+    /// </summary>
+    public bool? GetBetas
+    {
+        get => Json["getBetas"] is JsonValue v && v.TryGetValue<bool>(out var b) ? b : null;
+        set => Json["getBetas"] = value;
+    }
+
     public bool CheckUpdates
     {
         get => B("checkUpdates", true);

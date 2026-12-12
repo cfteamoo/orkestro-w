@@ -248,7 +248,7 @@ public static class Dialogs
     public static async Task AboutAsync()
     {
         var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(Text(L.F("About_Version", AppPaths.Version)));
+        panel.Children.Add(Text(L.F("About_Version", AppPaths.DisplayVersion)));
         panel.Children.Add(Text(L.T("About_Text")));
         var link = new HyperlinkButton { Content = L.T("About_Releases"), NavigateUri = new Uri(AppPaths.ReleasesUrl), Padding = new Thickness(0) };
         panel.Children.Add(link);

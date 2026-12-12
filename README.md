@@ -19,7 +19,7 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
 - **Backups** of the connections file, restore, re-encryption with the master password.
 - **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
 - **Remote Desktop Manager**: import and export of `.rdm` files, passwords included.
-- **Updates**: checks this repository's releases; "Update" downloads the installer, starts it and closes the app.
+- **Updates**: checks this repository's releases (betas only with "Get beta versions"); "Update" downloads the installer, checks its SHA-256, starts it and closes the app.
 - English and Russian.
 
 Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups
@@ -53,9 +53,11 @@ self-contained x64 build and makes the installer with Inno Setup.
 
 ## Releases
 
-`VERSION` holds the version (0.1, 0.2 … are pre-releases, then 1.0 …). A push to `main` with a new
-version publishes `v<version>` with `Orkestro-<version>-x64-setup.exe`; the text comes from
-`RELEASE_NOTES.md`. The installer is for the current user and needs no administrator rights; it is
+`VERSION` holds the version. Betas: every 0.N, and after 1.0 the betas before each release (1.1-beta1,
+1.1-beta2 …); a push to `main` with a new beta publishes it as a pre-release. Releases for everyone (1.0,
+1.1 …) are made by hand with the "Release for everyone" workflow from the tested beta. Each publishes
+`Orkestro-<version>-x64-setup.exe` with its text from `RELEASE_NOTES.md` and the installer's SHA-256.
+The app offers betas only with Settings → Updates → "Get beta versions" on. The installer is for the current user and needs no administrator rights; it is
 not signed, so SmartScreen asks on first launch (More info → Run anyway).
 
 Third-party components: see `THIRD-PARTY-NOTICES.md`.

@@ -157,6 +157,11 @@ public sealed partial class SettingsView : Grid
             S.CheckUpdates = v;
             await _window.SaveAsync();
         });
+        Toggle(L.T("Settings_GetBetas"), L.T("Settings_GetBetasHint"), _window.GetsBetas, async v =>
+        {
+            S.GetBetas = v;
+            await _window.SaveAsync();
+        });
         Row(L.T("Settings_CheckNow"), "", MakeButton(L.T("Settings_CheckButton"), true, () => _window.CheckUpdatesAsync(manual: true)));
     }
 
@@ -884,7 +889,7 @@ public sealed partial class SettingsView : Grid
     private void BuildAbout()
     {
         Title(L.T("Settings_NavAbout"));
-        Row(L.F("About_Version", AppPaths.Version), L.T("About_Text"),
+        Row(L.F("About_Version", AppPaths.DisplayVersion), L.T("About_Text"),
             new HyperlinkButton { Content = L.T("About_Releases"), NavigateUri = new Uri(AppPaths.ReleasesUrl) });
         Row(L.T("Settings_Log"), L.T("Settings_LogHint"), MakeButton(L.T("Menu_OpenLog"), true, () =>
         {

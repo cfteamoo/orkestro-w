@@ -1,6 +1,9 @@
 # Tests on Linux and Windows on every push; the Windows app and its installer on windows-latest.
-# A push to main with a new version in VERSION (0.N → tag v0.N, "Orkestro 0.N") publishes it:
-# a pre-release before 1.0, a release from 1.0 on. If that release exists, nothing is published.
+# A push to main with a new beta in VERSION publishes it, marked pre-release (0.58, as Orkestro X):
+# every 0.N (tag v0.N, "Orkestro 0.N"), and after 1.0 X.Y-betaN (tag vX.Y-betaN, "Orkestro X.Y beta N").
+# A release for everyone (X.Y) is never a push: release.yml ("Release for everyone") calls this with its
+# version and publishes it. If the release exists, nothing is published. Under every release's text: the
+# installer's SHA-256 (the app checks it after downloading).
 name: Build
 
 on:
@@ -8,12 +11,23 @@ on:
     branches: ['**']
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: The version to build instead of VERSION's (a release for everyone)
+        type: string
+        default: ''
+      ref:
+        description: What to build (the beta's tag)
+        type: string
+        default: ''
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-${{ github.ref }}
+  # A release (called from release.yml) is not cancelled by a push to main, nor the other way round.
+  group: build-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
@@ -30,6 +44,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -42,8 +58,12 @@ jobs:
     name: Windows app
     needs: tests
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-dotnet@v5
         with:
@@ -53,9 +73,17 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $v = (Get-Content VERSION -Raw).Trim()
-          if ($v -notmatch '^\d+\.\d+$') { throw "VERSION must look like 0.1, not '$v'" }
+          $v = '${{ inputs.version }}'
+          if (-not $v) { $v = (Get-Content VERSION -Raw).Trim() }
+          if ($v -notmatch '^(\d+)\.(\d+)(-beta(\d+))?$') { throw "VERSION must look like 0.58, 1.1-beta2 or 1.1, not '$v'" }
+          $number = "$($Matches[1]).$($Matches[2])"
+          $beta = [bool]$Matches[3] -or [int]$Matches[1] -eq 0
+          $title = if ($Matches[4]) { "Orkestro $number beta $($Matches[4])" } else { "Orkestro $v" }
+          Write-Host "$title (number $number, beta: $beta)"
           "version=$v" >> $env:GITHUB_OUTPUT
+          "number=$number" >> $env:GITHUB_OUTPUT
+          "beta=$beta" >> $env:GITHUB_OUTPUT
+          "title=$title" >> $env:GITHUB_OUTPUT
 
       # The Remote Desktop client's interfaces, from Windows' own mstscax.dll (not kept in the repository).
       - name: Remote Desktop client interop
@@ -71,7 +99,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "TlbImp failed: $LASTEXITCODE" }
 
       - name: Build
-        run: dotnet publish src/Orkestro/Orkestro.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=${{ steps.version.outputs.version }} -o out/app
+        run: dotnet publish src/Orkestro/Orkestro.csproj -c Release -r win-x64 -p:Platform=x64 -p:Version=${{ steps.version.outputs.number }} -p:InformationalVersion=${{ steps.version.outputs.version }} -p:IncludeSourceRevisionInInformationalVersion=false -o out/app
 
       # The program must start (0.35 closed at once on every computer): run it, show its log and
       # Windows' errors about it, stop it. No installer, no release when it does not get to its window.
@@ -106,6 +134,10 @@ jobs:
           if (-not (Test-Path $iscc)) { throw 'Inno Setup not found' }
           & $iscc "/DAppVersion=${{ steps.version.outputs.version }}" installer\Orkestro.iss
           if ($LASTEXITCODE -ne 0) { throw "ISCC failed: $LASTEXITCODE" }
+          # A beta's name must make an installer too (checked before the first one is due, 0.58).
+          & $iscc "/DAppVersion=9.9-beta9" /Oout\check installer\Orkestro.iss | Out-Null
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path out\check\Orkestro-9.9-beta9-x64-setup.exe)) { throw "A beta's installer could not be made: $LASTEXITCODE" }
+          Remove-Item -Recurse -Force out\check
 
       - uses: actions/upload-artifact@v7
         with:
@@ -121,16 +153,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $v = '${{ steps.version.outputs.version }}'
+          if ('${{ steps.version.outputs.beta }}' -ne 'True') { Write-Host "$v is a release for everyone: it is made by 'Release for everyone', not by a push"; exit 0 }
           $tag = "v$v"
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag exists: nothing to publish"; exit 0 }
-          # The release text: the "## <version>" section of RELEASE_NOTES.md.
+          # The release text: the "## <version>" section of RELEASE_NOTES.md, then the installer's SHA-256.
           $text = Get-Content RELEASE_NOTES.md -Raw
           $m = [regex]::Match($text, "(?ms)^## $([regex]::Escape($v))[ \t]*\r?\n(.*?)(?=^## |\z)")
-          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "Orkestro $v" }
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { '${{ steps.version.outputs.title }}' }
+          $file = "out/Orkestro-$v-x64-setup.exe"
+          $sha = (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notes += "`n`nSHA-256 of the installer:`n``$sha``  Orkestro-$v-x64-setup.exe`n"
           Set-Content -Path notes.md -Value $notes -Encoding utf8
-          $ghArgs = @('release', 'create', $tag, "out/Orkestro-$v-x64-setup.exe", '--repo', $env:GITHUB_REPOSITORY,
-                      '--title', "Orkestro $v", '--notes-file', 'notes.md', '--target', $env:GITHUB_SHA)
-          if ([version]$v -lt [version]'1.0') { $ghArgs += '--prerelease' }
-          & gh @ghArgs
+          & gh release create $tag $file --repo $env:GITHUB_REPOSITORY --title '${{ steps.version.outputs.title }}' `
+            --notes-file notes.md --target $env:GITHUB_SHA --prerelease
           if ($LASTEXITCODE -ne 0) { throw "gh release create failed: $LASTEXITCODE" }

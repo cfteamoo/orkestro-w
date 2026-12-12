@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
 namespace Orkestro.Core.Updates;
@@ -5,11 +6,12 @@ namespace Orkestro.Core.Updates;
 /// <summary>
 /// The installer of a newer version, downloaded by the app itself (owner, 0.54): from the browser's download bar it
 /// sometimes did not start at the first click (a file just downloaded, unsigned, is checked by Windows first). Only an
-/// installer of this repository's releases, written in a part file and kept only when it is complete.
+/// installer of this repository's releases, written in a part file and kept only when it is complete and, when the
+/// release's text gives it, has its SHA-256 (0.58).
 /// </summary>
 public static partial class UpdateDownload
 {
-    [GeneratedRegex(@"^Orkestro-\d+\.\d+-x64-setup\.exe$")]
+    [GeneratedRegex(@"^Orkestro-\d+\.\d+(-beta\d+)?-x64-setup\.exe$")]
     private static partial Regex InstallerName();
 
     /// <summary>The installer's file name, or null when the address is not one of this repository's release files.</summary>
@@ -68,6 +70,15 @@ public static partial class UpdateDownload
             }
             if (total > 0 && done != total) throw new IOException($"The installer came incomplete: {done} of {total} bytes.");
             if (done == 0) throw new IOException("The installer came empty.");
+            // The SHA-256 the release's text gives (0.58): a file changed on its way does not start.
+            if (release.Sha256 is { } expected)
+            {
+                string actual;
+                await using (var file = File.OpenRead(part))
+                    actual = Convert.ToHexStringLower(await SHA256.HashDataAsync(file, cancel));
+                if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException($"The installer's SHA-256 is not the release's: {actual}, the release says {expected}.");
+            }
             File.Move(part, path, overwrite: true);
             return path;
         }

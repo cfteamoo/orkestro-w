@@ -672,4 +672,7 @@
   <data name="Updates_ProgressNoTotal" xml:space="preserve"><value>{0:F1} МБ</value></data>
   <data name="Updates_DownloadFailed" xml:space="preserve"><value>Не удалось скачать обновление: {0}</value></data>
   <data name="Updates_OpenPage" xml:space="preserve"><value>Открыть страницу загрузки</value></data>
+  <data name="Settings_GetBetas" xml:space="preserve"><value>Получать бета-версии</value></data>
+  <data name="Settings_GetBetasHint" xml:space="preserve"><value>Предварительные версии между релизами: новые функции раньше, но возможны ошибки. Выключено — только релизы.</value></data>
+  <data name="Updates_IsBeta" xml:space="preserve"><value>Это бета-версия: новые функции раньше, но возможны ошибки.</value></data>
 </root>

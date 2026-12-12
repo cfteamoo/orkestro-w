@@ -1,0 +1,95 @@
+# A release for everyone. Started by hand only (Actions → Release for everyone → Run workflow): nothing
+# here runs on a push (0.58, as Orkestro X).
+#
+# It takes the beta in VERSION — the version the owner has been testing — and builds the code of its tag
+# again under the release's number: 0.N becomes 1.0, X.Y-betaN becomes X.Y, so the app, its About and its
+# installer say "1.1", not "1.1-beta3". The release is marked "Latest". Its text: the "## X.Y" section of
+# RELEASE_NOTES.md, or else the sections of all of X.Y's betas; then the installer's SHA-256.
+name: Release for everyone
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-for-everyone
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      from: ${{ steps.v.outputs.from }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FROM="$(tr -d ' \r\n' < VERSION)"
+          case "$FROM" in
+            0.*) R="1.0" ;;
+            *-beta*) R="${FROM%-beta*}" ;;
+            *) echo "::error::VERSION is $FROM. A release is made from a beta (0.N or X.Y-betaN)."; exit 1 ;;
+          esac
+          if gh release view "v$R" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release v$R exists already. The next beta takes the number after $R, with -beta1."
+            exit 1
+          fi
+          if ! gh release view "v$FROM" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Beta v$FROM is not published: a release is made from a published (tested) beta."
+            exit 1
+          fi
+          if [ "$R" = "1.0" ] && ! grep -q '^## 1\.0[[:space:]]*$' RELEASE_NOTES.md; then
+            echo "::error::RELEASE_NOTES.md has no '## 1.0' section: the first release needs a text of its own."
+            exit 1
+          fi
+          echo "Release $R, made from $FROM"
+          echo "version=$R" >> "$GITHUB_OUTPUT"
+          echo "from=$FROM" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.check.outputs.version }}
+      ref: v${{ needs.check.outputs.from }}
+
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: v${{ needs.check.outputs.from }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: Orkestro-${{ needs.check.outputs.version }}-x64-setup
+          path: dist
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ needs.check.outputs.version }}
+          FROM: ${{ needs.check.outputs.from }}
+        run: |
+          FILE="Orkestro-$R-x64-setup.exe"
+          test -f "dist/$FILE"
+          # Its own section if there is one, else all of its betas' sections (newest first, as in the file).
+          if grep -q "^## $R[[:space:]]*$" RELEASE_NOTES.md; then
+            awk -v r="$R" '/^## /{keep = ($2 == r); next} keep' RELEASE_NOTES.md > notes.md
+          else
+            awk -v r="$R" '/^## /{v = $2; keep = (index(v, r "-beta") == 1); if (keep) { sub(/-beta/, " beta ", v); print "### " v } next} keep' RELEASE_NOTES.md > notes.md
+          fi
+          [ -s notes.md ] || echo "Orkestro $R" > notes.md
+          SHA="$(sha256sum "dist/$FILE" | cut -d' ' -f1)"
+          printf '\nSHA-256 of the installer:\n`%s`  %s\n' "$SHA" "$FILE" >> notes.md
+          cat notes.md
+          TARGET="$(git rev-parse HEAD)"
+          gh release create "v$R" "dist/$FILE" --repo "$GITHUB_REPOSITORY" --title "Orkestro $R" \
+            --notes-file notes.md --target "$TARGET" --latest
