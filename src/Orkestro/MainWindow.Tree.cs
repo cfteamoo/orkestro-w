@@ -460,8 +460,9 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// Tree → "Connect with mstsc" (RDP, owner 0.44): the connection's VPN first, by the rules of a tab, then its
-    /// address is checked, then Windows' own Remote Desktop client opens with only the address and port (it asks
-    /// for the rest itself). The program doesn't follow mstsc afterwards: the VPN stays up as if turned on in the
+    /// address is checked, then Windows' own Remote Desktop Connection window opens with its settings shown and the
+    /// address, port and user name filled in (0.59, owner: he presses Connect himself, changing any setting first;
+    /// no password goes there). The program doesn't follow mstsc afterwards: the VPN stays up as if turned on in the
     /// VPN panel (<see cref="VpnController.EnsureUnheldAsync"/>).
     /// </summary>
     private async Task OpenInMstscAsync(string id)
@@ -487,12 +488,18 @@ public sealed partial class MainWindow
             await Dialogs.MessageAsync(L.T("Session_Failed"), unreachable);
             return;
         }
-        // An IPv6 address goes in brackets before its port.
-        var target = host.Contains(':') && !host.StartsWith('[') ? $"[{host}]:{node.Port}" : $"{host}:{node.Port}";
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("mstsc.exe", "/v:" + target) { UseShellExecute = true });
-            Log.Info("mstsc: started");
+            // A connection file of its own (address, port, user name), opened for editing: the window, not a connection.
+            var folder = Path.Combine(Path.GetTempPath(), "Orkestro", "Mstsc");
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, Orkestro.Core.Net.MstscFile.FileName(node.Name));
+            await File.WriteAllTextAsync(file, Orkestro.Core.Net.MstscFile.Text(host, node.Port, node.Username, node.Domain), System.Text.Encoding.Unicode);
+            var start = new System.Diagnostics.ProcessStartInfo("mstsc.exe") { UseShellExecute = false };
+            start.ArgumentList.Add("/edit");
+            start.ArgumentList.Add(file);
+            System.Diagnostics.Process.Start(start);
+            Log.Info("mstsc: the window opened with the address and the user name");
         }
         catch (Exception e)
         {

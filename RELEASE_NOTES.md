@@ -1,5 +1,11 @@
 # Release notes
 
+## 0.59
+
+- **Connect with mstsc** opens Windows' own Remote Desktop Connection window with its settings shown
+  and the address, port and user name filled in, instead of connecting at once: press Connect when
+  ready, changing any setting first. No password is put there; the VPN comes up first, as before.
+
 ## 0.58
 
 - **Betas and releases**, as on the Mac. Every 0.N is a beta; from 1.0 on there are releases for
