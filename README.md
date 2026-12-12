@@ -2,6 +2,8 @@
 
 A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 3, .NET 10).
 
+**Orkestro X for Mac**: [cfteamoo/orkestro-x](https://github.com/cfteamoo/orkestro-x).
+
 - **Remote Desktop** through the client of Windows itself (`mstscax.dll`, the same as Remote
   Desktop Connection): NLA, certificates, clipboard, sound, scaling for high-DPI screens.
 - **SSH** with SSH.NET, in a terminal drawn by xterm.js in WebView2, with Windows Terminal's
