@@ -32,6 +32,15 @@ public static class ActiveLook
     private static bool _loggedKeep;
     private static bool _loggedLeave;
     private static SubclassProc? _proc; // kept alive while the window lives
+    private static long _watchUntil;
+    private static string _watchWhat = "";
+
+    /// <summary>For a second: the window losing its active state is written to the log, with what took it (0.66).</summary>
+    public static void Watch(string what)
+    {
+        _watchWhat = what;
+        _watchUntil = Environment.TickCount64 + 1000;
+    }
 
     /// <summary>One of Orkestro's sessions has the keyboard.</summary>
     public static bool SessionHasKeyboard { get; private set; }
@@ -53,6 +62,8 @@ public static class ActiveLook
         if (msg == WmActivate)
         {
             var inactive = (wParam.ToInt64() & 0xFFFF) == WaInactive;
+            if (inactive && !RdpClient.IsSessionWindow(lParam) && Environment.TickCount64 < _watchUntil)
+                Log.Info($"active look: the window lost its active state while {_watchWhat}, to {ClassOf(lParam)}");
             if (inactive && RdpClient.IsSessionWindow(lParam))
             {
                 // WinUI does not hear of it: the window stays active for it.
@@ -105,6 +116,16 @@ public static class ActiveLook
         SessionHasKeyboard = value;
         Changed?.Invoke();
     }
+
+    private static string ClassOf(IntPtr window)
+    {
+        if (window == IntPtr.Zero) return "no window";
+        var name = new System.Text.StringBuilder(256);
+        return GetClassName(window, name, name.Capacity) > 0 ? $"a window of class {name}" : "a window";
+    }
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder name, int size);
 
     private delegate IntPtr SubclassProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam, UIntPtr id, UIntPtr data);
 

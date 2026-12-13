@@ -23,6 +23,17 @@ everyone.
 1809 or later, or Windows 11, x64. It is not signed yet, so Windows may say "Windows protected your PC": click
 "More info", then "Run anyway".
 
+## 0.66
+
+- **A Remote Desktop tab is grey while a dropped session is being brought back** ("Reconnecting…"), as an ended
+  one; it is black again once connected. Meanwhile the server is not marked as connected in the list, and a
+  double click on it or Reconnect in the tab's menu does what that screen's Reconnect does (it first drops the
+  attempt under way).
+- **Closing a terminal tab:** the terminal gives the keyboard to the tab shown instead before it goes, as when
+  another tab is chosen. For the white flash seen when closing an SSH tab (a likely cause, not a confirmed one);
+  the log now says whether the closed terminal had the keyboard and whether the window lost its active state
+  just then.
+
 ## 0.65
 
 - **Tabs: "Medium" width, now the default** (Settings → Appearance → Tabs → Tab width): every tab 180 px, as

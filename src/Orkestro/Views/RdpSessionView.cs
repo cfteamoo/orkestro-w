@@ -426,10 +426,18 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         else Reconnect();
     }
 
-    /// <summary>Tab menu → Reconnect.</summary>
+    /// <summary>
+    /// Tab menu → Reconnect. While a dropped session is being brought back: as that screen's "Reconnect" (0.66), which
+    /// first drops the attempt under way (its disconnect would otherwise end the new connection).
+    /// </summary>
     public void Reconnect()
     {
         if (_closing || !_started) return;
+        if (_reconnects > 0)
+        {
+            ReconnectNow();
+            return;
+        }
         if (_window.FindNode(NodeId) is { } node) _ = ConnectAsync(node);
     }
 
@@ -513,6 +521,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _reconnectOver = false;
         _connected = true;
         _everConnected = true;
+        SetLive(true); // back from bringing it back (grey meanwhile)
         _overlay.Visibility = Visibility.Collapsed;
         UpdateNative();
         if (_selected) _client?.Focus();
@@ -562,7 +571,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _reconnectTimer?.Stop();
         Connect(node); // a new connection, the attempt before it (if any) closed
         ShowStatus(L.T("Session_Reconnecting"), busy: true, details: L.F("Session_ReconnectAttempt", _reconnects, ReconnectAttempts),
-            reconnectNow: ReconnectNow, cancel: CancelReconnect);
+            reconnectNow: ReconnectNow, cancel: CancelReconnect, live: false);
         _reconnectTimer?.Start();
     }
 
@@ -724,11 +733,14 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         LiveChanged?.Invoke();
     }
 
-    /// <summary>A step under way (busy) keeps the session live; an end or a failure (not busy) does not.</summary>
+    /// <summary>
+    /// A step under way (busy) keeps the session live; an end or a failure (not busy) does not. <paramref name="live"/>
+    /// says otherwise: bringing a dropped session back is under way, but the session is not working (0.66, grey tab).
+    /// </summary>
     private void ShowStatus(string title, bool busy, string details = "", bool canReconnect = false,
-        bool enterPassword = false, Action? reconnectNow = null, Action? cancel = null)
+        bool enterPassword = false, Action? reconnectNow = null, Action? cancel = null, bool? live = null)
     {
-        SetLive(busy);
+        SetLive(live ?? busy);
         _overlay.Visibility = Visibility.Visible;
         _ring.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         _title.Text = title;

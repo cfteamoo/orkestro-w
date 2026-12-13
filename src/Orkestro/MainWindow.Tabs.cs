@@ -412,6 +412,11 @@ public sealed partial class MainWindow
         // (its Remote Desktop window, its terminal) ends a few frames later. Ending it at once showed,
         // for a moment, what had been under it.
         Tabs.TabItems.Remove(tab);
+        // A terminal gives the keyboard to the tab shown instead before it goes, as when another tab is chosen
+        // (0.66): removed with the keyboard, the keyboard was nowhere for a moment (version for the flicker on closing).
+        var hadKeyboard = content is SshSessionView { HasKeyboard: true };
+        if (content is SshSessionView terminal) terminal.SetShown(false);
+        ActiveLook.Watch("closing a tab");
         // No longer the shown tab: its Remote Desktop window leaves the screen once what comes instead
         // is drawn (it stayed on it until the session ended, over the tab shown instead).
         content.SetSelected(false);
@@ -422,7 +427,7 @@ public sealed partial class MainWindow
         UpdateNativeViews();
         UpdateLiveTree();
         UpdateTaskbarProgress();
-        Log.Info($"tab closed: {content.GetType().Name}, {Tabs.TabItems.Count} left");
+        Log.Info($"tab closed: {content.GetType().Name}{(hadKeyboard ? " (it had the keyboard)" : "")}, {Tabs.TabItems.Count} left");
         Frames.After(3, () =>
         {
             content.Close();
