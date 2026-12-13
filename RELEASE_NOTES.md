@@ -9,7 +9,7 @@ everyone.
   clipboard, sound, high-DPI scaling. When a session ends, Windows' own words say why; a dropped session
   reconnects in its tab.
 - **SSH** in a terminal with Windows Terminal's colours and font, search and text size; **files** over SFTP,
-  FTPS and FTP: drag and drop with Explorer, editing in Notepad, permissions, progress on the taskbar button.
+  FTPS and FTP: drag and drop with Explorer, editing in Notepad, permissions.
 - **VPN without a separate step:** a VPN set up in Windows is chosen once on a folder; Orkestro brings it up
   before a session and can disconnect it after the last one.
 - Connection tree with folders and search, sessions in tabs; colours you can set.
