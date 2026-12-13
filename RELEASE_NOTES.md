@@ -1,5 +1,10 @@
 # Release notes
 
+## 0.62
+
+- **An ended session's tab icon is grey too**, as its title (0.61 greyed only the title: WinUI draws a tab's
+  icon once, so the tab now gets a new icon in the grey colour, and the usual one back when it reconnects).
+
 ## 0.61
 
 - **A tab whose session has ended is grey**: its title and icon take Windows' disabled colour (signed out,

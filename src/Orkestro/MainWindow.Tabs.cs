@@ -283,10 +283,14 @@ public sealed partial class MainWindow
             // An ended session (owner, 0.61): its title and icon grey, as anything not working is in Windows; the × as it is.
             var ended = t.Tag is ITabContent { IsLive: false };
             h.Set(title, company, width, ended ? _tabEnded : ReferenceEquals(t, Tabs.SelectedItem) ? null : _tabText);
-            if (t.IconSource is FontIconSource icon)
+            // WinUI draws a tab's icon once, from its IconSource, copying the colour then (0.62: setting the colour
+            // later did not reach the icon): a new IconSource with the colour, so WinUI draws the icon again.
+            var want = ended ? _tabEnded : null;
+            if (t.IconSource is FontIconSource icon && !ReferenceEquals(icon.Foreground, want))
             {
-                if (ended) icon.Foreground = _tabEnded;
-                else icon.ClearValue(IconSource.ForegroundProperty);
+                var redrawn = new FontIconSource { Glyph = icon.Glyph, FontFamily = icon.FontFamily, FontSize = icon.FontSize };
+                if (want is not null) redrawn.Foreground = want;
+                t.IconSource = redrawn;
             }
             ToolTipService.SetToolTip(t, company.Length > 0 ? $"{title} — {company}" : title);
         }
