@@ -176,7 +176,7 @@
   <data name="Ssh_HostKeyRejected" xml:space="preserve"><value>Ключ сервера не принят</value></data>
   <data name="Ssh_NoWebView" xml:space="preserve"><value>Для терминала нужен Microsoft Edge WebView2 Runtime, он не найден</value></data>
   <data name="TabWidth_Dynamic" xml:space="preserve"><value>По длине названия</value></data>
-  <data name="TabWidth_Fixed" xml:space="preserve"><value>Одинаковая</value></data>
+  <data name="TabWidth_Fixed" xml:space="preserve"><value>Как в Windows</value></data>
   <data name="Tabs_Empty" xml:space="preserve"><value>Дважды щёлкните подключение, чтобы открыть его.</value></data>
   <data name="Tabs_NameNotFound" xml:space="preserve"><value>Имя «{0}» не найдено — проверьте адрес и VPN</value></data>
   <data name="Tabs_Refused" xml:space="preserve"><value>Сервер отклонил подключение — на этом порту служба не работает</value></data>
@@ -693,4 +693,5 @@
   <data name="Transfer_WillChangeMore_few" xml:space="preserve"><value>и ещё {0}</value></data>
   <data name="Transfer_WillChangeMore_many" xml:space="preserve"><value>и ещё {0}</value></data>
   <data name="Transfer_VpnMissing" xml:space="preserve"><value>Нет на этом компьютере, поэтому не будут заданы: VPN {0} (Параметры → Сеть → VPN).</value></data>
+  <data name="TabWidth_Medium" xml:space="preserve"><value>Средняя</value></data>
 </root>

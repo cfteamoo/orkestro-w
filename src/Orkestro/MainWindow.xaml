@@ -148,7 +148,7 @@
         <!-- Tabs in the same top row; the empty part of the row moves the window. -->
         <!-- 3 to the left: WinUI keeps 7 before the first tab, 4 of them for the rounded foot of a selected tab. -->
         <TabView x:Name="Tabs" Grid.Row="0" Grid.Column="1" Margin="-3,0,0,0"
-                 TabWidthMode="SizeToContent" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
+                 TabWidthMode="Equal" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
                  TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
             <!-- Its first 2 px (WinUI's empty header column, over the sidebar left of its edge) are not drawn: the

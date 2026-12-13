@@ -35,6 +35,8 @@
               resources.
             -->
             <x:Double x:Key="TabViewItemMinWidth">72</x:Double>
+            <!-- Tabs of one width: 180 ("Medium") or 240 ("Like Windows"), set from the settings (0.65). -->
+            <x:Double x:Key="TabViewItemMaxWidth">180</x:Double>
             <!-- The line under a field in use: 1 px (owner, 0.35; Windows' is 2). -->
             <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
             <!--

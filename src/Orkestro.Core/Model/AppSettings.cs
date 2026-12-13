@@ -212,12 +212,19 @@ public sealed class AppSettings(JsonObject json)
         set => Json["masterPassword"] = value;
     }
 
-    /// <summary>Tabs as wide as their titles ("dynamic", owner's choice) or all of one width.</summary>
+    /// <summary>
+    /// The tabs' width: "medium", all 180 px (the default since 0.65, owner's choice; Orkestro Classic's "fixed"
+    /// width), "fixed", all as wide as Windows makes them (240 px; "Like Windows"), or "dynamic", each as wide as
+    /// its title. All of them shrink alike when they don't fit.
+    /// </summary>
     public string TabWidthMode
     {
-        get => S("tabWidthMode", "dynamic");
+        get => S("tabWidthMode", "medium") is "fixed" or "dynamic" or "medium" and var v ? v : "medium";
         set => Json["tabWidthMode"] = value;
     }
+
+    /// <summary>The width of each tab in the "medium" and "fixed" modes.</summary>
+    public double TabFixedWidth => TabWidthMode == "fixed" ? 240 : 180;
 
     // ---- Appearance (the same fields as Orkestro Classic; defaults: this app's look out of the box) ----
 

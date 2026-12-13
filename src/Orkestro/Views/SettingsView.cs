@@ -307,7 +307,7 @@ public sealed partial class SettingsView : Grid
         }
 
         Group(L.T("Appearance_Tabs"));
-        Combo(L.T("Settings_TabWidth"), "", new[] { ("dynamic", L.T("TabWidth_Dynamic")), ("fixed", L.T("TabWidth_Fixed")) }, S.TabWidthMode, async v =>
+        Combo(L.T("Settings_TabWidth"), "", new[] { ("medium", L.T("TabWidth_Medium")), ("fixed", L.T("TabWidth_Fixed")), ("dynamic", L.T("TabWidth_Dynamic")) }, S.TabWidthMode, async v =>
         {
             S.TabWidthMode = v;
             await SaveAndApply();

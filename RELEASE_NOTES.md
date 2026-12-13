@@ -23,6 +23,12 @@ everyone.
 1809 or later, or Windows 11, x64. It is not signed yet, so Windows may say "Windows protected your PC": click
 "More info", then "Run anyway".
 
+## 0.65
+
+- **Tabs: "Medium" width, now the default** (Settings → Appearance → Tabs → Tab width): every tab 180 px, as
+  Orkestro Classic's tabs of one width were; all shrink alike when they don't fit. "All the same" (240 px) is
+  now called "Like Windows"; "As wide as the title" stays.
+
 ## 0.64
 
 - **An import never changes a VPN.** Folders and connections already in the list keep theirs, whatever the file

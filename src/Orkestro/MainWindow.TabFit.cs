@@ -74,7 +74,7 @@ public sealed partial class MainWindow
     {
         var tabs = Tabs.TabItems.OfType<TabViewItem>().Where(t => t.Header is TabHeader).ToList();
         var room = _tabList?.MaxWidth ?? double.NaN;
-        var asLong = !_store.IsOpen || Settings.TabWidthMode != "fixed";
+        var asLong = !_store.IsOpen || Settings.TabWidthMode == "dynamic";
         if (!asLong || tabs.Count == 0 || !double.IsFinite(room) || room <= 0)
         {
             SetTabCap(tabs, null);

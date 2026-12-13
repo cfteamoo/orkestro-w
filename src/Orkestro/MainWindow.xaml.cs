@@ -330,8 +330,19 @@ public sealed partial class MainWindow : Window
             _ => ElementTheme.Default,
         };
         ApplySidebar();
-        var widthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
+        // "Medium" and "Like Windows": WinUI's tabs of one width, which it reads from the app's TabViewItemMaxWidth
+        // each time it lays them out (180 or 240 px, 0.65); "by title": as wide as their titles.
+        var widthMode = Settings.TabWidthMode == "dynamic" ? TabViewWidthMode.SizeToContent : TabViewWidthMode.Equal;
+        var oneWidth = Settings.TabFixedWidth;
+        var widthChanged = !Equals(Microsoft.UI.Xaml.Application.Current.Resources["TabViewItemMaxWidth"], oneWidth);
+        if (widthChanged) Microsoft.UI.Xaml.Application.Current.Resources["TabViewItemMaxWidth"] = oneWidth;
         if (Tabs.TabWidthMode != widthMode) Tabs.TabWidthMode = widthMode;
+        else if (widthChanged && widthMode == TabViewWidthMode.Equal)
+        {
+            // Same mode, other width: WinUI lays the tabs out again when the mode changes.
+            Tabs.TabWidthMode = TabViewWidthMode.SizeToContent;
+            Tabs.TabWidthMode = TabViewWidthMode.Equal;
+        }
         QueueTabFit();
         var drag = !Settings.LockTreeDrag;
         ConnectionTree.CanDragItems = drag;
