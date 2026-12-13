@@ -17,10 +17,12 @@ public class TabFitTests
     public void The_longest_title_is_cut_first()
     {
         var titles = new double[] { 40, 180, 45, 140, 50, 200 };
-        var room = titles.Sum() - 30;
+        var room = titles.Sum() - 10;
         var cap = TabFit.Cap(titles, room)!.Value;
-        Assert.Equal(170, cap, 3); // only the 200 one is shorter now
+        Assert.Equal(190, cap, 3); // only the 200 one is shorter now
         Assert.Equal(room, Used(titles, cap), 3);
+        // 30 short: the 200 and the 180 come down to one width, 175.
+        Assert.Equal(175, TabFit.Cap(titles, titles.Sum() - 30)!.Value, 3);
     }
 
     [Fact]
