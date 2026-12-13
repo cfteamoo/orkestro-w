@@ -359,7 +359,6 @@
   <data name="EditorTab_Terminal" xml:space="preserve"><value>Терминал</value></data>
   <data name="EditorGroup_Security" xml:space="preserve"><value>Безопасность</value></data>
   <data name="EditorGroup_Redirection" xml:space="preserve"><value>Перенаправление</value></data>
-  <data name="Editor_PortHint" xml:space="preserve"><value>Обычно {0}.</value></data>
   <data name="Editor_ShowPassword" xml:space="preserve"><value>Показать пароль</value></data>
   <data name="Editor_PasswordSaved" xml:space="preserve"><value>Сохранён (зашифрован).</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Будет удалён при сохранении.</value></data>

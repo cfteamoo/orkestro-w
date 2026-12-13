@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.1
+
+- **The connection and folder windows: every box starts at one line on every page**, all of one width (the ↺
+  that puts a default back keeps its space at the left of each); the port box too, narrow as it is, now without
+  the "Usually 3389." under it.
+- **A folder's VPN is in a section of its own**, with a "VPN" heading, under the name.
+
+## 1.1-beta3
+
+- **No "Usually 3389." (or 22) under the port box.**
+
 ## 1.1-beta2
 
 - **The port box starts at the same line as the other boxes** (it stuck out to the left in 1.1 beta 1); it stays

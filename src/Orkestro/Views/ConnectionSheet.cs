@@ -222,7 +222,7 @@ internal sealed class ConnectionSheet : Sheet
             HorizontalAlignment = HorizontalAlignment.Left,
             Width = 110,
         };
-        Row(rows, L.T("Editor_Port"), ftp ? "" : L.F("Editor_PortHint", _node.DefaultPort.ToString(CultureInfo.InvariantCulture)), _port);
+        Row(rows, L.T("Editor_Port"), "", _port);
         if (ftp)
         {
             _startDir = new TextBox { Text = _node.Get("startDir") ?? "", PlaceholderText = L.T("Editor_StartDirPlaceholder") };

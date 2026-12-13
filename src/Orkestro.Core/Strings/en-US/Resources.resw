@@ -351,7 +351,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="EditorTab_Terminal" xml:space="preserve"><value>Terminal</value></data>
   <data name="EditorGroup_Security" xml:space="preserve"><value>Security</value></data>
   <data name="EditorGroup_Redirection" xml:space="preserve"><value>Redirection</value></data>
-  <data name="Editor_PortHint" xml:space="preserve"><value>Usually {0}.</value></data>
   <data name="Editor_ShowPassword" xml:space="preserve"><value>Show the password</value></data>
   <data name="Editor_PasswordSaved" xml:space="preserve"><value>Saved (encrypted).</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
