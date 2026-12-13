@@ -10,12 +10,6 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
             <!--
-              Tabs of one width shrink down to the icon and the × (owner, 0.60; WinUI's own minimum is 100): 8 + 16 + 10
-              + 32 + 4 of the tab's padding, icon and ×, and 2 of its border. WinUI reads it from the application's
-              resources.
-            -->
-            <x:Double x:Key="TabViewItemMinWidth">72</x:Double>
-            <!--
               The line under the tab bar (owner, 0.48: variant 2, dark grey), solid so that it is one colour over the
               tab bar and over the selected tab; lighter in the dark theme, so it is still seen.
             -->
@@ -35,6 +29,12 @@
               are in (Settings → General → Theme): looked up in code they came from the theme of
               Windows instead, and the dark theme got light cards.
             -->
+            <!--
+              Tabs of one width shrink down to the icon and the × (owner, 0.60; WinUI's own minimum is 100): 8 + 16 + 10
+              + 32 + 4 of the tab's padding, icon and ×, and 2 of its border. WinUI reads it from the application's
+              resources.
+            -->
+            <x:Double x:Key="TabViewItemMinWidth">72</x:Double>
             <!-- The line under a field in use: 1 px (owner, 0.35; Windows' is 2). -->
             <Thickness x:Key="TextControlBorderThemeThicknessFocused">1</Thickness>
             <!--
