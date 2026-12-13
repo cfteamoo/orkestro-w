@@ -219,7 +219,12 @@ public sealed class AppSettings(JsonObject json)
     /// </summary>
     public string TabWidthMode
     {
-        get => S("tabWidthMode", "medium") is "fixed" or "dynamic" or "medium" and var v ? v : "medium";
+        get => S("tabWidthMode", "medium") switch
+        {
+            "fixed" => "fixed",
+            "dynamic" => "dynamic",
+            _ => "medium",
+        };
         set => Json["tabWidthMode"] = value;
     }
 
