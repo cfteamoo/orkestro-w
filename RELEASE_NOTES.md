@@ -1,5 +1,51 @@
 # Release notes
 
+## 1.0
+
+Orkestro — a native Windows connection manager for Remote Desktop, SSH and FTP/SFTP. The first release for
+everyone.
+
+- **Remote Desktop** through Windows' own client, the one Remote Desktop Connection uses: NLA, certificates,
+  clipboard, sound, high-DPI scaling. When a session ends, Windows' own words say why; a dropped session
+  reconnects in its tab.
+- **SSH** in a terminal with Windows Terminal's colours and font, search and text size; **files** over SFTP,
+  FTPS and FTP: drag and drop with Explorer, editing in Notepad, permissions, progress on the taskbar button.
+- **VPN without a separate step:** a VPN set up in Windows is chosen once on a folder; Orkestro brings it up
+  before a session and can disconnect it after the last one.
+- Connection tree with folders and search, sessions in tabs; colours you can set.
+- Passwords encrypted (AES-256-GCM, Argon2id); backups; `.orkestro-share` files to share connections with
+  Orkestro X for Mac and Orkestro Classic; Remote Desktop Manager import and export.
+- **Updates itself:** Update downloads the new version, checks its SHA-256, installs it and starts Orkestro
+  again. Betas of the next versions come only with Settings → General → Get beta versions.
+- English and Russian.
+
+**Installing:** run the installer. It installs for the current user, without administrator rights; Windows 10
+1809 or later, or Windows 11, x64. It is not signed yet, so Windows may say "Windows protected your PC": click
+"More info", then "Run anyway".
+
+## 0.63
+
+From Orkestro X (the Mac app):
+
+- **A shared file (.orkestro-share) brings only known settings.** Each with a value of its kind; a server check
+  can come from a file only as "on" (a colleague's file no longer turns your check of a server's key or
+  certificate off), and a file can no longer change an existing connection's place or kind.
+- **No Remote Desktop Manager passwords left in the connections file.** Orkestro Classic kept the whole RDM
+  record of an imported connection, RDM's own copy of its password included (which anyone can read: RDM's key
+  is built into RDM). Opening the file now takes those out of it and of its backups; shared files carry none,
+  and none are taken from them.
+- **Closing the window with connections open asks first** ("Close 3 open connections?"); so do ☰ → Exit and
+  Update.
+- **Terminal:** Ctrl+= / Ctrl+- / Ctrl+0 make the text bigger, smaller, as it was, in every open terminal too
+  (☰ → View shows the keys); Ctrl+Shift+F in a terminal finds text in it (Enter: next, Shift+Enter: previous,
+  Esc: close), as in Windows Terminal. Elsewhere Ctrl+Shift+F is still the list's search.
+- **Update installs without the installer's pages** (only its progress) and starts Orkestro again.
+- **File transfers show their progress on the taskbar button**, as Explorer's copying does.
+- **Import lists the connections it will change** before anything is imported: those already in the tree with
+  the same name and address in the same folder (their user name, port, password and settings come from the
+  file).
+- "Release for everyone" takes the release's text from main (the beta's tag does not have it yet).
+
 ## 0.62
 
 - **An ended session's tab icon is grey too**, as its title (0.61 greyed only the title: WinUI draws a tab's

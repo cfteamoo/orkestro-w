@@ -689,9 +689,9 @@ public sealed partial class MainWindow
         menu.Items.Add(Sub(L.T("Menu_View"), "\uE890",
             Item(_sidebarHidden ? L.T("Menu_ShowSidebar") : L.T("Menu_HideSidebar"), "\uE8A0", "Ctrl+Shift+S", ToggleSidebar, unlocked),
             new MenuFlyoutSeparator(),
-            Item(L.T("Menu_FontBigger"), "\uE8E8", () => _ = SetTerminalFontAsync(Settings.SshFontSize + 1), writable),
-            Item(L.T("Menu_FontSmaller"), "\uE8E7", () => _ = SetTerminalFontAsync(Settings.SshFontSize - 1), writable),
-            Item(L.T("Menu_FontReset"), "\uE8D2", () => _ = SetTerminalFontAsync(14), writable)));
+            Item(L.T("Menu_FontBigger"), "\uE8E8", "Ctrl+=", () => _ = SetTerminalFontAsync(Settings.SshFontSize + 1), writable),
+            Item(L.T("Menu_FontSmaller"), "\uE8E7", "Ctrl+-", () => _ = SetTerminalFontAsync(Settings.SshFontSize - 1), writable),
+            Item(L.T("Menu_FontReset"), "\uE8D2", "Ctrl+0", () => _ = SetTerminalFontAsync(AppSettings.DefaultSshFontSize), writable)));
         menu.Items.Add(Sub(L.T("Menu_Tools"), "\uE90F",
             Item(L.T("Tab_SendCad"), "\uE785", () => (session as RdpSessionView)?.SendCtrlAltDel(menu), session is RdpSessionView { IsConnected: true })));
         menu.Items.Add(Sub(L.T("Menu_Help"), "\uE897",
@@ -706,17 +706,29 @@ public sealed partial class MainWindow
         if (_store.IsOpen && _store.HasMasterPassword && unlocked && !_store.UsesDefaultPassword)
             menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", Close));
+        menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", () => _ = ExitAsync()));
         if (classic) WithoutIcons(menu.Items);
         ShowMenu(menu, sender as FrameworkElement ?? MenuButton);
     }
 
-    /// <summary>☰ → View: the terminal's text size (new SSH tabs take it).</summary>
-    private async Task SetTerminalFontAsync(int size)
+    /// <summary>☰ → Exit: as closing the window (open connections are asked about first).</summary>
+    private async Task ExitAsync()
+    {
+        if (!await ConfirmCloseAsync()) return;
+        _closeAgreed = true;
+        Close();
+    }
+
+    /// <summary>☰ → View, or Ctrl+= / Ctrl+- / Ctrl+0 in a terminal: the terminals' text size, open ones included.</summary>
+    public async Task SetTerminalFontAsync(int size)
     {
         size = Math.Clamp(size, 9, 28);
-        if (Settings.SshFontSize == size) return;
+        if (Settings.SshFontSize == size || _store.ReadOnly) return;
         Settings.SshFontSize = size;
+        foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
+        {
+            if (tab.Tag is SshSessionView ssh) ssh.SetFontSize(size);
+        }
         if (await SaveAsync()) ShowStatus(L.F("Menu_FontNow", size));
     }
 

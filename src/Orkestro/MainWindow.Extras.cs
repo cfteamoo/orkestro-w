@@ -106,7 +106,9 @@ public sealed partial class MainWindow
             }
 
             var info = L.F("Transfer_FileInfo", fileName, entries.Count(e => e.Kind == "rdp"), entries.Count(e => e.Kind == "ssh"), entries.Count(e => e.Kind == "ftp"));
-            var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId ?? TargetFolderId());
+            List<ShareEntry> all = entries;
+            var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId ?? TargetFolderId(),
+                (target, folders) => ShareImport.WouldUpdate(_store.File, folders is null ? all : ShareSelect.Folders(all, folders), target));
             if (choice is null) return;
             var picked = choice.Folders is null ? entries : ShareSelect.Folders(entries, choice.Folders);
             Log.Info($"import {kind}: {entries.Count} entries, {picked.Count} chosen, {(choice.TargetId is null ? "at the top" : "into a folder")}");
@@ -321,10 +323,20 @@ public sealed partial class MainWindow
         await shown;
         if (path is not null)
         {
+            // Open connections are asked about first, as when the window is closed.
+            if (!await ConfirmCloseAsync()) return;
             try
             {
-                Log.Info($"update: downloaded, starting the installer, closing");
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true });
+                // Without the installer's pages (0.63, as Orkestro X): only its progress, in the app's language,
+                // into the folder Orkestro is in; the installer starts Orkestro again when it is done.
+                var log = Path.Combine(Path.GetDirectoryName(path)!, "install.log");
+                var start = new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = false };
+                foreach (var arg in new[] { "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", "/restart=1",
+                             string.Concat("/LANG=", Orkestro.Core.Localization.Strings.Language == "ru" ? "ru" : "en"), string.Concat("/LOG=", log) })
+                    start.ArgumentList.Add(arg);
+                Log.Info($"update: downloaded, installing without its pages (log {log}), closing");
+                System.Diagnostics.Process.Start(start);
+                _closeAgreed = true;
                 Close();
                 return;
             }

@@ -2,7 +2,8 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <!-- The SSH terminal of Orkestro: xterm.js (MIT, xterm-LICENSE.txt). Talks to the app through
+  <!-- The SSH terminal of Orkestro: xterm.js 5.5 and its fit, web-links and search addons (MIT,
+       xterm-LICENSE.txt). Talks to the app through
        window.chrome.webview messages; see terminal.js. -->
   <link rel="stylesheet" href="xterm.css">
   <style>
@@ -14,13 +15,31 @@
     .xterm .xterm-viewport::-webkit-scrollbar-thumb { background: transparent; border: 3px solid transparent; background-clip: padding-box; border-radius: 5px; min-height: 30px; }
     .xterm:hover .xterm-viewport::-webkit-scrollbar-thumb { background-color: rgba(128, 128, 128, 0.55); }
     .xterm .xterm-viewport::-webkit-scrollbar-thumb:hover { border-width: 2px; background-color: rgba(128, 128, 128, 0.8); }
+    /* Search (Ctrl+Shift+F), at the top right as in Windows Terminal. */
+    #find { position: absolute; top: 8px; right: 22px; z-index: 10; display: flex; align-items: center; gap: 2px;
+      padding: 4px 4px 4px 8px; border: 1px solid; border-radius: 6px; font: 12px 'Segoe UI', sans-serif;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
+    #find[hidden] { display: none; }
+    #find-text { width: 190px; border: none; outline: none; background: transparent; font: 13px 'Segoe UI', sans-serif; padding: 3px 0; }
+    #find-count { min-width: 44px; text-align: right; opacity: 0.7; padding-right: 4px; white-space: nowrap; }
+    #find button { width: 26px; height: 24px; border: none; border-radius: 4px; background: transparent; color: inherit; cursor: default; padding: 0; }
+    #find button:hover { background: rgba(128, 128, 128, 0.25); }
+    #find svg { width: 12px; height: 12px; display: block; margin: auto; stroke: currentColor; stroke-width: 1.4; fill: none; }
   </style>
 </head>
 <body>
   <div id="term"></div>
+  <div id="find" hidden>
+    <input id="find-text" type="text" spellcheck="false" autocomplete="off">
+    <span id="find-count"></span>
+    <button id="find-prev"><svg viewBox="0 0 12 12"><path d="M2 8l4-4 4 4"/></svg></button>
+    <button id="find-next"><svg viewBox="0 0 12 12"><path d="M2 4l4 4 4-4"/></svg></button>
+    <button id="find-close"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  </div>
   <script src="xterm.js"></script>
   <script src="addon-fit.js"></script>
   <script src="addon-web-links.js"></script>
+  <script src="addon-search.js"></script>
   <script src="terminal.js"></script>
 </body>
 </html>

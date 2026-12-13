@@ -24,7 +24,9 @@ public static class TransferDialogs
 {
     private sealed record Row(string Key, string Name, string? Parent, int Depth);
 
-    public static async Task<ImportChoice?> ImportAsync(string title, string fileInfo, IReadOnlyList<Node> nodes, string sort, IReadOnlyList<ShareEntry> entries, string? target)
+    /// <param name="wouldUpdate">The connections in the tree the import would change, for a place and the checked folders (0.63).</param>
+    public static async Task<ImportChoice?> ImportAsync(string title, string fileInfo, IReadOnlyList<Node> nodes, string sort, IReadOnlyList<ShareEntry> entries, string? target,
+        Func<string?, IReadOnlySet<string>?, IReadOnlyList<Node>> wouldUpdate)
     {
         var panel = new StackPanel { Spacing = 12, MinWidth = 420 };
         panel.Children.Add(Secondary(fileInfo));
@@ -49,6 +51,26 @@ public static class TransferDialogs
         var list = new Checklist(rows, rows.Select(r => r.Key));
         var mode = Mode(L.T("Transfer_WhatImport"), L.T("Transfer_AllFile"), L.T("Transfer_Checked"), false, list.View);
         panel.Children.Add(mode.View);
+        // Before anything is imported: the connections already in the tree that it will change (as Orkestro X 0.42).
+        var changes = Secondary("");
+        changes.Visibility = Visibility.Collapsed;
+        panel.Children.Add(changes);
+        void UpdateChanges()
+        {
+            var changed = wouldUpdate(ids[Math.Max(0, where.SelectedIndex)], mode.Checked() ? new HashSet<string>(list.Checked) : null);
+            changes.Visibility = changed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (changed.Count == 0) return;
+            const int shown = 6;
+            var lines = new List<string> { L.P("Transfer_WillChange", changed.Count) };
+            lines.AddRange(changed.Take(shown).Select(n => "• " + string.Join(" › ", TreeOps.Ancestry(nodes, n.Id).Select(a => a.Name))));
+            if (changed.Count > shown) lines.Add(L.P("Transfer_WillChangeMore", changed.Count - shown));
+            changes.Text = string.Join("\n", lines);
+        }
+        where.SelectionChanged += (_, _) => UpdateChanges();
+        mode.Changed += UpdateChanges;
+        list.Changed += UpdateChanges;
+        UpdateChanges();
+
         var error = Error();
         panel.Children.Add(error);
 

@@ -175,6 +175,8 @@ public static class ShareTree
                 {
                     if (!BaseKeys.Contains(k)) e.Extra[k] = v?.DeepClone();
                 }
+                // The copy of an imported RDM record goes along without RDM's passwords.
+                Rdm.RdmScrub.ScrubForeign(e.Extra);
                 if (n.IsFolder) Vpn.VpnPlan.CleanFolder(e.Extra);
                 if (!n.IsFolder)
                 {
@@ -187,6 +189,82 @@ public static class ShareTree
                 return e;
             })
             .ToList();
+    }
+}
+
+/// <summary>
+/// What a shared file may set on a folder or connection besides its name, address, port, user, domain and
+/// password (as Orkestro X's Share.cleanExtra): the settings our apps know (Orkestro Classic, Orkestro X and
+/// this one), each only with a value of its kind. Everything else is dropped: a file must not be able to
+/// change an existing connection's id, place or kind, or plant fields nobody knows. A file can turn a
+/// server check on for a connection, never off. The RDM record ("foreign") is taken apart from these.
+/// </summary>
+public static class ShareSettings
+{
+    private static readonly string[] Resolutions = ["window", "1280x720", "1366x768", "1600x900", "1920x1080", "2560x1440"];
+    private static readonly string[] PerfKeys = ["font", "comp", "themes", "wallpaper", "menuanim", "fulldrag"];
+    private static readonly string[] ModKeys = ["shift", "ctrl", "alt", "cmd"];
+    private static readonly string[] ModTargets = ["shift", "ctrl", "alt", "win", "none"];
+
+    public static JsonObject Clean(JsonObject extra, string kind)
+    {
+        var rdp = kind == "rdp";
+        var ssh = kind == "ssh";
+        var ftp = kind == "ftp";
+        var folder = kind == "folder";
+        var o = new JsonObject();
+        foreach (var (k, v) in extra)
+        {
+            var keep = k switch
+            {
+                "vpn" => PlainText(v, 256),
+                "gfx" => (folder || rdp) && OneOf(v, "auto", "noh264", "classic", "default"),
+                // A folder only ever says "none" here (no VPN whatever the folders above say).
+                "vpnMode" => folder ? OneOf(v, "none") : (rdp || ssh || ftp) && OneOf(v, "folder", "none", "custom"),
+                "highDpi" or "clipboard" or "nla" => rdp && OneOf(v, "on", "off"),
+                "certCheck" => (rdp || ftp) && OneOf(v, "on"),
+                "hostKeyCheck" => (ssh || ftp) && OneOf(v, "on"),
+                "resolution" => rdp && OneOf(v, Resolutions),
+                "sound" => rdp && OneOf(v, "local", "remote", "off"),
+                "input" => rdp && OneOf(v, "keys", "chars"),
+                "colorDepth" => rdp && Int(v) is 32 or 24 or 16 or 15,
+                // "scale" is Orkestro Classic's older name for "zoom" (before 1.12).
+                "zoom" or "scale" => rdp && Int(v) is >= 50 and <= 400,
+                "console" => rdp && v is JsonValue c && c.GetValueKind() is JsonValueKind.True or JsonValueKind.False,
+                "termTheme" => ssh && OneOf(v, "app", "dark", "light", "default"),
+                "encryption" => ftp && OneOf(v, "sftp", "explicit", "implicit", "none"),
+                "startDir" => ftp && PlainText(v, 1024),
+                _ => false,
+            };
+            if (keep) o[k] = v?.DeepClone();
+            else if (rdp && k == "perf" && Table(v, PerfKeys, x => OneOf(x, "on", "off")) is { } perf) o[k] = perf;
+            else if (rdp && k == "mods" && Table(v, ModKeys, x => OneOf(x, ModTargets)) is { } mods) o[k] = mods;
+        }
+        return o;
+    }
+
+    private static bool OneOf(JsonNode? v, params string[] values) =>
+        v is JsonValue j && j.TryGetValue<string>(out var s) && values.Contains(s);
+
+    private static bool PlainText(JsonNode? v, int max) =>
+        v is JsonValue j && j.TryGetValue<string>(out var s) && s.Length <= max && !s.Any(char.IsControl);
+
+    private static int? Int(JsonNode? v)
+    {
+        if (v is not JsonValue j || j.GetValueKind() != JsonValueKind.Number) return null;
+        var d = j.GetValue<double>();
+        return d == Math.Floor(d) && d is >= int.MinValue and <= int.MaxValue ? (int)d : null;
+    }
+
+    private static JsonObject? Table(JsonNode? v, string[] keys, Func<JsonNode?, bool> value)
+    {
+        if (v is not JsonObject t) return null;
+        var o = new JsonObject();
+        foreach (var (k, x) in t)
+        {
+            if (keys.Contains(k) && value(x)) o[k] = x?.DeepClone();
+        }
+        return o;
     }
 }
 
@@ -203,7 +281,23 @@ public static class ShareImport
     private static bool Same(string a, string b) =>
         string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
-    public static ImportResult Merge(VaultFile file, IReadOnlyList<ShareEntry> entries, Func<string, Secret> encrypt, string? targetParentId = null)
+    /// <summary>
+    /// The connections already in the tree that importing these entries would change (same kind, name and address
+    /// in the same folder: their user, port, password and settings come from the file), found without touching
+    /// the tree (0.63, as Orkestro X 0.42).
+    /// </summary>
+    public static List<Node> WouldUpdate(VaultFile file, IReadOnlyList<ShareEntry> entries, string? targetParentId = null)
+    {
+        var trial = file.Clone();
+        var key = VaultCrypto.NewKey();
+        var ids = new List<string>();
+        Merge(trial, entries, p => VaultCrypto.Encrypt(p, key), targetParentId, ids);
+        var set = ids.ToHashSet();
+        return file.Nodes.Where(n => set.Contains(n.Id)).ToList();
+    }
+
+    public static ImportResult Merge(VaultFile file, IReadOnlyList<ShareEntry> entries, Func<string, Secret> encrypt, string? targetParentId = null,
+        ICollection<string>? updatedIds = null)
     {
         int folders = 0, rdp = 0, ssh = 0, ftp = 0, updated = 0, passwords = 0;
 
@@ -234,7 +328,7 @@ public static class ShareImport
                 var id = EnsureFolder(e.Path.Append(e.Name));
                 if (id is not null && file.Find(id) is { } folder)
                 {
-                    var extra = (JsonObject)e.Extra.DeepClone();
+                    var extra = ShareSettings.Clean(e.Extra, "folder");
                     Vpn.VpnPlan.CleanFolder(extra);
                     // A VPN from the file replaces this folder's "no VPN", and the other way round.
                     if (extra["vpn"] is not null) folder.Json.Remove("vpnMode");
@@ -253,12 +347,14 @@ public static class ShareImport
             }
             var host = e.Host ?? "";
             var raw = e.Extra["foreign"] is JsonObject foreign && foreign["rdm"] is JsonObject rdm ? (JsonObject)rdm.DeepClone() : new JsonObject();
+            Rdm.RdmScrub.Scrub(raw);
+            var settings = ShareSettings.Clean(e.Extra, e.Kind);
 
             var existing = file.Nodes.FirstOrDefault(n =>
                 n.KindText == e.Kind && n.ParentId == parentId && Same(n.Name, e.Name) && Same(n.Host, host));
             if (existing is not null)
             {
-                foreach (var (k, v) in e.Extra) existing.Json[k] = v?.DeepClone();
+                foreach (var (k, v) in settings) existing.Json[k] = v?.DeepClone();
                 existing.Username = e.Username ?? "";
                 if (e.Port is { } port) existing.Port = port;
                 if (password is not null) existing.Password = password;
@@ -267,11 +363,12 @@ public static class ShareImport
                 existing.Json["foreign"] = oldForeign;
                 if (existing.Kind == NodeKind.Rdp) existing.Domain = e.Domain ?? "";
                 updated++;
+                updatedIds?.Add(existing.Id);
                 continue;
             }
 
             var o = new JsonObject();
-            foreach (var (k, v) in e.Extra) o[k] = v?.DeepClone();
+            foreach (var (k, v) in settings) o[k] = v?.DeepClone();
             if (e.Kind == "ftp" && !o.ContainsKey("encryption")) o["encryption"] = "explicit";
             o["id"] = Tree.NewId();
             o["name"] = e.Name;

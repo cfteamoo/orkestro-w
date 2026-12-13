@@ -421,12 +421,36 @@ public sealed partial class MainWindow
         UpdateEmptyState();
         UpdateNativeViews();
         UpdateLiveTree();
+        UpdateTaskbarProgress();
         Log.Info($"tab closed: {content.GetType().Name}, {Tabs.TabItems.Count} left");
         Frames.After(3, () =>
         {
             content.Close();
             Log.Info("tab closed: session ended");
         });
+    }
+
+    /// <summary>The file transfers of every tab on the taskbar button.</summary>
+    public void UpdateTaskbarProgress()
+    {
+        if (_closed) return;
+        long done = 0, total = 0;
+        var active = false;
+        var unknown = false;
+        foreach (var tab in Tabs.TabItems.OfType<TabViewItem>())
+        {
+            if (tab.Tag is not FilesSessionView files) continue;
+            var p = files.TransferProgress();
+            if (!p.Active) continue;
+            active = true;
+            if (p.Total < 0) unknown = true;
+            else
+            {
+                done += p.Done;
+                total += p.Total;
+            }
+        }
+        Taskbar.Show(Hwnd, done, unknown && total == 0 ? 0 : total, active);
     }
 
     private void CloseAllTabs()
@@ -438,6 +462,7 @@ public sealed partial class MainWindow
         Tabs.TabItems.Clear();
         SessionHost.Children.Clear();
         UpdateEmptyState();
+        UpdateTaskbarProgress();
     }
 
     private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)

@@ -4,7 +4,9 @@
 # It takes the beta in VERSION — the version the owner has been testing — and builds the code of its tag
 # again under the release's number: 0.N becomes 1.0, X.Y-betaN becomes X.Y, so the app, its About and its
 # installer say "1.1", not "1.1-beta3". The release is marked "Latest". Its text: the "## X.Y" section of
-# RELEASE_NOTES.md, or else the sections of all of X.Y's betas; then the installer's SHA-256.
+# RELEASE_NOTES.md, or else the sections of all of X.Y's betas; then the installer's SHA-256. The text is
+# read from the branch the workflow is started from (main), not from the beta's tag: a release's own text
+# is written after its beta was published (0.63). Without a text nothing is published.
 name: Release for everyone
 
 on:
@@ -49,6 +51,10 @@ jobs:
             echo "::error::RELEASE_NOTES.md has no '## 1.0' section: the first release needs a text of its own."
             exit 1
           fi
+          if ! grep -Eq "^## ${R//./\\.}(-beta[0-9]+)?[[:space:]]*\$" RELEASE_NOTES.md; then
+            echo "::error::RELEASE_NOTES.md has no section for $R or its betas: write the release's text first."
+            exit 1
+          fi
           echo "Release $R, made from $FROM"
           echo "version=$R" >> "$GITHUB_OUTPUT"
           echo "from=$FROM" >> "$GITHUB_OUTPUT"
@@ -64,9 +70,9 @@ jobs:
     needs: [check, build]
     runs-on: ubuntu-latest
     steps:
+      # RELEASE_NOTES.md as it is on the branch the workflow was started from (the release's text is there).
       - uses: actions/checkout@v6
         with:
-          ref: v${{ needs.check.outputs.from }}
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
@@ -86,10 +92,12 @@ jobs:
           else
             awk -v r="$R" '/^## /{v = $2; keep = (index(v, r "-beta") == 1); if (keep) { sub(/-beta/, " beta ", v); print "### " v } next} keep' RELEASE_NOTES.md > notes.md
           fi
-          [ -s notes.md ] || echo "Orkestro $R" > notes.md
+          if [ ! -s notes.md ]; then echo "::error::No text for $R in RELEASE_NOTES.md."; exit 1; fi
           SHA="$(sha256sum "dist/$FILE" | cut -d' ' -f1)"
           printf '\nSHA-256 of the installer:\n`%s`  %s\n' "$SHA" "$FILE" >> notes.md
           cat notes.md
-          TARGET="$(git rev-parse HEAD)"
+          # The release's tag goes on the beta's commit: the code that was built (and tested as the beta).
+          TARGET="$(gh api "repos/$GITHUB_REPOSITORY/commits/v$FROM" --jq .sha)"
+          test -n "$TARGET"
           gh release create "v$R" "dist/$FILE" --repo "$GITHUB_REPOSITORY" --title "Orkestro $R" \
             --notes-file notes.md --target "$TARGET" --latest

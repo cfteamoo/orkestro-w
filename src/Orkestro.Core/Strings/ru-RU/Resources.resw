@@ -675,4 +675,21 @@
   <data name="Settings_GetBetas" xml:space="preserve"><value>Получать бета-версии</value></data>
   <data name="Settings_GetBetasHint" xml:space="preserve"><value>Предварительные версии между релизами: новые функции раньше, но возможны ошибки. Выключено — только релизы.</value></data>
   <data name="Updates_IsBeta" xml:space="preserve"><value>Это бета-версия: новые функции раньше, но возможны ошибки.</value></data>
+  <data name="Quit_Question_one" xml:space="preserve"><value>Закрыть открытые подключения ({0})?</value></data>
+  <data name="Quit_Question_few" xml:space="preserve"><value>Закрыть открытые подключения ({0})?</value></data>
+  <data name="Quit_Question_many" xml:space="preserve"><value>Закрыть открытые подключения ({0})?</value></data>
+  <data name="Quit_Detail" xml:space="preserve"><value>Они будут отключены.</value></data>
+  <data name="Quit_Button" xml:space="preserve"><value>Закрыть</value></data>
+  <data name="Terminal_Find" xml:space="preserve"><value>Найти</value></data>
+  <data name="Terminal_FindPrevious" xml:space="preserve"><value>Предыдущее (Shift+Enter)</value></data>
+  <data name="Terminal_FindNext" xml:space="preserve"><value>Следующее (Enter)</value></data>
+  <data name="Terminal_FindClose" xml:space="preserve"><value>Закрыть (Esc)</value></data>
+  <data name="Terminal_FindNone" xml:space="preserve"><value>Не найдено</value></data>
+  <data name="Terminal_FindCount" xml:space="preserve"><value>{0} из {1}</value></data>
+  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
+  <data name="Transfer_WillChange_few" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
+  <data name="Transfer_WillChange_many" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
+  <data name="Transfer_WillChangeMore_one" xml:space="preserve"><value>и ещё {0}</value></data>
+  <data name="Transfer_WillChangeMore_few" xml:space="preserve"><value>и ещё {0}</value></data>
+  <data name="Transfer_WillChangeMore_many" xml:space="preserve"><value>и ещё {0}</value></data>
 </root>

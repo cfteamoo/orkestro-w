@@ -49,9 +49,12 @@ public sealed class AppSettings(JsonObject json)
         set => Json["terminalTheme"] = value;
     }
 
+    /// <summary>The terminal's text size out of the box (and after Ctrl+0).</summary>
+    public const int DefaultSshFontSize = 13;
+
     public int SshFontSize
     {
-        get => Math.Clamp(I("sshFontSize", 13), 9, 28);
+        get => Math.Clamp(I("sshFontSize", DefaultSshFontSize), 9, 28);
         set => Json["sshFontSize"] = value;
     }
 

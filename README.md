@@ -7,7 +7,7 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
 - **Remote Desktop** through the client of Windows itself (`mstscax.dll`, the same as Remote
   Desktop Connection): NLA, certificates, clipboard, sound, scaling for high-DPI screens.
 - **SSH** with SSH.NET, in a terminal drawn by xterm.js in WebView2, with Windows Terminal's
-  colours and font.
+  colours, font and keys (Ctrl+Shift+F finds text, Ctrl+= / Ctrl+- / Ctrl+0 its size).
 - **Files** over SFTP (SSH.NET), FTPS and FTP ([FluentFTP](https://github.com/robinrodricks/FluentFTP),
   MIT): browse, upload and download (drag and drop with Explorer), edit in Notepad, rename,
   permissions, delete.
@@ -19,9 +19,10 @@ A native Windows connection manager for Remote Desktop, SSH and FTP/SFTP (WinUI 
   its key in `master.key`). Your own password is asked only on another computer, when that copy is
   gone, or when you turn remembering off.
 - **Backups** of the connections file, restore, re-encryption with the master password.
-- **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password.
+- **Sharing** with another Orkestro: `.orkestro-share` files, encrypted with their own password; a file
+  brings only known settings, and a server check only as "on".
 - **Remote Desktop Manager**: import and export of `.rdm` files, passwords included.
-- **Updates**: checks this repository's releases (betas only with "Get beta versions"); "Update" downloads the installer, checks its SHA-256, starts it and closes the app.
+- **Updates**: checks this repository's releases (betas only with "Get beta versions"); "Update" downloads the installer, checks its SHA-256, installs it without its pages and starts the app again.
 - English and Russian.
 
 Connections are kept in `Documents\Orkestro\Connections.orkestro` (passwords encrypted), backups

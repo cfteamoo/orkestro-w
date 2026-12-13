@@ -69,11 +69,19 @@ Name: "{userdesktop}\Orkestro"; Filename: "{app}\Orkestro.exe"; Tasks: desktopic
 
 [Run]
 Filename: "{app}\Orkestro.exe"; Description: "{cm:LaunchProgram,Orkestro}"; Flags: nowait postinstall skipifsilent
+; "Update" in the app runs this installer without its pages (/SILENT ... /restart=1): Orkestro starts again.
+Filename: "{app}\Orkestro.exe"; Flags: nowait; Check: RestartAfterUpdate
 
 [Code]
 var
   DirShown: TNewEdit;
   OldDir: String;
+
+// Started by "Update" in the app (0.63): quietly, and Orkestro is started again at the end.
+function RestartAfterUpdate: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:restart|0}') = '1');
+end;
 
 // An update: Orkestro is installed already (its folder is known from the previous installation).
 function IsUpdate: Boolean;

@@ -665,4 +665,18 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Settings_GetBetas" xml:space="preserve"><value>Get beta versions</value></data>
   <data name="Settings_GetBetasHint" xml:space="preserve"><value>Builds between the releases: new things sooner, mistakes possible. Off: releases only.</value></data>
   <data name="Updates_IsBeta" xml:space="preserve"><value>It is a beta version: new things sooner, mistakes possible.</value></data>
+  <data name="Quit_Question_one" xml:space="preserve"><value>Close {0} open connection?</value></data>
+  <data name="Quit_Question_other" xml:space="preserve"><value>Close {0} open connections?</value></data>
+  <data name="Quit_Detail" xml:space="preserve"><value>They will be disconnected.</value></data>
+  <data name="Quit_Button" xml:space="preserve"><value>Close</value></data>
+  <data name="Terminal_Find" xml:space="preserve"><value>Find</value></data>
+  <data name="Terminal_FindPrevious" xml:space="preserve"><value>Previous (Shift+Enter)</value></data>
+  <data name="Terminal_FindNext" xml:space="preserve"><value>Next (Enter)</value></data>
+  <data name="Terminal_FindClose" xml:space="preserve"><value>Close (Esc)</value></data>
+  <data name="Terminal_FindNone" xml:space="preserve"><value>No results</value></data>
+  <data name="Terminal_FindCount" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Already in the list, will be changed ({0}): its user name, port, password and settings will come from the file.</value></data>
+  <data name="Transfer_WillChange_other" xml:space="preserve"><value>Already in the list, will be changed ({0}): their user names, ports, passwords and settings will come from the file.</value></data>
+  <data name="Transfer_WillChangeMore_one" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Transfer_WillChangeMore_other" xml:space="preserve"><value>and {0} more</value></data>
 </root>

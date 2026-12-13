@@ -41,6 +41,8 @@ public sealed partial class MainWindow : Window
     private bool _tabDragging;
     private bool _dropAtEnd;
     private bool _closed;
+    private bool _closeAgreed;
+    private bool _closeAsking;
 
     public MainWindow()
     {
@@ -159,6 +161,7 @@ public sealed partial class MainWindow : Window
         {
             if (e.DidPositionChange || e.DidSizeChange || e.DidPresenterChange) UpdateNativeViews();
         };
+        AppWindow.Closing += AppWindow_Closing;
         Closed += OnClosed;
         Root.SizeChanged += (_, _) => PlaceSheet();
     }
@@ -252,6 +255,12 @@ public sealed partial class MainWindow : Window
         find.Invoked += (_, a) =>
         {
             a.Handled = true;
+            // In a terminal it is the terminal's search, as in Windows Terminal (0.63).
+            if (Tabs.SelectedItem is TabViewItem { Tag: SshSessionView ssh } && ssh.HasKeyboard)
+            {
+                ssh.Find();
+                return;
+            }
             if (_store.IsOpen && _store.Status == VaultStatus.Unlocked) ToggleSearch(true);
         };
         var close = new KeyboardAccelerator { Key = Windows.System.VirtualKey.W, Modifiers = mods };
@@ -608,6 +617,44 @@ public sealed partial class MainWindow : Window
     }
 
     // ---- closing ----
+
+    /// <summary>
+    /// Closing the window with connections open asks first, "Close N open connections?" (as Orkestro Classic
+    /// and Orkestro X). Only a close by the user comes here (the title bar, Alt+F4, the taskbar); closing for an
+    /// update does not.
+    /// </summary>
+    private async void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_closeAgreed || OpenConnections() == 0) return;
+        args.Cancel = true;
+        if (_closeAsking) return;
+        if (!await ConfirmCloseAsync()) return;
+        _closeAgreed = true;
+        Close();
+    }
+
+    /// <summary>Tabs whose session is on (connecting or connected).</summary>
+    private int OpenConnections() => Tabs.TabItems.OfType<TabViewItem>().Count(t => t.Tag is ITabContent { IsLive: true });
+
+    /// <summary>"Close N open connections?": true when there are none or the answer is Close.</summary>
+    private async Task<bool> ConfirmCloseAsync()
+    {
+        var open = OpenConnections();
+        if (open == 0) return true;
+        if (_closeAsking) return false;
+        _closeAsking = true;
+        try
+        {
+            if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
+            var ok = await Dialogs.ConfirmAsync(L.P("Quit_Question", open), L.T("Quit_Detail"), L.T("Quit_Button"), yesIsDefault: true);
+            Log.Info($"closing with {open} open connection(s): {(ok ? "agreed" : "cancelled")}");
+            return ok;
+        }
+        finally
+        {
+            _closeAsking = false;
+        }
+    }
 
     private void OnClosed(object sender, WindowEventArgs args)
     {

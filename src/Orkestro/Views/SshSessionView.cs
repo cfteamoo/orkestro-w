@@ -184,6 +184,11 @@ public sealed partial class SshSessionView : Grid, ITabContent
             case "link":
                 if (Json.Str(m, "url") is { } url) MainWindow.OpenUrl(url);
                 break;
+            case "font":
+                // Ctrl+= / Ctrl+- / Ctrl+0: the text size of every terminal, kept in the settings.
+                var step = Json.Int(m, "step", 0);
+                _ = _window.SetTerminalFontAsync(step == 0 ? AppSettings.DefaultSshFontSize : _window.Settings.SshFontSize + step);
+                break;
         }
     }
 
@@ -195,6 +200,15 @@ public sealed partial class SshSessionView : Grid, ITabContent
             ["t"] = "init",
             ["fontSize"] = s.SshFontSize,
             ["scrollback"] = s.SshScrollback,
+            ["texts"] = new JsonObject
+            {
+                ["find"] = L.T("Terminal_Find"),
+                ["previous"] = L.T("Terminal_FindPrevious"),
+                ["next"] = L.T("Terminal_FindNext"),
+                ["close"] = L.T("Terminal_FindClose"),
+                ["none"] = L.T("Terminal_FindNone"),
+                ["count"] = L.T("Terminal_FindCount"),
+            },
             ["theme"] = ThemeIsDark() ? TerminalThemes.Dark() : TerminalThemes.Light(),
         });
     }
@@ -410,6 +424,21 @@ public sealed partial class SshSessionView : Grid, ITabContent
     /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
     /// click was needed), then the page focuses the terminal.
     /// </summary>
+    /// <summary>The terminal's text size, changed for every terminal (Ctrl+= / Ctrl+- / Ctrl+0, ☰ → View).</summary>
+    public void SetFontSize(int size)
+    {
+        if (_pageReady) Post(new JsonObject { ["t"] = "fontSize", ["size"] = size });
+    }
+
+    /// <summary>Ctrl+Shift+F in the terminal: its search opens (with the selected text).</summary>
+    public void Find()
+    {
+        if (_pageReady && !_closing) Post(new JsonObject { ["t"] = "find" });
+    }
+
+    /// <summary>Is the keyboard in this terminal?</summary>
+    public bool HasKeyboard => _web.FocusState != FocusState.Unfocused;
+
     private void FocusTerminal()
     {
         if (_closing) return;

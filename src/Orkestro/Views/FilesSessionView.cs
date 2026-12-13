@@ -1426,6 +1426,22 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
     }
 
+    /// <summary>The transfers waiting or under way, for the taskbar button (total -1: none of their sizes known yet).</summary>
+    public (long Done, long Total, bool Active) TransferProgress()
+    {
+        long done = 0, total = 0;
+        var active = false;
+        foreach (var t in _transfers)
+        {
+            if (t.State is not (TransferState.Queued or TransferState.Running)) continue;
+            active = true;
+            if (t.Total < 0) continue;
+            total += t.Total;
+            done += Math.Min(t.Done, t.Total);
+        }
+        return (done, total > 0 ? total : -1, active);
+    }
+
     private void Paint(Transfer t)
     {
         var running = t.State == TransferState.Running;
@@ -1441,6 +1457,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
             _ => L.F("Files_TransferFailed", t.Error),
         };
         ToolTipService.SetToolTip(t.Row, t.State == TransferState.Done && t.LocalPath is not null ? L.T("Files_ShowInFolder") : null);
+        _window.UpdateTaskbarProgress();
     }
 
     private static long Speed(Transfer t)

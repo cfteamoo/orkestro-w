@@ -254,7 +254,46 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         _file = file;
         NoteUnreadable();
         _diskText = text;
+        await ScrubRdmPasswordsAsync(file);
         return Status;
+    }
+
+    /// <summary>
+    /// Orkestro Classic kept RDM's own copy of a password (readable without any key) with every connection
+    /// imported from an .rdm: it is taken out of the file and of the backups made of it (as Orkestro X 0.41).
+    /// Not while Orkestro Classic has the file open; a file that can't be written now is cleaned next time.
+    /// </summary>
+    private async Task ScrubRdmPasswordsAsync(VaultFile file)
+    {
+        if (ReadOnly || !Rdm.RdmScrub.ScrubNodes(file.Nodes)) return;
+        try
+        {
+            await WriteAsync(file.Serialize());
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or VaultChangedOnDiskException)
+        {
+            return;
+        }
+        await ScrubBackupsAsync();
+    }
+
+    /// <summary>RDM's passwords out of the backups too. A backup that can't be read or written stays as it is.</summary>
+    private async Task ScrubBackupsAsync()
+    {
+        foreach (var dir in new[] { Paths.BackupDir, OtherBackupDir }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (!Directory.Exists(dir)) continue;
+            foreach (var path in Directory.EnumerateFiles(dir, "*.orkestro"))
+            {
+                try
+                {
+                    if (Rdm.RdmScrub.ScrubFileText(await System.IO.File.ReadAllTextAsync(path)) is { } clean) await WriteAtomicAsync(path, clean);
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -939,6 +978,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(Paths.BackupDir, name)));
         var key = await BackupKeyAsync(file, current, password);
         var next = RekeyFile(file, key, current, []);
+        Rdm.RdmScrub.ScrubNodes(next.Nodes);
         next.Kdf = File.Kdf;
         next.Settings.MasterPassword = File.Kdf is not null;
         if (System.IO.File.Exists(Paths.Vault)) await BackupAsync("restore");
