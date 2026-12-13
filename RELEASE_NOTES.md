@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.1-beta1
+
+- **The connection and folder windows: every box starts at one line on every page**, and all are one width: the
+  boxes without the ↺ (put the default back) keep its space too. Before, those were wider and started further
+  left, so the two boxes of the VPN page did not line up. The port box stays as it was.
+- **A folder's VPN is in a section of its own**, with a "VPN" heading, under the name.
+
 ## 1.0
 
 Orkestro — a native Windows connection manager for Remote Desktop, SSH and FTP/SFTP. The first release for

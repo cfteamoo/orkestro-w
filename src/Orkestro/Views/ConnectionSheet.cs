@@ -171,7 +171,14 @@ internal sealed class ConnectionSheet : Sheet
         if (_node.IsFolder)
         {
             Row(rows, L.T("Editor_Name"), "", _name);
-            FolderVpnRow(rows);
+            // VPN in a section of its own, with a heading, as the groups of the settings (owner, 1.1).
+            general.Children.Add(new TextBlock
+            {
+                Text = L.T("EditorTab_Vpn"),
+                Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+                Margin = new Thickness(2, 2, 0, 6),
+            });
+            FolderVpnRow(Card(general));
             return;
         }
         _name.PlaceholderText = L.T("Editor_NamePlaceholder");
@@ -413,6 +420,10 @@ internal sealed class ConnectionSheet : Sheet
     {
         if (!stretch) control.HorizontalAlignment = HorizontalAlignment.Right;
         else if (control is not NumberBox) control.HorizontalAlignment = HorizontalAlignment.Stretch;
+        // Every box starts at one line on every page (owner, 1.1): the boxes without a ↺ keep its space too, so all
+        // are as wide as those with one. The port keeps its place at the column's left.
+        if (stretch && control is not NumberBox && !ReferenceEquals(control.Tag, ResetTag))
+            control.Margin = new Thickness(ResetWidth, control.Margin.Top, control.Margin.Right, control.Margin.Bottom);
         FormLook.Prepare(control, double.NaN);
         FormLook.AddRow(rows, FormLook.Row(label, hint, control, status, BoxWidth));
     }
@@ -433,6 +444,9 @@ internal sealed class ConnectionSheet : Sheet
 
     /// <summary>The space the ↺ takes at the left of a box that can follow the default (the box is that much narrower).</summary>
     private const double ResetWidth = 22;
+
+    /// <summary>Marks the box of <see cref="WithReset"/>, which has the ↺ space of its own.</summary>
+    private static readonly object ResetTag = new();
 
     /// <summary>
     /// A box whose first choice follows the default ("Default (…)", "As the folder's (…)"): a ↺ at
@@ -456,7 +470,7 @@ internal sealed class ConnectionSheet : Sheet
         reset.Click += (_, _) => box.SelectedIndex = 0;
         FormLook.Prepare(box, double.NaN);
         box.HorizontalAlignment = HorizontalAlignment.Stretch;
-        var grid = new Grid();
+        var grid = new Grid { Tag = ResetTag };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(ResetWidth) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         Grid.SetColumn(box, 1);
