@@ -675,8 +675,9 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Terminal_FindClose" xml:space="preserve"><value>Close (Esc)</value></data>
   <data name="Terminal_FindNone" xml:space="preserve"><value>No results</value></data>
   <data name="Terminal_FindCount" xml:space="preserve"><value>{0} of {1}</value></data>
-  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Already in the list, will be changed ({0}): its user name, port, password and settings will come from the file.</value></data>
-  <data name="Transfer_WillChange_other" xml:space="preserve"><value>Already in the list, will be changed ({0}): their user names, ports, passwords and settings will come from the file.</value></data>
+  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Already in the list, will be changed ({0}): its user name, port, password and settings (but VPN) will come from the file.</value></data>
+  <data name="Transfer_WillChange_other" xml:space="preserve"><value>Already in the list, will be changed ({0}): their user names, ports, passwords and settings (but VPN) will come from the file.</value></data>
   <data name="Transfer_WillChangeMore_one" xml:space="preserve"><value>and {0} more</value></data>
   <data name="Transfer_WillChangeMore_other" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Transfer_VpnMissing" xml:space="preserve"><value>Not on this computer, so not set: VPN {0} (Settings → Network → VPN).</value></data>
 </root>

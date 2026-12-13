@@ -84,7 +84,7 @@ public class SafeImportTests
                 Extra = JsonNode.Parse("""{ "certCheck": "off", "encryption": "explicit" }""")!.AsObject(),
             },
         };
-        var result = ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key));
+        var result = ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key), _ => null);
         Assert.Equal(1, result.Updated);
         Assert.Equal("c-gate", server.Id);
         Assert.Equal(folder.Id, server.ParentId);
@@ -133,7 +133,7 @@ public class SafeImportTests
         entries[0].Extra["foreign"] = new JsonObject { ["rdm"] = JsonNode.Parse(RdmRecord) };
         var back = await ShareFile.DecodeAsync(await ShareFile.EncodeAsync(entries, "secret-123"), "secret-123");
         var target = VaultFile.CreateNew(key);
-        ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, key));
+        ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, key), _ => null);
         var imported = target.Nodes.Single(n => n.Name == "Office PC");
         Assert.DoesNotContain("SafePassword", imported.Json.ToJsonString());
         Assert.Equal("Office PC", (string)imported.Json["foreign"]!["rdm"]!["Name"]!);
@@ -167,5 +167,59 @@ public class SafeImportTests
         Assert.Equal("Rdp-Secret-1", store.Decrypt(store.File.Find("c-office")!.Password!));
         Assert.Equal("SafePassword stays in other files", File.ReadAllText(notes));
         Assert.Null(RdmScrub.ScrubFileText(File.ReadAllText(t.Paths.Vault)));
+    }
+
+    [Fact]
+    public void An_import_never_changes_a_vpn_and_brings_one_only_when_this_computer_has_it()
+    {
+        var key = VaultCrypto.NewKey();
+        var target = VaultFile.CreateNew(key);
+        var folder = Node.NewFolder("Ромашка", null, 0);
+        folder.Set("vpn", "Мой VPN");
+        target.AddNode(folder);
+        var server = new Node(new JsonObject
+        {
+            ["id"] = "c-gate", ["kind"] = "ssh", ["name"] = "gate", ["parentId"] = folder.Id, ["order"] = 0,
+            ["host"] = "gate.example.com", ["port"] = 22, ["username"] = "admin", ["password"] = null,
+            ["vpnMode"] = "custom", ["vpn"] = "Мой VPN 2",
+        });
+        target.AddNode(server);
+        ShareEntry Entry(string kind, string name, string extra, params string[] path) => new()
+        {
+            Kind = kind, Path = [.. path], Name = name, Host = kind == "folder" ? null : name + ".example.com", Username = "u",
+            Extra = JsonNode.Parse(extra)!.AsObject(),
+        };
+        var entries = new List<ShareEntry>
+        {
+            Entry("folder", "Ромашка", """{ "vpn": "Office VPN" }"""),
+            Entry("folder", "Склад", """{ "vpn": "Warehouse VPN" }""", "Ромашка"),
+            Entry("folder", "Касса", """{ "vpn": "office vpn" }""", "Ромашка"),
+            new() { Kind = "ssh", Path = ["Ромашка"], Name = "gate", Host = "gate.example.com", Username = "admin",
+                Extra = JsonNode.Parse("""{ "vpnMode": "none" }""")!.AsObject() },
+            Entry("rdp", "known", """{ "vpnMode": "custom", "vpn": "OFFICE VPN" }""", "Ромашка"),
+            Entry("rdp", "unknown", """{ "vpnMode": "custom", "vpn": "Warehouse VPN" }""", "Ромашка"),
+            Entry("rdp", "direct", """{ "vpnMode": "none" }""", "Ромашка"),
+            Entry("rdp", "inherits", """{ "vpnMode": "folder" }""", "Ромашка"),
+        };
+        string? Local(string v) => v.Equals("Office VPN", StringComparison.OrdinalIgnoreCase) ? "Office VPN" : null;
+
+        var preview = ShareImport.Preview(target, entries, Local);
+        Assert.Equal(new[] { "c-gate" }, preview.Updated.Select(n => n.Id));
+        Assert.Equal(new[] { "Warehouse VPN" }, preview.MissingVpns);
+        Assert.Equal("Мой VPN", folder.Get("vpn")); // a preview changes nothing
+
+        ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key), Local);
+        Assert.Equal("Мой VPN", folder.Get("vpn"));
+        Assert.Equal("custom", server.Get("vpnMode"));
+        Assert.Equal("Мой VPN 2", server.Get("vpn"));
+        var by = target.Nodes.ToDictionary(n => n.Name);
+        Assert.Null(by["Склад"].Get("vpn"));
+        Assert.Equal("Office VPN", by["Касса"].Get("vpn"));
+        Assert.Equal("custom", by["known"].Get("vpnMode"));
+        Assert.Equal("Office VPN", by["known"].Get("vpn"));
+        Assert.Null(by["unknown"].Get("vpnMode"));
+        Assert.Null(by["unknown"].Get("vpn"));
+        Assert.Equal("none", by["direct"].Get("vpnMode"));
+        Assert.Null(by["inherits"].Get("vpnMode"));
     }
 }

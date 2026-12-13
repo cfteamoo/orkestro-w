@@ -6,6 +6,7 @@ using Orkestro.Core.Rdm;
 using Orkestro.Core.Share;
 using Orkestro.Core.Updates;
 using Orkestro.Core.Vault;
+using Orkestro.Core.Vpn;
 using Orkestro.Services;
 using Orkestro.Views;
 using Windows.Storage.Pickers;
@@ -107,12 +108,17 @@ public sealed partial class MainWindow
 
             var info = L.F("Transfer_FileInfo", fileName, entries.Count(e => e.Kind == "rdp"), entries.Count(e => e.Kind == "ssh"), entries.Count(e => e.Kind == "ftp"));
             List<ShareEntry> all = entries;
+            // The VPNs of this computer: a new folder or connection gets the file's VPN only if it is one of them (0.64).
+            var vpns = await Task.Run(WindowsVpn.List);
+            string? LocalVpn(string name) => vpns.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
             var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId ?? TargetFolderId(),
-                (target, folders) => ShareImport.WouldUpdate(_store.File, folders is null ? all : ShareSelect.Folders(all, folders), target));
+                (target, folders) => ShareImport.Preview(_store.File, folders is null ? all : ShareSelect.Folders(all, folders), LocalVpn, target));
             if (choice is null) return;
             var picked = choice.Folders is null ? entries : ShareSelect.Folders(entries, choice.Folders);
             Log.Info($"import {kind}: {entries.Count} entries, {picked.Count} chosen, {(choice.TargetId is null ? "at the top" : "into a folder")}");
-            var result = ShareImport.Merge(_store.File, picked, _store.Encrypt, choice.TargetId);
+            var missing = new List<string>();
+            var result = ShareImport.Merge(_store.File, picked, _store.Encrypt, LocalVpn, choice.TargetId, missingVpns: missing);
+            if (missing.Count > 0) Log.Info($"import: {missing.Count} VPN(s) of the file not on this computer, not set");
             if (!await SaveAsync()) return;
             RebuildTree();
             var lines = new List<string> { L.F("Share_Counts", result.Folders, result.Rdp, result.Ssh, result.Ftp) };

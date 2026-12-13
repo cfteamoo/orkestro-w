@@ -23,6 +23,13 @@ everyone.
 1809 or later, or Windows 11, x64. It is not signed yet, so Windows may say "Windows protected your PC": click
 "More info", then "Run anyway".
 
+## 0.64
+
+- **An import never changes a VPN.** Folders and connections already in the list keep theirs, whatever the file
+  says. A new folder or connection gets the file's VPN only when this computer has a VPN of that name (Settings →
+  Network → VPN); otherwise none: a folder follows the folder above, a connection takes its folder's. "No VPN"
+  comes as it is. The import window says which of the file's VPNs this computer has not.
+
 ## 0.63
 
 From Orkestro X (the Mac app):

@@ -268,6 +268,9 @@ public static class ShareSettings
     }
 }
 
+/// <summary>What an import would do: the connections it changes, the file's VPNs this computer has not.</summary>
+public sealed record ImportPreview(List<Node> Updated, List<string> MissingVpns);
+
 public sealed record ImportResult(int Folders, int Rdp, int Ssh, int Ftp, int Updated, int PasswordsImported);
 
 /// <summary>
@@ -282,24 +285,58 @@ public static class ShareImport
         string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The connections already in the tree that importing these entries would change (same kind, name and address
-    /// in the same folder: their user, port, password and settings come from the file), found without touching
-    /// the tree (0.63, as Orkestro X 0.42).
+    /// What importing these entries would do, found without touching the tree (0.63, as Orkestro X 0.42): the
+    /// connections already there it would change (same kind, name and address in the same folder: their user,
+    /// port, password and settings but VPN come from the file), and the VPNs of the file this computer has not.
     /// </summary>
-    public static List<Node> WouldUpdate(VaultFile file, IReadOnlyList<ShareEntry> entries, string? targetParentId = null)
+    public static ImportPreview Preview(VaultFile file, IReadOnlyList<ShareEntry> entries, Func<string, string?> localVpn, string? targetParentId = null)
     {
         var trial = file.Clone();
         var key = VaultCrypto.NewKey();
         var ids = new List<string>();
-        Merge(trial, entries, p => VaultCrypto.Encrypt(p, key), targetParentId, ids);
+        var missing = new List<string>();
+        Merge(trial, entries, p => VaultCrypto.Encrypt(p, key), localVpn, targetParentId, ids, missing);
         var set = ids.ToHashSet();
-        return file.Nodes.Where(n => set.Contains(n.Id)).ToList();
+        return new ImportPreview(file.Nodes.Where(n => set.Contains(n.Id)).ToList(), missing);
     }
 
-    public static ImportResult Merge(VaultFile file, IReadOnlyList<ShareEntry> entries, Func<string, Secret> encrypt, string? targetParentId = null,
-        ICollection<string>? updatedIds = null)
+    /// <summary>
+    /// Add the entries to the tree. VPN (owner, 0.64): an import never changes the VPN of a folder or connection
+    /// already there. A new one gets the file's VPN only when this computer has a VPN of that name
+    /// (<paramref name="localVpn"/> gives its name as Windows spells it, or null): otherwise none, so a folder
+    /// follows the folder above and a connection takes its folder's. "No VPN" is not a VPN's name and comes as it is.
+    /// </summary>
+    public static ImportResult Merge(VaultFile file, IReadOnlyList<ShareEntry> entries, Func<string, Secret> encrypt, Func<string, string?> localVpn,
+        string? targetParentId = null, ICollection<string>? updatedIds = null, ICollection<string>? missingVpns = null)
     {
         int folders = 0, rdp = 0, ssh = 0, ftp = 0, updated = 0, passwords = 0;
+        var created = new HashSet<string>();
+
+        // A VPN of the file on this computer: its name as Windows has it; not here: noted, and none.
+        string? Local(string name)
+        {
+            var here = localVpn(name);
+            if (here is null && missingVpns is not null && !missingVpns.Contains(name, StringComparer.OrdinalIgnoreCase)) missingVpns.Add(name);
+            return here;
+        }
+
+        // The VPN fields a new folder or connection keeps from the file.
+        void NewVpn(JsonObject settings, bool folder)
+        {
+            var mode = Json.Str(settings, "vpnMode");
+            var name = Json.Str(settings, "vpn");
+            settings.Remove("vpn");
+            settings.Remove("vpnMode");
+            if (mode == "none")
+            {
+                settings["vpnMode"] = "none";
+                return;
+            }
+            var wanted = folder ? name : mode == "custom" ? name : null;
+            if (string.IsNullOrWhiteSpace(wanted) || Local(wanted) is not { } here) return;
+            if (!folder) settings["vpnMode"] = "custom";
+            settings["vpn"] = here;
+        }
 
         string? EnsureFolder(IEnumerable<string> segments)
         {
@@ -315,6 +352,7 @@ public static class ShareImport
                 }
                 var folder = Node.NewFolder(name, parentId, Tree.NextOrder(nodes, parentId));
                 file.AddNode(folder);
+                created.Add(folder.Id);
                 folders++;
                 parentId = folder.Id;
             }
@@ -330,9 +368,12 @@ public static class ShareImport
                 {
                     var extra = ShareSettings.Clean(e.Extra, "folder");
                     Vpn.VpnPlan.CleanFolder(extra);
-                    // A VPN from the file replaces this folder's "no VPN", and the other way round.
-                    if (extra["vpn"] is not null) folder.Json.Remove("vpnMode");
-                    if (extra["vpnMode"] is not null) folder.Json.Remove("vpn");
+                    if (created.Contains(folder.Id)) NewVpn(extra, folder: true);
+                    else
+                    {
+                        extra.Remove("vpn");
+                        extra.Remove("vpnMode");
+                    }
                     foreach (var (k, v) in extra) folder.Json[k] = v?.DeepClone();
                 }
                 continue;
@@ -354,6 +395,8 @@ public static class ShareImport
                 n.KindText == e.Kind && n.ParentId == parentId && Same(n.Name, e.Name) && Same(n.Host, host));
             if (existing is not null)
             {
+                settings.Remove("vpn");
+                settings.Remove("vpnMode");
                 foreach (var (k, v) in settings) existing.Json[k] = v?.DeepClone();
                 existing.Username = e.Username ?? "";
                 if (e.Port is { } port) existing.Port = port;
@@ -367,6 +410,7 @@ public static class ShareImport
                 continue;
             }
 
+            NewVpn(settings, folder: false);
             var o = new JsonObject();
             foreach (var (k, v) in settings) o[k] = v?.DeepClone();
             if (e.Kind == "ftp" && !o.ContainsKey("encryption")) o["encryption"] = "explicit";

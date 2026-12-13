@@ -24,9 +24,10 @@ public static class TransferDialogs
 {
     private sealed record Row(string Key, string Name, string? Parent, int Depth);
 
-    /// <param name="wouldUpdate">The connections in the tree the import would change, for a place and the checked folders (0.63).</param>
+    /// <param name="preview">What the import would do for a place and the checked folders: the connections it changes (0.63),
+    /// the file's VPNs this computer has not (0.64).</param>
     public static async Task<ImportChoice?> ImportAsync(string title, string fileInfo, IReadOnlyList<Node> nodes, string sort, IReadOnlyList<ShareEntry> entries, string? target,
-        Func<string?, IReadOnlySet<string>?, IReadOnlyList<Node>> wouldUpdate)
+        Func<string?, IReadOnlySet<string>?, ImportPreview> preview)
     {
         var panel = new StackPanel { Spacing = 12, MinWidth = 420 };
         panel.Children.Add(Secondary(fileInfo));
@@ -57,13 +58,18 @@ public static class TransferDialogs
         panel.Children.Add(changes);
         void UpdateChanges()
         {
-            var changed = wouldUpdate(ids[Math.Max(0, where.SelectedIndex)], mode.Checked() ? new HashSet<string>(list.Checked) : null);
-            changes.Visibility = changed.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            if (changed.Count == 0) return;
-            const int shown = 6;
-            var lines = new List<string> { L.P("Transfer_WillChange", changed.Count) };
-            lines.AddRange(changed.Take(shown).Select(n => "• " + string.Join(" › ", TreeOps.Ancestry(nodes, n.Id).Select(a => a.Name))));
-            if (changed.Count > shown) lines.Add(L.P("Transfer_WillChangeMore", changed.Count - shown));
+            var p = preview(ids[Math.Max(0, where.SelectedIndex)], mode.Checked() ? new HashSet<string>(list.Checked) : null);
+            var lines = new List<string>();
+            if (p.Updated.Count > 0)
+            {
+                const int shown = 6;
+                lines.Add(L.P("Transfer_WillChange", p.Updated.Count));
+                lines.AddRange(p.Updated.Take(shown).Select(n => "• " + string.Join(" › ", TreeOps.Ancestry(nodes, n.Id).Select(a => a.Name))));
+                if (p.Updated.Count > shown) lines.Add(L.P("Transfer_WillChangeMore", p.Updated.Count - shown));
+            }
+            // The file's VPNs Windows has not here: what would use them gets none (0.64).
+            if (p.MissingVpns.Count > 0) lines.Add(L.F("Transfer_VpnMissing", string.Join(", ", p.MissingVpns.Select(v => string.Concat("«", v, "»")))));
+            changes.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             changes.Text = string.Join("\n", lines);
         }
         where.SelectionChanged += (_, _) => UpdateChanges();

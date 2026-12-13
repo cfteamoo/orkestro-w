@@ -149,7 +149,7 @@ public class RdcManTests
         var target = VaultFile.CreateNew(key);
         var into = Orkestro.Core.Model.Node.NewFolder("Импорт", null, 0);
         target.AddNode(into);
-        var result = ShareImport.Merge(target, picked, p => VaultCrypto.Encrypt(p, key), into.Id);
+        var result = ShareImport.Merge(target, picked, p => VaultCrypto.Encrypt(p, key), _ => null, into.Id);
         Assert.Equal(1, result.Folders);
         Assert.Equal(1, result.Rdp);
         var db = target.Nodes.Single(n => n.Host == "db-01.example.test");

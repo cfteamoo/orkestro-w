@@ -49,7 +49,7 @@ public class ShareTests
 
         var targetKey = VaultCrypto.NewKey();
         var target = VaultFile.CreateNew(targetKey);
-        var result = ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, targetKey));
+        var result = ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, targetKey), v => v == "Example VPN" ? v : null);
         Assert.Equal(2, result.Folders);
         Assert.Equal(1, result.Rdp);
         Assert.Equal(1, result.Ssh);
@@ -68,10 +68,10 @@ public class ShareTests
         var entries = await ShareFile.DecodeAsync(TestFiles.Fixture("classic.orkestro-share"), "Share-Pass-5");
         var key = VaultCrypto.NewKey();
         var target = VaultFile.CreateNew(key);
-        ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key));
+        ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key), _ => null);
         var count = target.Nodes.Count;
         entries.Single(e => e.Name == "Office PC").Username = "operator";
-        var second = ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key));
+        var second = ShareImport.Merge(target, entries, p => VaultCrypto.Encrypt(p, key), _ => null);
         Assert.Equal(count, target.Nodes.Count);
         Assert.Equal(0, second.Folders);
         Assert.Equal(2, second.Updated);
@@ -107,16 +107,23 @@ public class ShareTests
         Assert.False(localEntry.Extra.ContainsKey("vpn"));
 
         var back = await ShareFile.DecodeAsync(await ShareFile.EncodeAsync(entries, "secret-123"), "secret-123");
+        // New folders: the VPN when this computer has it ("ромашка vpn": spelt as Windows has it), "no VPN" as it is.
+        var fresh = VaultFile.CreateNew(key);
+        ShareImport.Merge(fresh, back, p => VaultCrypto.Encrypt(p, key), v => v.Equals("ромашка vpn", StringComparison.OrdinalIgnoreCase) ? "ромашка vpn" : null);
+        Assert.Equal("ромашка vpn", fresh.Nodes.Single(n => n.Name == "Ромашка").Get("vpn"));
+        Assert.Equal("none", fresh.Nodes.Single(n => n.Name == "Склад").Get("vpnMode"));
+
+        // Folders already there: their VPN is never changed by an import (owner, 0.64).
         var target = VaultFile.CreateNew(key);
         var old = Node.NewFolder("Ромашка", null, 0);
         target.AddNode(old);
         var oldLocal = Node.NewFolder("Склад", old.Id, 0);
         oldLocal.Set("vpn", "Старый VPN");
         target.AddNode(oldLocal);
-        ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, key));
-        Assert.Equal("none", oldLocal.Get("vpnMode"));
-        Assert.Null(oldLocal.Get("vpn"));
-        Assert.Equal("Ромашка VPN", old.Get("vpn"));
+        ShareImport.Merge(target, back, p => VaultCrypto.Encrypt(p, key), v => v);
+        Assert.Null(oldLocal.Get("vpnMode"));
+        Assert.Equal("Старый VPN", oldLocal.Get("vpn"));
+        Assert.Null(old.Get("vpn"));
     }
 
     [Fact]
@@ -145,7 +152,7 @@ public class ShareTests
         var target = VaultFile.CreateNew(key);
         var folder = Node.NewFolder("Imported", null, 0);
         target.AddNode(folder);
-        ShareImport.Merge(target, [new ShareEntry { Kind = "ssh", Name = "box", Host = "box.example.test" }], p => VaultCrypto.Encrypt(p, key), folder.Id);
+        ShareImport.Merge(target, [new ShareEntry { Kind = "ssh", Name = "box", Host = "box.example.test" }], p => VaultCrypto.Encrypt(p, key), _ => null, folder.Id);
         var box = target.Nodes.Single(n => n.Name == "box");
         Assert.Equal(folder.Id, box.ParentId);
         Assert.Equal(22, box.Port);

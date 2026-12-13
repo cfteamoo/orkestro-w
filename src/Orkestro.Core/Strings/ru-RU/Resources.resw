@@ -686,10 +686,11 @@
   <data name="Terminal_FindClose" xml:space="preserve"><value>Закрыть (Esc)</value></data>
   <data name="Terminal_FindNone" xml:space="preserve"><value>Не найдено</value></data>
   <data name="Terminal_FindCount" xml:space="preserve"><value>{0} из {1}</value></data>
-  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
-  <data name="Transfer_WillChange_few" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
-  <data name="Transfer_WillChange_many" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки возьмутся из файла.</value></data>
+  <data name="Transfer_WillChange_one" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки (кроме VPN) возьмутся из файла.</value></data>
+  <data name="Transfer_WillChange_few" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки (кроме VPN) возьмутся из файла.</value></data>
+  <data name="Transfer_WillChange_many" xml:space="preserve"><value>Уже есть в списке и будут изменены ({0}): имя пользователя, порт, пароль и настройки (кроме VPN) возьмутся из файла.</value></data>
   <data name="Transfer_WillChangeMore_one" xml:space="preserve"><value>и ещё {0}</value></data>
   <data name="Transfer_WillChangeMore_few" xml:space="preserve"><value>и ещё {0}</value></data>
   <data name="Transfer_WillChangeMore_many" xml:space="preserve"><value>и ещё {0}</value></data>
+  <data name="Transfer_VpnMissing" xml:space="preserve"><value>Нет на этом компьютере, поэтому не будут заданы: VPN {0} (Параметры → Сеть → VPN).</value></data>
 </root>
