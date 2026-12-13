@@ -36,6 +36,12 @@ public sealed partial class MainWindow
         if (!newSession && !asOther && FindTab(id, node.Kind ?? NodeKind.Ftp) is { } existing)
         {
             Tabs.SelectedItem = existing;
+            // Its session has ended ("Session ended" on the tab): connect as its button would (owner, 0.61).
+            if (existing.Tag is ITabContent { IsLive: false } ended)
+            {
+                Log.Info("tree: double click on a server whose session has ended, its end screen's button");
+                ended.Resume();
+            }
             return;
         }
         var signIn = asOther ? new TypedSignIn() : null;
@@ -76,6 +82,7 @@ public sealed partial class MainWindow
         Tabs.TabItems.Add(tab);
         Tabs.SelectedItem = tab;
         content.LiveChanged += UpdateLiveTree;
+        content.LiveChanged += UpdateTabTitles; // an ended session's tab turns grey
         UpdateEmptyState();
         UpdateTabTitles();
         UpdateLiveTree();
@@ -273,7 +280,14 @@ public sealed partial class MainWindow
             var show = folder is not null && mode != "never" && (mode == "always" ||
                 tabs.Any(o => o != t && TitleOf(o).Trim().ToLowerInvariant() == key && FolderOf(o)?.Id != folder.Id));
             var company = show ? (plain ? Look.PlainName(folder!.Name) : folder!.Name) : "";
-            h.Set(title, company, width, ReferenceEquals(t, Tabs.SelectedItem) ? null : _tabText);
+            // An ended session (owner, 0.61): its title and icon grey, as anything not working is in Windows; the × as it is.
+            var ended = t.Tag is ITabContent { IsLive: false };
+            h.Set(title, company, width, ended ? _tabEnded : ReferenceEquals(t, Tabs.SelectedItem) ? null : _tabText);
+            if (t.IconSource is FontIconSource icon)
+            {
+                if (ended) icon.Foreground = _tabEnded;
+                else icon.ClearValue(IconSource.ForegroundProperty);
+            }
             ToolTipService.SetToolTip(t, company.Length > 0 ? $"{title} — {company}" : title);
         }
         QueueTabFit(); // titles changed: they may fit now, or not
@@ -398,6 +412,7 @@ public sealed partial class MainWindow
         // is drawn (it stayed on it until the session ended, over the tab shown instead).
         content.SetSelected(false);
         content.LiveChanged -= UpdateLiveTree;
+        content.LiveChanged -= UpdateTabTitles;
         if (content is UIElement view) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();

@@ -169,6 +169,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private async Task ConnectAsync(Node node)
     {
         var attempt = ++_attempt;
+        _wrongPassword = false;
         _endPending = false;
         _endTicket++;
         StopReconnecting();
@@ -413,6 +414,16 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             package.SetText(string.Join(Environment.NewLine, rows.Select(r => $"{r.Label}: {r.Value}")));
             Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
         }
+    }
+
+    /// <summary>The end on the screen is a wrong password: its main button is "Enter password…".</summary>
+    private bool _wrongPassword;
+
+    /// <summary>A double click in the tree after the end: the end screen's main button.</summary>
+    public void Resume()
+    {
+        if (_wrongPassword) _ = EnterPasswordAsync();
+        else Reconnect();
     }
 
     /// <summary>Tab menu → Reconnect.</summary>
@@ -678,7 +689,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             : end.WindowsText ? (text.Trim().Length > 0 ? text.Trim() : L.F("Rdp_Code", reason)) : "";
         Log.Info($"rdp end: {end.Kind}, {(end.Key ?? (end.WindowsText ? "windows text" : "no text"))}");
         var title = end.Kind == RdpEndKind.Ended ? L.T("Session_Ended") : L.T("Session_Failed");
-        ShowStatus(title, busy: false, details: details, canReconnect: true, enterPassword: end.Kind == RdpEndKind.WrongPassword);
+        _wrongPassword = end.Kind == RdpEndKind.WrongPassword;
+        ShowStatus(title, busy: false, details: details, canReconnect: true, enterPassword: _wrongPassword);
     }
 
     /// <summary>

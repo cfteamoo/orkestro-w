@@ -24,6 +24,12 @@ public interface ITabContent
     }
 
     /// <summary>
+    /// A double click on its server in the tree while the session has ended (owner, 0.61): what the end screen's main
+    /// button does — Reconnect, or Enter password after a wrong one.
+    /// </summary>
+    void Resume() => Reconnect();
+
+    /// <summary>
     /// Open or being opened (from its sign-in and VPN steps on); false once it ended or failed.
     /// Its server shows as connected in the list (as in Orkestro Classic).
     /// </summary>

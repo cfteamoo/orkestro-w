@@ -387,6 +387,9 @@ public sealed partial class MainWindow : Window
     /// <summary>White text for tabs on a dark tab bar (Settings → Appearance); null: the theme's own.</summary>
     private Brush? _tabText;
 
+    /// <summary>An ended session's tab: Windows' disabled text (36 % black, or white on a dark tab bar).</summary>
+    private Brush _tabEnded = new SolidColorBrush(Color.FromArgb(0x5C, 0, 0, 0));
+
     private static readonly bool MicaSupported = Microsoft.UI.Composition.SystemBackdrops.MicaController.IsSupported();
 
     /// <summary>The selected tab's colour, which is also the sessions' area under it (one brush, in the TabView's resources).</summary>
@@ -437,6 +440,7 @@ public sealed partial class MainWindow : Window
             : new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : _store.IsOpen ? Rgb(0xff, 0xff, 0xff) : Rgb(0xec, 0xed, 0xee));
         var light = lightText || dark;
         _tabText = lightText ? new SolidColorBrush(Colors.White) : null;
+        _tabEnded = new SolidColorBrush(light ? Color.FromArgb(0x5D, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x5C, 0, 0, 0));
         var tb = AppWindow.TitleBar;
         tb.ButtonForegroundColor = light ? Colors.White : Colors.Black;
         tb.ButtonInactiveForegroundColor = light ? Rgb(0xc0, 0xc0, 0xc0) : Rgb(0x70, 0x70, 0x70);

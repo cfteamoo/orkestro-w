@@ -1,5 +1,12 @@
 # Release notes
 
+## 0.61
+
+- **A tab whose session has ended is grey**: its title and icon take Windows' disabled colour (signed out,
+  disconnected, failed); its × stays as it is.
+- **A double click on a server in the list whose tab says "Session ended"** reconnects, as the screen's
+  Reconnect button does (after a wrong password: Enter password…). A live tab is only brought forward.
+
 ## 0.60
 
 - **Tabs shrink when they do not fit.** With tabs as wide as their titles, the longest titles are cut first
