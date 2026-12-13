@@ -421,8 +421,8 @@ internal sealed class ConnectionSheet : Sheet
         if (!stretch) control.HorizontalAlignment = HorizontalAlignment.Right;
         else if (control is not NumberBox) control.HorizontalAlignment = HorizontalAlignment.Stretch;
         // Every box starts at one line on every page (owner, 1.1): the boxes without a ↺ keep its space too, so all
-        // are as wide as those with one. The port keeps its place at the column's left.
-        if (stretch && control is not NumberBox && !ReferenceEquals(control.Tag, ResetTag))
+        // are as wide as those with one. The port too, narrow as it is (1.1-beta2).
+        if (stretch && !ReferenceEquals(control.Tag, ResetTag))
             control.Margin = new Thickness(ResetWidth, control.Margin.Top, control.Margin.Right, control.Margin.Bottom);
         FormLook.Prepare(control, double.NaN);
         FormLook.AddRow(rows, FormLook.Row(label, hint, control, status, BoxWidth));

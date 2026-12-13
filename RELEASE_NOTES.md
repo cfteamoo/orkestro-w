@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.1-beta2
+
+- **The port box starts at the same line as the other boxes** (it stuck out to the left in 1.1 beta 1); it stays
+  narrow.
+
 ## 1.1-beta1
 
 - **The connection and folder windows: every box starts at one line on every page**, and all are one width: the
