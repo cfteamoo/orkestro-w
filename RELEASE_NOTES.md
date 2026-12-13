@@ -1,5 +1,14 @@
 # Release notes
 
+## 0.60
+
+- **Tabs shrink when they do not fit.** With tabs as wide as their titles, the longest titles are cut first
+  (with "…") down to one common width, while short titles stay whole until that width comes down to them;
+  at the narrowest a tab keeps its icon and its ×, and only then do the arrows appear. Tabs of one width
+  now shrink down to the icon and the × too (they stopped at 100 pixels).
+- Closing tabs one after another with the ×, the other tabs keep their widths while the pointer is on the
+  tab bar, so the next × stays under the pointer.
+
 ## 0.59
 
 - **Connect with mstsc** opens Windows' own Remote Desktop Connection window with its settings shown

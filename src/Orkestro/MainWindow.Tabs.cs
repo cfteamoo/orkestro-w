@@ -276,10 +276,11 @@ public sealed partial class MainWindow
             h.Set(title, company, width, ReferenceEquals(t, Tabs.SelectedItem) ? null : _tabText);
             ToolTipService.SetToolTip(t, company.Length > 0 ? $"{title} — {company}" : title);
         }
+        QueueTabFit(); // titles changed: they may fit now, or not
     }
 
     /// <summary>A tab's title, with the company small above it when there is one.</summary>
-    private sealed partial class TabHeader : StackPanel
+    internal sealed partial class TabHeader : StackPanel
     {
         public TabHeader(string title)
         {
@@ -300,6 +301,29 @@ public sealed partial class MainWindow
         };
 
         public TextBlock Title { get; } = new() { TextTrimming = TextTrimming.CharacterEllipsis };
+
+        /// <summary>
+        /// How wide the title (and the company over it) is uncut, in the tab's own font — bold when the tab is
+        /// selected (0.60: the longest titles are cut first when the tabs do not fit).
+        /// </summary>
+        public double NaturalWidth(TextBlock measure, bool selected)
+        {
+            double Width(TextBlock text)
+            {
+                measure.Text = text.Text;
+                measure.FontFamily = text.FontFamily;
+                measure.FontSize = text.FontSize;
+                // WinUI makes the selected tab's text semibold.
+                measure.FontWeight = selected ? Microsoft.UI.Text.FontWeights.SemiBold : text.FontWeight;
+                measure.FontStyle = text.FontStyle;
+                measure.CharacterSpacing = text.CharacterSpacing;
+                measure.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
+                return measure.DesiredSize.Width;
+            }
+            var width = Width(Title);
+            if (Company.Visibility == Visibility.Visible) width = Math.Max(width, Math.Min(Width(Company), Company.MaxWidth));
+            return Math.Ceiling(width) + 1;
+        }
 
         public void Set(string title, string company, double? companyWidth, Microsoft.UI.Xaml.Media.Brush? text)
         {
@@ -413,6 +437,7 @@ public sealed partial class MainWindow
             return;
         }
         ApplyTabSelection();
+        QueueTabFit(); // the selected title is bold: a little wider
     }
 
     /// <summary>Show the selected tab's session; the others stay as they are, hidden.</summary>

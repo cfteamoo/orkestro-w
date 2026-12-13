@@ -94,6 +94,7 @@ public sealed partial class MainWindow : Window
             ApplySheetColors();
         };
         Root.SizeChanged += (_, _) => UpdateDragRegion();
+        InitTabFit();
         // Tabs appear at once: no sliding-in animation of the tab strip.
         Tabs.Loaded += (_, _) =>
         {
@@ -322,6 +323,7 @@ public sealed partial class MainWindow : Window
         ApplySidebar();
         var widthMode = Settings.TabWidthMode == "fixed" ? TabViewWidthMode.Equal : TabViewWidthMode.SizeToContent;
         if (Tabs.TabWidthMode != widthMode) Tabs.TabWidthMode = widthMode;
+        QueueTabFit();
         var drag = !Settings.LockTreeDrag;
         ConnectionTree.CanDragItems = drag;
         ConnectionTree.AllowDrop = drag;
