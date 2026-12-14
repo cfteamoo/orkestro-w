@@ -157,16 +157,20 @@ public static class RdcManFile
 
     /// <summary>
     /// RDCMan's domain "[server]" or "[display]": the server's own (local) account, the domain being the
-    /// server's or display name. Windows itself knows no such domain; ".\user" says the same anywhere.
-    /// A user name that already names its domain ("domain\user", "user@domain") is kept.
+    /// server's or display name. Windows itself knows no such domain; ".\user" says the same anywhere
+    /// (sent as "user" of the domain ".", <see cref="Orkestro.Core.Net.SignInName"/>). A user name that
+    /// already names its domain ("domain\user", "user@domain") is kept, without the Domain box.
     /// </summary>
     private static Creds LocalAccount(Creds c)
     {
+        // A user name with its own domain (".\user", "DOMAIN\user", "user@domain"): RDCMan's Domain
+        // box is not taken — the name's domain is the one used (1.8).
+        if (Orkestro.Core.Net.SignInName.HasDomain(c.User)) return c with { Domain = "" };
         var domain = c.Domain?.Trim() ?? "";
         if (!domain.Equals("[server]", StringComparison.OrdinalIgnoreCase) && !domain.Equals("[display]", StringComparison.OrdinalIgnoreCase))
             return c;
         var user = c.User ?? "";
-        if (user.Length > 0 && !user.Contains('\\') && !user.Contains('@')) user = ".\\" + user;
+        if (user.Length > 0) user = ".\\" + user;
         return c with { User = user, Domain = "" };
     }
 

@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.8
+
+- **Remote Desktop: a domain written in the user name wins over the Domain box**, as in Orkestro Classic. ".\user" (an account of the server itself) is sent to Windows as the user "user" of the domain ".", and "DOMAIN\user" as "user" of "DOMAIN". Before, the name went whole together with the Domain box, and such a sign-in failed — also for connections imported in 1.7 as ".\user". A name like "user@domain" goes without the Domain box.
+- **Import from Remote Desktop Connection Manager**: a user name with its own domain no longer brings RDCMan's Domain box along (it was a stray "." next to ".\user").
+
 ## 1.7
 
 - **Import from Remote Desktop Connection Manager**: a server's own account written there as the domain "[server]" or "[display]" comes in as ".\user" — Windows knew no such domain, and the sign-in failed. User names already given as ".\user" are kept as they are.

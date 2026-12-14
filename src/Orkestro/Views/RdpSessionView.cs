@@ -287,7 +287,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _ => 2,
         };
         var depth = node.GetInt("colorDepth") ?? s.RdpColorDepth;
-        var (user, domain, password) = _credentials ?? (node.Username, node.Domain, "");
+        var (typedUser, typedDomain, password) = _credentials ?? (node.Username, node.Domain, "");
+        // A domain in the user name wins over the Domain box (".\user" → "user" of ".").
+        var (user, domain) = SignInName.ForRdp(typedUser, typedDomain);
         _sentSize = (w, h);
         try
         {
