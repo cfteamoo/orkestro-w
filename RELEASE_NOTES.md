@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.2
+
+- **Update no longer hangs on a fast line** (a terminal server): the download runs off the window, its progress
+  shows a few times a second, and a download without data for 30 seconds ends with an error instead of waiting
+  for ever. This works from the next update on: the one to this version is still downloaded by the version
+  installed.
+- **Import from the ☰ menu goes to the top of the list** by default; from a folder's menu, into that folder.
+- **Icons of the list are blue out of the box** (they were grey).
+- **Right click on the empty part of the list:** as every right-click menu, words only: "New folder", "New RDP
+  connection", "New SSH connection", "New FTP/SFTP connection", and "Lock dragging" (the setting of Settings →
+  Appearance) with its check mark at the right. The order of the list stays in the toolbar's button.
+
 ## 1.2-beta3
 
 - **The list's empty-part menu starts its words at the left edge**, as every right-click menu (in 1.2 beta 2 an
