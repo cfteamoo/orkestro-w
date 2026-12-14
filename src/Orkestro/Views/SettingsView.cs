@@ -52,13 +52,46 @@ public sealed partial class SettingsView : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
+        var classic = ClassicLook.On;
+        // "Like old Windows": the sections in a white list with a thin frame and File Explorer's selection,
+        // the page white and framed (older windows' look).
+        Panel left = classic ? new Grid { Padding = new Thickness(4, 0, 6, 4) } : new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
+        if (classic)
+        {
+            _nav.Margin = new Thickness(0);
+            _nav.Background = ClassicLook.Solid(0xFFFFFF);
+            _nav.BorderBrush = ClassicLook.Solid(0x828790);
+            _nav.BorderThickness = new Thickness(1);
+            _nav.Padding = new Thickness(0, 2, 0, 2);
+            foreach (var state in new[] { "Selected", "SelectedPointerOver", "SelectedPressed", "Pressed" })
+                _nav.Resources["ListViewItemBackground" + state] = ClassicLook.Solid(0xCCE8FF);
+            _nav.Resources["ListViewItemBackgroundPointerOver"] = ClassicLook.Solid(0xE5F3FF);
+            _nav.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
+            _panel.Spacing = 2;
+            _panel.Padding = new Thickness(14, 10, 14, 14);
+        }
         left.Children.Add(_nav);
         Children.Add(left);
 
         var scroll = new ScrollViewer { Content = _panel };
-        SetColumn(scroll, 1);
-        Children.Add(scroll);
+        if (classic)
+        {
+            var page = new Border
+            {
+                Child = scroll,
+                Background = ClassicLook.Solid(0xFFFFFF),
+                BorderBrush = ClassicLook.Solid(0xD9D9D9),
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(0, 0, 0, 4),
+            };
+            SetColumn(page, 1);
+            Children.Add(page);
+        }
+        else
+        {
+            SetColumn(scroll, 1);
+            Children.Add(scroll);
+        }
 
         AddNav(Section.General, "", L.T("Settings_General"));
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
@@ -88,10 +121,19 @@ public sealed partial class SettingsView : Grid
 
     private void AddNav(Section section, IconElement icon, string text)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var classic = ClassicLook.On;
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = classic ? 8 : 12 };
         content.Children.Add(icon);
-        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 });
+        var name = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
+        if (classic) name.FontSize = FormLook.ClassicFontSize;
+        content.Children.Add(name);
+        var item = new ListViewItem { Content = content, Tag = section, MinHeight = classic ? 24 : 34, Height = classic ? 24 : 34 };
+        if (classic)
+        {
+            item.CornerRadius = new CornerRadius(0);
+            item.Padding = new Thickness(6, 0, 6, 0);
+        }
+        _nav.Items.Add(item);
     }
 
     private void Build()
@@ -99,6 +141,7 @@ public sealed partial class SettingsView : Grid
         _building = true;
         _panel.Children.Clear();
         _group = null;
+        _caption = null;
         FormLook.Apply(Resources);
         _panel.Spacing = 0;
         if (!_window.Store.IsOpen)
@@ -1144,25 +1187,65 @@ public sealed partial class SettingsView : Grid
     /// <summary>Width of every list and box at the right of a row (Orkestro Classic: 250 px).</summary>
     private const double BoxWidth = 250;
 
-    private void Title(string text) => Add(new TextBlock
+    private void Title(string text)
+    {
+        var title = new TextBlock
         {
             Text = text,
             Style = St("TitleTextBlockStyle"),
             Margin = new Thickness(0, 0, 0, 8),
-        });
+        };
+        if (ClassicLook.On) title.FontSize = 16; // older windows: a smaller heading
+        Add(title);
+    }
 
-    /// <summary>A heading inside a section.</summary>
-    private void Group(string text) => Add(new TextBlock
+    /// <summary>A heading inside a section ("Like old Windows": the caption of the next rows' group box).</summary>
+    private void Group(string text)
+    {
+        if (ClassicLook.On)
+        {
+            Add(null);
+            _caption = text;
+            return;
+        }
+        Add(new TextBlock
         {
             Text = text,
             Style = St("BodyStrongTextBlockStyle"),
             Margin = new Thickness(2, 14, 0, 6),
         });
+    }
+
+    /// <summary>"Like old Windows": the caption waiting for its group box (<see cref="Group"/>).</summary>
+    private string? _caption;
 
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        Add(new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) });
+        var words = new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) };
+        if (ClassicLook.On && _caption is not null)
+        {
+            // A group's words: inside its box, before its rows.
+            words.FontSize = FormLook.ClassicFontSize - 0.5;
+            words.Margin = new Thickness(0, 0, 0, 6);
+            OpenGroup().Children.Add(words);
+            return;
+        }
+        Add(words);
+    }
+
+    /// <summary>The card (or, "Like old Windows", the group box) the next rows go into.</summary>
+    private StackPanel OpenGroup()
+    {
+        if (_group is not null) return _group;
+        _group = new StackPanel();
+        if (ClassicLook.On)
+        {
+            _panel.Children.Add(_caption is { } caption ? FormLook.GroupBox(caption, _group) : _group);
+            _caption = null;
+        }
+        else _panel.Children.Add(GroupCard(_group));
+        return _group;
     }
 
     /// <summary>
@@ -1177,20 +1260,19 @@ public sealed partial class SettingsView : Grid
         return FormLook.Row(title, hint, control, null, null);
     }
 
-    private void Row(string title, string hint, FrameworkElement control)
-    {
-        if (_group is null)
-        {
-            _group = new StackPanel();
-            _panel.Children.Add(GroupCard(_group));
-        }
-        AddRow(_group, Card(title, hint, control));
-    }
+    private void Row(string title, string hint, FrameworkElement control) => AddRow(OpenGroup(), Card(title, hint, control));
 
-    /// <summary>Something that is not a row: the rows after it go into a new card.</summary>
-    private void Add(UIElement element)
+    /// <summary>Something that is not a row: the rows after it go into a new card (null: only that).</summary>
+    private void Add(UIElement? element)
     {
         _group = null;
+        if (element is null) return;
+        // "Like old Windows": a group whose first thing is no row keeps its heading as a line of text.
+        if (_caption is { } caption)
+        {
+            _caption = null;
+            _panel.Children.Add(new TextBlock { Text = caption, Style = St("BodyStrongTextBlockStyle"), FontSize = FormLook.ClassicFontSize, Margin = new Thickness(2, 12, 0, 4) });
+        }
         _panel.Children.Add(element);
     }
 

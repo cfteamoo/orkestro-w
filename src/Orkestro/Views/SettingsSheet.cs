@@ -9,7 +9,8 @@ public sealed class SettingsSheet : Sheet
     public SettingsSheet(MainWindow owner)
         : base(owner, 780, 650)
     {
-        View = new SettingsView(owner) { Padding = new Thickness(0, 16, 0, 0) };
+        var classic = ClassicLook.On;
+        View = new SettingsView(owner) { Padding = classic ? new Thickness(6, 10, 10, 0) : new Thickness(0, 16, 0, 0) };
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Children.Add(View);
@@ -18,14 +19,14 @@ public sealed class SettingsSheet : Sheet
         {
             Content = L.T("Settings_Done"),
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
-            MinWidth = 100,
+            MinWidth = classic ? 85 : 100,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
         _done.Click += (_, _) => CloseSheet();
         var footer = new Border
         {
             Child = _done,
-            Padding = new Thickness(16, 12, 16, 12),
+            Padding = classic ? new Thickness(10, 8, 10, 10) : new Thickness(16, 12, 16, 12),
             Style = FormLook.Styled("OrkDivider"),
         };
         SetRow(footer, 1);

@@ -52,6 +52,8 @@ public static class ClassicLook
             app["OverlayCornerRadius"] = new CornerRadius(0);
             foreach (var (key, rgb) in Colours) app[key] = Solid(rgb);
             app["TextControlBorderThemeThicknessFocused"] = new Thickness(1);
+            // The text of older windows: 9 points (buttons, boxes, lists; this app's rows take FormLook.ClassicFontSize).
+            app["ControlContentThemeFontSize"] = FormLook.ClassicFontSize;
         }
         catch (Exception e)
         {
@@ -66,10 +68,11 @@ public static class ClassicLook
         {
             Log.Error("look: compact sizes", e);
         }
-        // This app's own cards and the tabs of a connection's window (App.xaml): square, white, framed.
+        // This app's cards (App.xaml) are no boxes of their own: the page is white and framed, a
+        // headed group is a group box (FormLook.GroupBox). The tabs of a connection's window: square, framed.
         Set(app, "OrkCard", Border.CornerRadiusProperty, new CornerRadius(0));
-        Set(app, "OrkCard", Border.BackgroundProperty, Solid(0xFFFFFF));
-        Set(app, "OrkCard", Border.BorderBrushProperty, Solid(0xC4C4C4));
+        Set(app, "OrkCard", Border.BackgroundProperty, new SolidColorBrush(Colors.Transparent));
+        Set(app, "OrkCard", Border.BorderThicknessProperty, new Thickness(0));
         Set(app, "OrkTabStrip", Border.CornerRadiusProperty, new CornerRadius(0));
         Set(app, "OrkTabStrip", Border.BackgroundProperty, new SolidColorBrush(Colors.Transparent));
         Set(app, "OrkTabStrip", Border.PaddingProperty, new Thickness(0));

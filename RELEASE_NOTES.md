@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.11-beta2
+
+- **"Like old Windows" closer to older windows** (as a folder's Properties): text of 9 points; a connection's window with one line for its name, small tabs standing on a white framed page, its groups ("Security", "Redirection", "Performance") as frames with their caption on the line, no lines between rows, a colon after each name, buttons of older windows' size; switches as check boxes with their name; Settings the same, with its sections in a white framed list with File Explorer's selection.
+
 ## 1.11-beta1
 
 - **A new look: Settings → Appearance → Look → "Like old Windows"** — the plain look of older programs of today's Windows (as the Remote Desktop Connection window). Square corners, the window's too; no see-through background; WinUI's compact sizes; grey buttons and white boxes and lists with thin frames; the selection of File Explorer; the tabs of a connection's window as in older windows, with Save before Cancel; and Windows' own menus for every menu (☰, right-click in the list, on a tab, in a server's files), with the items and shortcuts of Orkestro Classic. Light theme only. It takes effect after the program restarts; "Windows 11" (out of the box) stays as it was.

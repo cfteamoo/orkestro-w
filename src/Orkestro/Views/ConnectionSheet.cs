@@ -64,27 +64,36 @@ internal sealed class ConnectionSheet : Sheet
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // The connection's icon, name and kind.
-        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
+        // The connection's icon, name and kind ("Like old Windows": one line of 9 points with a small icon).
+        var classic = ClassicLook.On;
+        var header = new Grid { ColumnSpacing = classic ? 7 : 14, Margin = classic ? new Thickness(12, 10, 12, 8) : new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         // Orkestro's own icon font, as in the list.
-        var icon = ConnectionIcons.Icon(ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)), 32);
+        var icon = ConnectionIcons.Icon(ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)), classic ? 16 : 32);
         icon.Style = FormLook.Styled("OrkAccentIcon");
         icon.VerticalAlignment = VerticalAlignment.Center;
         header.Children.Add(icon);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        if (classic)
+        {
+            names.Orientation = Orientation.Horizontal;
+            names.Spacing = 6;
+            _headerName.FontSize = FormLook.ClassicFontSize;
+        }
         names.Children.Add(_headerName);
+        var kind = node.Kind switch
+        {
+            NodeKind.Folder => L.T("Editor_Folder"),
+            NodeKind.Rdp => L.T("Editor_TypeRdp"),
+            NodeKind.Ssh => L.T("Editor_TypeSsh"),
+            _ => L.T("Editor_TypeFtp"),
+        };
         names.Children.Add(new TextBlock
         {
-            Text = node.Kind switch
-            {
-                NodeKind.Folder => L.T("Editor_Folder"),
-                NodeKind.Rdp => L.T("Editor_TypeRdp"),
-                NodeKind.Ssh => L.T("Editor_TypeSsh"),
-                _ => L.T("Editor_TypeFtp"),
-            },
+            Text = classic ? "— " + kind : kind,
             FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
             Style = FormLook.Styled("OrkSecondaryText"),
         });
         Grid.SetColumn(names, 1);
@@ -96,8 +105,8 @@ internal sealed class ConnectionSheet : Sheet
         // The tabs, in the middle (a connection only).
         if (_tabs.Count > 1)
         {
-            // "Like old Windows": tabs of older windows, side by side at the left over the page.
-            var classic = ClassicLook.On;
+            // "Like old Windows": tabs of older windows, side by side at the left, standing on the page
+            // (over its top line: the chosen one is one with the page).
             var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = classic ? 0 : 2 };
             foreach (var (tab, _) in _tabs) strip.Children.Add(tab);
             var tabs = new Border
@@ -105,30 +114,49 @@ internal sealed class ConnectionSheet : Sheet
                 Child = strip,
                 Style = FormLook.Styled("OrkTabStrip"),
                 HorizontalAlignment = classic ? HorizontalAlignment.Left : HorizontalAlignment.Center,
-                Margin = classic ? new Thickness(24, 0, 24, 6) : new Thickness(0, 0, 0, 14),
+                Margin = classic ? new Thickness(12, 0, 12, -1) : new Thickness(0, 0, 0, 14),
             };
             Grid.SetRow(tabs, 1);
+            if (classic) Canvas.SetZIndex(tabs, 1);
             layout.Children.Add(tabs);
         }
         var pages = new Grid();
         foreach (var (_, page) in _tabs) pages.Children.Add(page);
         _scroll.Content = pages;
-        Grid.SetRow(_scroll, 2);
-        layout.Children.Add(_scroll);
+        if (classic)
+        {
+            // An older window's page: white, with a thin frame.
+            _scroll.Padding = new Thickness(12, 10, 12, 6);
+            var page = new Border
+            {
+                Child = _scroll,
+                Background = ClassicLook.Solid(0xFFFFFF),
+                BorderBrush = ClassicLook.Solid(0xD9D9D9),
+                BorderThickness = new Thickness(1),
+                Margin = new Thickness(12, 0, 12, 0),
+            };
+            Grid.SetRow(page, 2);
+            layout.Children.Add(page);
+        }
+        else
+        {
+            Grid.SetRow(_scroll, 2);
+            layout.Children.Add(_scroll);
+        }
         SelectTab(0);
 
         // The error (if any) at the left, Cancel and Save at the right.
-        var footer = new Grid { ColumnSpacing = 8, Padding = new Thickness(20, 10, 20, 16) };
+        var footer = new Grid { ColumnSpacing = classic ? 6 : 8, Padding = classic ? new Thickness(12, 10, 12, 12) : new Thickness(20, 10, 20, 16) };
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(_error);
         // "Like old Windows": in the order of older windows, Save first (as OK, Cancel).
-        var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = 100 };
+        var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = classic ? 85 : 100 };
         cancel.Click += (_, _) => CloseSheet();
         Grid.SetColumn(cancel, ClassicLook.On ? 2 : 1);
         footer.Children.Add(cancel);
-        var save = new Button { Content = L.T("Common_Save"), MinWidth = 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var save = new Button { Content = L.T("Common_Save"), MinWidth = classic ? 85 : 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         save.Click += (_, _) => Save();
         Grid.SetColumn(save, ClassicLook.On ? 1 : 2);
         footer.Children.Add(save);
@@ -175,12 +203,16 @@ internal sealed class ConnectionSheet : Sheet
         {
             Row(rows, L.T("Editor_Name"), "", _name);
             // VPN in a section of its own, with a heading, as the groups of the settings (owner, 1.1).
-            general.Children.Add(new TextBlock
+            if (ClassicLook.On) _caption = L.T("EditorTab_Vpn");
+            else
             {
-                Text = L.T("EditorTab_Vpn"),
-                Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-                Margin = new Thickness(2, 2, 0, 6),
-            });
+                general.Children.Add(new TextBlock
+                {
+                    Text = L.T("EditorTab_Vpn"),
+                    Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+                    Margin = new Thickness(2, 2, 0, 6),
+                });
+            }
             FolderVpnRow(Card(general));
             return;
         }
@@ -375,8 +407,9 @@ internal sealed class ConnectionSheet : Sheet
         var tab = new Button
         {
             Content = title,
-            Padding = new Thickness(14, 4, 14, 5),
-            FontSize = 14,
+            Padding = ClassicLook.On ? new Thickness(10, 2, 10, 3) : new Thickness(14, 4, 14, 5),
+            FontSize = ClassicLook.On ? FormLook.ClassicFontSize : 14,
+            VerticalAlignment = ClassicLook.On ? VerticalAlignment.Bottom : VerticalAlignment.Center,
             BorderThickness = ClassicLook.On ? new Thickness(1, 1, 1, 0) : new Thickness(1),
             CornerRadius = new CornerRadius(ClassicLook.On ? 0 : 4),
         };
@@ -394,21 +427,41 @@ internal sealed class ConnectionSheet : Sheet
             var on = i == index;
             page.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
             tab.Style = FormLook.Styled(on ? "OrkTabOn" : "OrkTabOff"); // the chosen tab is white, without a frame (as in Orkestro Classic)
+            if (ClassicLook.On) tab.Margin = new Thickness(0, on ? 0 : 2, 0, 0); // older windows: the chosen tab a little higher
         }
         _scroll.ChangeView(null, 0, null, true);
     }
 
-    private void Heading(StackPanel page, string text) => page.Children.Add(new TextBlock
+    private void Heading(StackPanel page, string text)
     {
-        Text = text,
-        Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-        Margin = new Thickness(4, 8, 0, 6),
-    });
+        // "Like old Windows": the heading is the caption of the next card's group box.
+        if (ClassicLook.On)
+        {
+            _caption = text;
+            return;
+        }
+        page.Children.Add(new TextBlock
+        {
+            Text = text,
+            Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+            Margin = new Thickness(4, 8, 0, 6),
+        });
+    }
 
-    /// <summary>A card of rows, divided by thin lines.</summary>
-    private static StackPanel Card(StackPanel page)
+    /// <summary>"Like old Windows": the caption for the next card (<see cref="Heading"/>).</summary>
+    private string? _caption;
+
+    /// <summary>A card of rows, divided by thin lines ("Like old Windows": the rows on the page, in a group box after a heading).</summary>
+    private StackPanel Card(StackPanel page)
     {
         var rows = new StackPanel();
+        if (ClassicLook.On)
+        {
+            if (_caption is { } caption) page.Children.Add(FormLook.GroupBox(caption, rows));
+            else page.Children.Add(rows);
+            _caption = null;
+            return rows;
+        }
         var card = FormLook.Card(rows);
         card.Margin = new Thickness(0, 0, 0, 12);
         page.Children.Add(card);
