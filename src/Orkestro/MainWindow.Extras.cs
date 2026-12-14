@@ -38,7 +38,8 @@ public sealed partial class MainWindow
     /// <summary>
     /// A file of another Orkestro, of Remote Desktop Manager or of RDCMan (Classic menus → Import…:
     /// one picker for every kind, as in Orkestro Classic), then the import window: where to put it
-    /// (by default the folder of the menu, or the one chosen in the list) and which of its folders.
+    /// (by default the folder of the menu it came from; from the ☰ menu the top of the list, owner 1.2) and which
+    /// of its folders.
     /// </summary>
     private async Task ImportFileAsync(string? folderId, ImportKind kind)
     {
@@ -111,7 +112,7 @@ public sealed partial class MainWindow
             // The VPNs of this computer: a new folder or connection gets the file's VPN only if it is one of them (0.64).
             var vpns = await Task.Run(WindowsVpn.List);
             string? LocalVpn(string name) => vpns.FirstOrDefault(v => string.Equals(v.Name, name, StringComparison.OrdinalIgnoreCase))?.Name;
-            var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId ?? TargetFolderId(),
+            var choice = await TransferDialogs.ImportAsync(title, info, _store.File.Nodes, Settings.Sort, entries, folderId,
                 (target, folders) => ShareImport.Preview(_store.File, folders is null ? all : ShareSelect.Folders(all, folders), LocalVpn, target));
             if (choice is null) return;
             var picked = choice.Folders is null ? entries : ShareSelect.Folders(entries, choice.Folders);
@@ -297,9 +298,15 @@ public sealed partial class MainWindow
             if (!done) cancel.Cancel();
         };
         var shown = Dialogs.ShowAsync(dialog);
+        long logged = 0;
         var progress = new Progress<(long Done, long Total)>(p =>
         {
             const double mb = 1024 * 1024;
+            if (Environment.TickCount64 - logged >= 5000)
+            {
+                logged = Environment.TickCount64;
+                Log.Info($"update: {p.Done / mb:0.0} of {p.Total / mb:0.0} MB");
+            }
             if (p.Total > 0)
             {
                 bar.IsIndeterminate = false;
@@ -313,8 +320,9 @@ public sealed partial class MainWindow
         Log.Info($"update: downloading {release.Version}");
         try
         {
-            path = await UpdateDownload.DownloadAsync(DownloadHttp, AppPaths.Repository, release,
-                Path.Combine(Path.GetTempPath(), "Orkestro", "Update"), progress, cancel.Token);
+            // On a thread of its own (1.2): only the progress comes to the window.
+            path = await Task.Run(() => UpdateDownload.DownloadAsync(DownloadHttp, AppPaths.Repository, release,
+                Path.Combine(Path.GetTempPath(), "Orkestro", "Update"), progress, cancel.Token));
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

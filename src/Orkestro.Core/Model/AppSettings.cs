@@ -248,10 +248,10 @@ public sealed class AppSettings(JsonObject json)
         set => Json["accentCustomColor"] = value;
     }
 
-    /// <summary>Icon colour of the list in one colour (Orkestro Classic's field): a palette index, -1 the accent, -2 the custom colour, -3 the standard grey (this app's default).</summary>
+    /// <summary>Icon colour of the list in one colour (Orkestro Classic's field): a palette index, -1 the accent, -2 the custom colour, -3 the standard grey. Blue (0) out of the box (owner, 1.2).</summary>
     public int IconColor
     {
-        get => I("iconColor", -3);
+        get => I("iconColor", 0);
         set => Json["iconColor"] = value;
     }
 

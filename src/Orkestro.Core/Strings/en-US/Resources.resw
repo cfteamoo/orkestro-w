@@ -680,4 +680,5 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Transfer_WillChangeMore_other" xml:space="preserve"><value>and {0} more</value></data>
   <data name="Transfer_VpnMissing" xml:space="preserve"><value>Not on this computer, so not set: VPN {0} (Settings → Network → VPN).</value></data>
   <data name="TabWidth_Medium" xml:space="preserve"><value>Medium</value></data>
+  <data name="Tree_LockDrag" xml:space="preserve"><value>Lock dragging</value></data>
 </root>

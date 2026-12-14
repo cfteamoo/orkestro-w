@@ -86,6 +86,59 @@ public class UpdateDownloadTests
     }
 
     /// <summary>Progress reported at once, on the same thread (Progress&lt;T&gt; would post it later).</summary>
+    /// <summary>A body that sends some bytes, then nothing (a line that stopped).</summary>
+    private sealed class Stalling : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new StallingStream()) });
+    }
+
+    private sealed class StallingStream : Stream
+    {
+        private bool _sent;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (!_sent)
+            {
+                _sent = true;
+                buffer.Span[..100].Fill(7);
+                return 100;
+            }
+            await Task.Delay(Timeout.Infinite, cancellationToken);
+            return 0;
+        }
+    }
+
+    [Fact]
+    public async Task A_download_that_stops_ends_with_an_error_instead_of_waiting_for_ever()
+    {
+        var error = await Assert.ThrowsAsync<IOException>(() => UpdateDownload.DownloadAsync(new HttpClient(new Stalling()), Repository,
+            new ReleaseInfo("0.9", "", Url("Orkestro-0.9-x64-setup.exe"), 1000), Folder(), null, CancellationToken.None, TimeSpan.FromMilliseconds(300)));
+        Assert.Contains("No data", error.Message);
+    }
+
+    [Fact]
+    public async Task Progress_comes_a_few_times_a_second_not_for_every_piece()
+    {
+        var body = new byte[20_000_000];
+        var seen = new List<(long, long)>();
+        await UpdateDownload.DownloadAsync(new HttpClient(new Server(body)), Repository,
+            new ReleaseInfo("0.9", "", Url("Orkestro-0.9-x64-setup.exe"), body.Length), Folder(), new SyncProgress(seen), CancellationToken.None);
+        Assert.True(seen.Count < body.Length / 81920 / 2, $"{seen.Count} reports");
+        Assert.Equal((body.Length, (long)body.Length), seen[^1]);
+    }
+
     private sealed class SyncProgress(List<(long, long)> seen) : IProgress<(long Done, long Total)>
     {
         public void Report((long Done, long Total) value) => seen.Add(value);

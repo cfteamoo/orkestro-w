@@ -1,5 +1,17 @@
 # Release notes
 
+## 1.2-beta1
+
+- **Update no longer hangs on a fast line** (a terminal server): the download stopped at the start and the window
+  stopped answering. It now runs off the window, its progress shows a few times a second, and a download without
+  data for 30 seconds ends with an error instead of waiting for ever. This works from the next update on: the one
+  to this version is still downloaded by the version installed.
+- **Import from the ☰ menu goes to the top of the list** by default (it took the folder chosen in the list);
+  from a folder's menu, into that folder, as before.
+- **Icons of the list are blue out of the box** (they were grey).
+- **Right click on the empty part of the list:** "Lock dragging" (the setting of Settings → Appearance, with a
+  check mark) instead of the order, which stays in the toolbar's button.
+
 ## 1.1
 
 - **The connection and folder windows: every box starts at one line on every page**, all of one width (the ↺

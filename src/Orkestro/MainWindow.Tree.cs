@@ -630,12 +630,14 @@ public sealed partial class MainWindow
         menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(Drawn(L.T("Tree_AddFolder"), ConnectionIcons.NewFolder, () => _ = NewFolderAsync(null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
-        var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
-        az.Click += async (_, _) => await SetSortAsync("az");
-        var manual = new RadioMenuFlyoutItem { Text = L.T("Tree_SortManual"), GroupName = "sort", IsChecked = Settings.Sort == "manual", IsEnabled = writable };
-        manual.Click += async (_, _) => await SetSortAsync("manual");
-        menu.Items.Add(az);
-        menu.Items.Add(manual);
+        // The setting of Settings → Appearance, here too (owner, 1.2); the order stays in the toolbar's button.
+        var lockDrag = new ToggleMenuFlyoutItem { Text = L.T("Tree_LockDrag"), IsChecked = Settings.LockTreeDrag, IsEnabled = writable };
+        lockDrag.Click += async (_, _) =>
+        {
+            Settings.LockTreeDrag = lockDrag.IsChecked;
+            if (await SaveAsync()) ApplySettingsToUi();
+        };
+        menu.Items.Add(lockDrag);
         return menu;
     }
 
