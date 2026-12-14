@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.2-beta2
+
+- **Right click on the empty part of the list** looks as every right-click menu: words only, from the left
+  edge (no icons, which pushed some words to the right); "New folder" first, then "New RDP connection", "New SSH
+  connection", "New FTP/SFTP connection"; "Lock dragging" with its check mark at the right.
+
 ## 1.2-beta1
 
 - **Update no longer hangs on a fast line** (a terminal server): the download stopped at the start and the window

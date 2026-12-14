@@ -621,23 +621,25 @@ public sealed partial class MainWindow
         if (sender is TextBox box) _ = EndRenameAsync(box, keep: true);
     }
 
+    /// <summary>
+    /// The right-click menu of the list's empty part (owner, 1.2): as every right-click menu, words only (no icons),
+    /// the folder first; under them the setting of Settings → Appearance, its check mark at the right.
+    /// </summary>
     private MenuFlyout RootMenu()
     {
         var writable = !_store.ReadOnly;
         var menu = new MenuFlyout();
-        menu.Items.Add(Drawn(L.T("Tree_AddRdp"), ConnectionIcons.Rdp, () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
-        menu.Items.Add(Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
-        menu.Items.Add(Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
-        menu.Items.Add(Drawn(L.T("Tree_AddFolder"), ConnectionIcons.NewFolder, () => _ = NewFolderAsync(null), writable));
+        menu.Items.Add(Item(L.T("Tree_NewFolderItem"), "", () => _ = NewFolderAsync(null), writable));
+        menu.Items.Add(Item(L.T("Tree_NewRdpItem"), "", () => _ = NewConnectionAsync(NodeKind.Rdp, null), writable));
+        menu.Items.Add(Item(L.T("Tree_NewSshItem"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
+        menu.Items.Add(Item(L.T("Tree_NewFtpItem"), "", () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
-        // The setting of Settings → Appearance, here too (owner, 1.2); the order stays in the toolbar's button.
-        var lockDrag = new ToggleMenuFlyoutItem { Text = L.T("Tree_LockDrag"), IsChecked = Settings.LockTreeDrag, IsEnabled = writable };
-        lockDrag.Click += async (_, _) =>
+        var locked = Settings.LockTreeDrag;
+        menu.Items.Add(Item(L.T("Tree_LockDrag"), "", locked ? "\u2713" : "", async () =>
         {
-            Settings.LockTreeDrag = lockDrag.IsChecked;
+            Settings.LockTreeDrag = !locked;
             if (await SaveAsync()) ApplySettingsToUi();
-        };
-        menu.Items.Add(lockDrag);
+        }, writable));
         return menu;
     }
 

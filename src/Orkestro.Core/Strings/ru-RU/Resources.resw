@@ -694,4 +694,8 @@
   <data name="Transfer_VpnMissing" xml:space="preserve"><value>Нет на этом компьютере, поэтому не будут заданы: VPN {0} (Параметры → Сеть → VPN).</value></data>
   <data name="TabWidth_Medium" xml:space="preserve"><value>Средняя</value></data>
   <data name="Tree_LockDrag" xml:space="preserve"><value>Запретить перетаскивание</value></data>
+  <data name="Tree_NewFolderItem" xml:space="preserve"><value>Новая папка</value></data>
+  <data name="Tree_NewRdpItem" xml:space="preserve"><value>Новое RDP-подключение</value></data>
+  <data name="Tree_NewSshItem" xml:space="preserve"><value>Новое SSH-подключение</value></data>
+  <data name="Tree_NewFtpItem" xml:space="preserve"><value>Новое FTP/SFTP-подключение</value></data>
 </root>
