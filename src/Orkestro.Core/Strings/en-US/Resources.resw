@@ -685,4 +685,10 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Tree_NewRdpItem" xml:space="preserve"><value>New RDP connection</value></data>
   <data name="Tree_NewSshItem" xml:space="preserve"><value>New SSH connection</value></data>
   <data name="Tree_NewFtpItem" xml:space="preserve"><value>New FTP/SFTP connection</value></data>
+  <data name="Backup_FromFile" xml:space="preserve"><value>Backup from elsewhere</value></data>
+  <data name="Backup_FromFileHint" xml:space="preserve"><value>An .orkestro file from another folder or another computer</value></data>
+  <data name="Backup_RestoreFromFile" xml:space="preserve"><value>Restore from file…</value></data>
+  <data name="Backup_RestoreFileConfirm" xml:space="preserve"><value>Restore the connections of “{0}”?
+
+The current connections file is saved as a separate copy first; the chosen file is only read.</value></data>
 </root>

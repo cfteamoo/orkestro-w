@@ -1064,6 +1064,8 @@ public sealed partial class SettingsView : Grid
             list = [];
         }
         _backups.Children.Clear();
+        // First: a backup kept anywhere else (owner, 1.3).
+        AddRow(_backups, Card(L.T("Backup_FromFile"), L.T("Backup_FromFileHint"), MakeButton(L.T("Backup_RestoreFromFile"), true, RestoreFromFileAsync)));
         if (list.Count == 0)
         {
             _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Style = FormLook.Styled("OrkSecondaryText"), Margin = new Thickness(16, 12, 16, 12) });
@@ -1097,6 +1099,17 @@ public sealed partial class SettingsView : Grid
             });
             AddRow(_backups, Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
         }
+    }
+
+    private async Task RestoreFromFileAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add(".orkestro");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, _window.Hwnd);
+        if (await picker.PickSingleFileAsync() is not { } file) return;
+        if (!await Dialogs.ConfirmAsync(L.T("Backup_Restore"), L.F("Backup_RestoreFileConfirm", file.Name), L.T("Backup_Restore"))) return;
+        await _window.RestoreBackupFileAsync(file.Path);
+        Build();
     }
 
     private static string SizeText(long bytes) =>

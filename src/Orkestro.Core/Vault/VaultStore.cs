@@ -972,10 +972,20 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     /// </summary>
     public async Task<VaultStatus> RestoreBackupAsync(string name, string? password = null)
     {
+        if (!BackupName.IsMatch(name) || Path.GetFileName(name) != name) throw new ArgumentException("invalid backup name", nameof(name));
+        return await RestoreBackupFileAsync(Path.Combine(Paths.BackupDir, name), password);
+    }
+
+    /// <summary>
+    /// The same for a connections file anywhere (Settings → Backups → Restore from file…, owner 1.3): a backup kept in
+    /// another folder or brought from another computer. The file itself is only read. Not a connections file:
+    /// VaultFormatException ("Vault_NotOrkestro", …).
+    /// </summary>
+    public async Task<VaultStatus> RestoreBackupFileAsync(string path, string? password = null)
+    {
         RequireWritable();
         var current = RequireKey();
-        if (!BackupName.IsMatch(name) || Path.GetFileName(name) != name) throw new ArgumentException("invalid backup name", nameof(name));
-        var file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(Path.Combine(Paths.BackupDir, name)));
+        var file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path));
         var key = await BackupKeyAsync(file, current, password);
         var next = RekeyFile(file, key, current, []);
         Rdm.RdmScrub.ScrubNodes(next.Nodes);

@@ -1,5 +1,16 @@
 # Release notes
 
+## 1.3
+
+- **Restore a backup from anywhere:** Settings → Backups, first row "Backup from elsewhere" → "Restore from file…":
+  an .orkestro file from another folder or another computer. As with a backup of the list, the current connections
+  file is saved as a copy first; the chosen file is only read.
+
+## 1.3-beta1
+
+- **Restore from file…** in Settings → Backups (first row of the list): a backup kept in another folder or brought
+  from another computer.
+
 ## 1.2
 
 - **Update no longer hangs on a fast line** (a terminal server): the download runs off the window, its progress

@@ -270,7 +270,12 @@ public sealed partial class MainWindow
     /// Restore a backup (from the settings): the tree shows the restored file. A backup with a password the program
     /// doesn't know asks for it (owner, 0.47).
     /// </summary>
-    public async Task<bool> RestoreBackupAsync(string name)
+    public Task<bool> RestoreBackupAsync(string name) => RestoreAsync(pw => _store.RestoreBackupAsync(name, pw));
+
+    /// <summary>A backup from anywhere (Settings → Backups → Restore from file…, owner 1.3).</summary>
+    public Task<bool> RestoreBackupFileAsync(string path) => RestoreAsync(pw => _store.RestoreBackupFileAsync(path, pw));
+
+    private async Task<bool> RestoreAsync(Func<string?, Task<VaultStatus>> restore)
     {
         if (!EnsureWritable()) return false;
         try
@@ -278,7 +283,7 @@ public sealed partial class MainWindow
             VaultStatus status;
             try
             {
-                status = await _store.RestoreBackupAsync(name);
+                status = await restore(null);
             }
             catch (VaultException e) when (e.Key == "Backup_NeedsPassword")
             {
@@ -287,7 +292,7 @@ public sealed partial class MainWindow
                 {
                     try
                     {
-                        restored = await _store.RestoreBackupAsync(name, pw);
+                        restored = await restore(pw);
                         return null;
                     }
                     catch (VaultException w)
@@ -318,6 +323,11 @@ public sealed partial class MainWindow
         catch (VaultException e)
         {
             await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), L.T(e.Key));
+        }
+        catch (VaultFormatException e)
+        {
+            // A file that is not a connections file (or a damaged one), chosen by hand.
+            await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), e.Args.Length > 0 ? L.F(e.Key, e.Args) : L.T(e.Key));
         }
         catch (Exception e)
         {

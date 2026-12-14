@@ -698,4 +698,10 @@
   <data name="Tree_NewRdpItem" xml:space="preserve"><value>Новое RDP-подключение</value></data>
   <data name="Tree_NewSshItem" xml:space="preserve"><value>Новое SSH-подключение</value></data>
   <data name="Tree_NewFtpItem" xml:space="preserve"><value>Новое FTP/SFTP-подключение</value></data>
+  <data name="Backup_FromFile" xml:space="preserve"><value>Бэкап из другого места</value></data>
+  <data name="Backup_FromFileHint" xml:space="preserve"><value>Файл .orkestro из другой папки или с другого компьютера</value></data>
+  <data name="Backup_RestoreFromFile" xml:space="preserve"><value>Восстановить из файла…</value></data>
+  <data name="Backup_RestoreFileConfirm" xml:space="preserve"><value>Восстановить подключения из «{0}»?
+
+Текущий файл подключений сначала сохранится отдельной копией; выбранный файл только читается.</value></data>
 </root>
