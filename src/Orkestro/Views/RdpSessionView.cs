@@ -314,6 +314,8 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             // For Connection details; the password stays out of it.
             _sent = options with { Password = null };
             _connectedAt = null;
+            // Over the tab before connecting (hidden): the client's windows are centred over it.
+            UpdateNative();
             _client.Connect(options);
         }
         catch (Exception e)
@@ -836,6 +838,22 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private void PlaceNative()
     {
         if (_client is null) return;
+        // Always where the sessions are, also off the screen: it is in place when it comes back. Also while
+        // connecting (1.12-beta3): the client's own windows (the server certificate's warning) are placed by this
+        // window, which was then still hidden, 150×150 in the screen's top left corner.
+        (int X, int Y, int W, int H)? bounds = null;
+        if (!_closing)
+        {
+            if (_selected && IsLoaded && XamlRoot is not null && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1)
+            {
+                var scale = XamlRoot.RasterizationScale;
+                var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
+                bounds = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
+                    (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
+            }
+            bounds ??= _window.SessionBounds(); // not laid out yet (just selected): the tab fills that area
+            if (bounds is { } b) _client.SetBounds(b.X, b.Y, b.W, b.H);
+        }
         if (!_connected || _closing)
         {
             // No session: no window (the tab shows what happened).
@@ -843,17 +861,6 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _client.Visible = false;
             return;
         }
-        // Always where the sessions are, also off the screen: it is in place when it comes back.
-        (int X, int Y, int W, int H)? bounds = null;
-        if (_selected && IsLoaded && XamlRoot is not null && _viewport.ActualWidth > 1 && _viewport.ActualHeight > 1)
-        {
-            var scale = XamlRoot.RasterizationScale;
-            var p = _viewport.TransformToVisual(null).TransformPoint(new Windows.Foundation.Point(0, 0));
-            bounds = ((int)Math.Round(p.X * scale), (int)Math.Round(p.Y * scale),
-                (int)Math.Round(_viewport.ActualWidth * scale), (int)Math.Round(_viewport.ActualHeight * scale));
-        }
-        bounds ??= _window.SessionBounds(); // not laid out yet (just selected): the tab fills that area
-        if (bounds is { } b) _client.SetBounds(b.X, b.Y, b.W, b.H);
         // The window is shown from the moment the session is there, also behind another tab (off the
         // screen): a hidden window was drawn from nothing when its tab was first selected.
         if (bounds is not null && !_client.Visible)

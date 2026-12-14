@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.12-beta3
+
+- **Remote Desktop: the warning about the server's certificate opens in the middle of the connection's area** (with Check the certificate on), and so do the client's other windows. It opened in the top left corner: the session's window, by which the client places its windows, was put over the tab only after signing in; while connecting it was a small hidden window in the screen's corner. It is now over the tab from the start (hidden until the session is there). A window moved by hand stays where it was put.
+
 ## 1.12-beta2
 
 - **Settings → Appearance → Interface** (was "Sizes in windows"): "Like Windows" (was "Standard") or "Optimal" (was "As in Orkestro Classic"), now **"Optimal" out of the box**; a choice made in 1.12-beta1 stays. The row has moved down, right before the toolbar; after a change the settings open again at it.

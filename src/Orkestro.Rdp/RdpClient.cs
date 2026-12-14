@@ -67,6 +67,7 @@ public sealed class RdpClient : IDisposable
     public RdpClient(IntPtr parentWindow)
     {
         _owner = parentWindow;
+        ClientDialogs.Start();
         var made = System.Diagnostics.Stopwatch.StartNew();
         var context = SynchronizationContext.Current;
         try
@@ -104,7 +105,7 @@ public sealed class RdpClient : IDisposable
                 _host = host;
                 _ax = ax;
                 _host.Visible = false;
-                lock (SessionWindows) SessionWindows.Add(_host.Handle);
+                lock (SessionWindows) SessionWindows[_host.Handle] = this;
                 Trace?.Invoke($"created in {made.ElapsedMilliseconds} ms");
                 return;
             }
@@ -117,12 +118,23 @@ public sealed class RdpClient : IDisposable
         throw new NotSupportedException("the Remote Desktop client of Windows makes none of its controls (MsRdpClient10, 9, 8, 7)");
     }
 
-    private static readonly HashSet<IntPtr> SessionWindows = [];
+    private static readonly Dictionary<IntPtr, RdpClient> SessionWindows = [];
 
     /// <summary>A session's window (the one that has the keyboard while one works in a session).</summary>
     public static bool IsSessionWindow(IntPtr hwnd)
     {
-        lock (SessionWindows) return SessionWindows.Contains(hwnd);
+        lock (SessionWindows) return SessionWindows.ContainsKey(hwnd);
+    }
+
+    /// <summary>Where a session's window has been placed, on the screen in physical pixels (null: not placed yet).</summary>
+    internal static (int X, int Y, int W, int H)? AreaOf(IntPtr hwnd)
+    {
+        lock (SessionWindows)
+        {
+            if (!SessionWindows.TryGetValue(hwnd, out var client)) return null;
+            var b = client._screenBounds;
+            return b.W > 1 && b.H > 1 ? b : null;
+        }
     }
 
     /// <summary>
