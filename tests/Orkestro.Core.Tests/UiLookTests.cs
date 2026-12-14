@@ -4,7 +4,7 @@ using Orkestro.Core.Model;
 namespace Orkestro.Core.Tests;
 
 /// <summary>Settings → Appearance → Look (1.11): Windows 11 out of the box, "Like old Windows" when chosen.</summary>
-public class LookTests
+public class UiLookTests
 {
     [Theory]
     [InlineData(null, "windows11", false)]
