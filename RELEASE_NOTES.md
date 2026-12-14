@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.4
+
+- **Restore from file… also tries the password files next to the chosen file** (Connections-password-….txt): a
+  whole backup folder copied from another computer opens without asking for its password. Those files are only
+  read, neither changed nor copied, and their password is not kept; the restored connections are encrypted with
+  this file's password, which does not change.
+
 ## 1.4-beta1
 
 - **Restore from file… also tries the password files next to the chosen file** (Connections-password-….txt): a
