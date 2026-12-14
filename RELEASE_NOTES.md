@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.2-beta3
+
+- **The list's empty-part menu starts its words at the left edge**, as every right-click menu (in 1.2 beta 2 an
+  empty icon still kept its place and pushed them right).
+
 ## 1.2-beta2
 
 - **Right click on the empty part of the list** looks as every right-click menu: words only, from the left

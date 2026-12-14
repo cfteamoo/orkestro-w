@@ -640,6 +640,8 @@ public sealed partial class MainWindow
             Settings.LockTreeDrag = !locked;
             if (await SaveAsync()) ApplySettingsToUi();
         }, writable));
+        // An empty icon still keeps its place at the left (1.2-beta2 had the words pushed right): none at all.
+        WithoutIcons(menu.Items);
         return menu;
     }
 
