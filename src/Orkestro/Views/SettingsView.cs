@@ -33,7 +33,13 @@ public sealed partial class SettingsView : Grid
     private readonly MainWindow _window;
     private readonly ListView _nav = new() { SelectionMode = ListViewSelectionMode.Single, Margin = new Thickness(4, 0, 4, 0) };
     private readonly StackPanel _panel = new() { Spacing = 4, Padding = new Thickness(12, 4, 24, 24) };
-    private readonly StackPanel _backups = new();
+    /// <summary>
+    /// The list of backups, new with every build of the page (1.5): one panel kept for all of them could not go into
+    /// a second card when the page was built twice in a row (after restoring: the button, then the file changed on
+    /// disk), and the list was empty.
+    /// </summary>
+    private StackPanel _backups = new();
+    private int _backupsFill;
 
     /// <summary>The card the next rows go into (a heading or another block starts a new one).</summary>
     private StackPanel? _group;
@@ -882,8 +888,9 @@ public sealed partial class SettingsView : Grid
         Row(L.T("Backup_Folder"), where, buttons);
 
         Group(L.T("Backup_List"));
+        _backups = new StackPanel();
         Add(GroupCard(_backups));
-        _ = FillBackupsAsync();
+        _ = FillBackupsAsync(_backups, ++_backupsFill);
     }
 
     private void BuildAbout()
@@ -1048,10 +1055,11 @@ public sealed partial class SettingsView : Grid
             Log.Error("backup", e);
             await Dialogs.MessageAsync(L.T("Backup_Title"), e.Message);
         }
-        await FillBackupsAsync();
+        await FillBackupsAsync(_backups, ++_backupsFill);
     }
 
-    private async Task FillBackupsAsync()
+    /// <summary>Only the newest fill writes, into its own panel: an older one still under way leaves.</summary>
+    private async Task FillBackupsAsync(StackPanel panel, int fill)
     {
         List<BackupInfo> list;
         try
@@ -1063,12 +1071,13 @@ public sealed partial class SettingsView : Grid
             Log.Error("list backups", e);
             list = [];
         }
-        _backups.Children.Clear();
+        if (fill != _backupsFill) return;
+        panel.Children.Clear();
         // First: a backup kept anywhere else (owner, 1.3).
-        AddRow(_backups, Card(L.T("Backup_FromFile"), L.T("Backup_FromFileHint"), MakeButton(L.T("Backup_RestoreFromFile"), true, RestoreFromFileAsync)));
+        AddRow(panel, Card(L.T("Backup_FromFile"), L.T("Backup_FromFileHint"), MakeButton(L.T("Backup_RestoreFromFile"), true, RestoreFromFileAsync)));
         if (list.Count == 0)
         {
-            _backups.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Style = FormLook.Styled("OrkSecondaryText"), Margin = new Thickness(16, 12, 16, 12) });
+            panel.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Style = FormLook.Styled("OrkSecondaryText"), Margin = new Thickness(16, 12, 16, 12) });
             return;
         }
         foreach (var b in list)
@@ -1097,7 +1106,7 @@ public sealed partial class SettingsView : Grid
                 await _window.RestoreBackupAsync(b.Name);
                 Build();
             });
-            AddRow(_backups, Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
+            AddRow(panel, Card(when, $"{kind} · {SizeText(b.Size)}{access}", restore, hintIsDetail: true));
         }
     }
 

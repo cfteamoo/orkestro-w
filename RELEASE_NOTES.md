@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.5
+
+- **The list of backups no longer disappears after restoring a backup** (from the list or from a file): the page
+  was built twice in a row and its list could not go into the second card. Leaving the page and coming back
+  showed it again.
+
 ## 1.4
 
 - **Restore from file… also tries the password files next to the chosen file** (Connections-password-….txt): a

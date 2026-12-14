@@ -7,6 +7,9 @@
 # RELEASE_NOTES.md, or else the sections of all of X.Y's betas; then the installer's SHA-256. The text is
 # read from the branch the workflow is started from (main), not from the beta's tag: a release's own text
 # is written after its beta was published (0.63). Without a text nothing is published.
+#
+# Or without a beta (owner, 1.5): VERSION holds a release's number (X.Y). A push of it publishes nothing;
+# this workflow then builds the code it is started on (main) as X.Y. Its text is the "## X.Y" section.
 name: Release for everyone
 
 on:
@@ -25,6 +28,7 @@ jobs:
     outputs:
       version: ${{ steps.v.outputs.version }}
       from: ${{ steps.v.outputs.from }}
+      ref: ${{ steps.v.outputs.ref }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -34,16 +38,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           FROM="$(tr -d ' \r\n' < VERSION)"
+          REF="v$FROM"
           case "$FROM" in
             0.*) R="1.0" ;;
             *-beta*) R="${FROM%-beta*}" ;;
-            *) echo "::error::VERSION is $FROM. A release is made from a beta (0.N or X.Y-betaN)."; exit 1 ;;
+            [1-9]*.*) R="$FROM"; REF="$GITHUB_SHA" ;;
+            *) echo "::error::VERSION is $FROM: a beta (0.N, X.Y-betaN) or a release's number (X.Y)."; exit 1 ;;
           esac
+          if ! [[ "$R" =~ ^[1-9][0-9]*\.[0-9]+$ ]]; then echo "::error::Not a release's number: $R."; exit 1; fi
           if gh release view "v$R" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Release v$R exists already. The next beta takes the number after $R, with -beta1."
             exit 1
           fi
-          if ! gh release view "v$FROM" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          if [ "$REF" = "v$FROM" ] && ! gh release view "v$FROM" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "::error::Beta v$FROM is not published: a release is made from a published (tested) beta."
             exit 1
           fi
@@ -55,16 +62,21 @@ jobs:
             echo "::error::RELEASE_NOTES.md has no section for $R or its betas: write the release's text first."
             exit 1
           fi
-          echo "Release $R, made from $FROM"
+          if [ "$REF" = "$GITHUB_SHA" ] && ! grep -q "^## ${R//./\\.}[[:space:]]*\$" RELEASE_NOTES.md; then
+            echo "::error::A release without a beta needs its own '## $R' section in RELEASE_NOTES.md."
+            exit 1
+          fi
+          echo "Release $R, made from $FROM ($REF)"
           echo "version=$R" >> "$GITHUB_OUTPUT"
           echo "from=$FROM" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
     uses: ./.github/workflows/build.yml
     with:
       version: ${{ needs.check.outputs.version }}
-      ref: v${{ needs.check.outputs.from }}
+      ref: ${{ needs.check.outputs.ref }}
 
   publish:
     needs: [check, build]
@@ -82,7 +94,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           R: ${{ needs.check.outputs.version }}
-          FROM: ${{ needs.check.outputs.from }}
+          REF: ${{ needs.check.outputs.ref }}
         run: |
           FILE="Orkestro-$R-x64-setup.exe"
           test -f "dist/$FILE"
@@ -96,8 +108,9 @@ jobs:
           SHA="$(sha256sum "dist/$FILE" | cut -d' ' -f1)"
           printf '\nSHA-256 of the installer:\n`%s`  %s\n' "$SHA" "$FILE" >> notes.md
           cat notes.md
-          # The release's tag goes on the beta's commit: the code that was built (and tested as the beta).
-          TARGET="$(gh api "repos/$GITHUB_REPOSITORY/commits/v$FROM" --jq .sha)"
+          # The release's tag goes on the commit that was built: the beta's (tested as the beta) or, without a
+          # beta, the one the workflow was started on.
+          TARGET="$(gh api "repos/$GITHUB_REPOSITORY/commits/$REF" --jq .sha)"
           test -n "$TARGET"
           gh release create "v$R" "dist/$FILE" --repo "$GITHUB_REPOSITORY" --title "Orkestro $R" \
             --notes-file notes.md --target "$TARGET" --latest

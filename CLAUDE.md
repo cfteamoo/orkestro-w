@@ -26,6 +26,8 @@
   in a beta build). Tags can't be pushed from the session, and the session can't create or edit
   releases: the workflows do. Update `RELEASE_NOTES.md` (a `## <version>` section; `## 1.0` for the
   first release) before publishing. Bump only for finished work.
+  Without a beta (owner, 1.5): VERSION holds the release's number (`1.5`) and RELEASE_NOTES.md its `## 1.5` section;
+  the push publishes nothing, then "Release for everyone" builds main as 1.5. Only when the owner says so.
 - Orkestro Classic (the Electron app, `cfteamoo/orkestro`) keeps its own folders (`Orkestro
   Classic`); this app owns `Documents\Orkestro` and `%APPDATA%\Orkestro`. The file formats
   (`.orkestro`, `.orkestro-share`) must stay compatible both ways: keep every JSON field this app
