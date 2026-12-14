@@ -370,7 +370,14 @@ public sealed partial class MainWindow
         ShowMenu(RootMenu(), ConnectionTree, e.GetPosition(ConnectionTree));
     }
 
-    private static void ShowMenu(MenuFlyout menu, FrameworkElement target, Windows.Foundation.Point? at = null) => Menus.Show(menu, target, at);
+    /// <summary>Menus are separate windows, so they show over a Remote Desktop picture too.</summary>
+    private static void ShowMenu(MenuFlyout menu, FrameworkElement target, Windows.Foundation.Point? at = null)
+    {
+        menu.ShouldConstrainToRootBounds = false;
+        Menus.Prepare(menu);
+        if (at is { } p) menu.ShowAt(target, new FlyoutShowOptions { Position = p });
+        else menu.ShowAt(target);
+    }
 
     /// <summary>A menu item with an icon of Orkestro's own font (ConnectionIcons).</summary>
     private static MenuFlyoutItem Drawn(string text, string glyph, Action click, bool enabled = true)
@@ -383,7 +390,7 @@ public sealed partial class MainWindow
     private static MenuFlyoutItem Item(string text, string glyph, Action click, bool enabled = true)
     {
         var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
-        SystemMenu.OnClick(item, click);
+        item.Click += (_, _) => click();
         return item;
     }
 
@@ -503,8 +510,8 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Settings → Appearance → Classic menus (on by default; always in the "Like old Windows" look: Windows' menus have no icons).</summary>
-    private bool ClassicMenus => !_store.IsOpen || Settings.ClassicMenu || ClassicLook.On;
+    /// <summary>Settings → Appearance → Classic menus (on by default).</summary>
+    private bool ClassicMenus => !_store.IsOpen || Settings.ClassicMenu;
 
     /// <summary>The classic menus have no icons (as in Orkestro Classic).</summary>
     private static void WithoutIcons(IList<MenuFlyoutItemBase> items)

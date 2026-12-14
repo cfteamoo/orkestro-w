@@ -72,7 +72,7 @@ public sealed partial class MainWindow
         tab.RightTapped += (_, e) =>
         {
             e.Handled = true;
-            ShowMenu(TabMenu(content), tab, e.GetPosition(tab));
+            TabMenu(content).ShowAt(tab, e.GetPosition(tab));
         };
         if (content is UIElement view)
         {
@@ -372,7 +372,7 @@ public sealed partial class MainWindow
         MenuFlyoutItem Add(string text, string glyph, Action click, bool enabled = true)
         {
             var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph }, IsEnabled = enabled };
-            SystemMenu.OnClick(item, click);
+            item.Click += (_, _) => click();
             menu.Items.Add(item);
             return item;
         }

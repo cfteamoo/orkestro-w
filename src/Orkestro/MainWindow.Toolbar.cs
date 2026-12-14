@@ -100,9 +100,9 @@ public sealed partial class MainWindow
             case "sort":
                 var menu = new MenuFlyout();
                 var az = new RadioMenuFlyoutItem { Text = L.T("Tree_SortAz"), GroupName = "sort", IsChecked = Settings.Sort != "manual", IsEnabled = writable };
-                SystemMenu.OnClick(az, () => _ = SetSortAsync("az"));
+                az.Click += async (_, _) => await SetSortAsync("az");
                 var manual = new RadioMenuFlyoutItem { Text = L.T("Tree_SortManual"), GroupName = "sort", IsChecked = Settings.Sort == "manual", IsEnabled = writable };
-                SystemMenu.OnClick(manual, () => _ = SetSortAsync("manual"));
+                manual.Click += async (_, _) => await SetSortAsync("manual");
                 menu.Items.Add(az);
                 menu.Items.Add(manual);
                 ShowMenu(menu, button);

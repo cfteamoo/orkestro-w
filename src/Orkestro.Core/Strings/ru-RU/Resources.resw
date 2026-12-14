@@ -364,13 +364,6 @@
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Будет удалён при сохранении.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Забыть</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Вернуть</value></data>
-  <data name="Appearance_Look" xml:space="preserve"><value>Вид</value></data>
-  <data name="Appearance_LookHint" xml:space="preserve"><value>«Как в старой Windows» — квадратные углы, плотнее, системные меню, только светлая тема. Меняется после перезапуска программы.</value></data>
-  <data name="Appearance_LookRestart" xml:space="preserve"><value>Новый вид появится после перезапуска программы.</value></data>
-  <data name="Look_Windows11" xml:space="preserve"><value>Windows 11</value></data>
-  <data name="Look_Classic" xml:space="preserve"><value>Как в старой Windows</value></data>
-  <data name="Appearance_ClassicMenuSystem" xml:space="preserve"><value>В этом виде меню — системные Windows: пункты и сочетания клавиш как в Orkestro Classic, без значков.</value></data>
-  <data name="Settings_ThemeClassic" xml:space="preserve"><value>В виде «как в старой Windows» — только светлая.</value></data>
   <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Классическое меню</value></data>
   <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>Меню ☰ и правого клика как в Orkestro Classic: его пункты и сочетания клавиш, без значков. Выключено — меню со значками.</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Запретить перетаскивание в списке</value></data>

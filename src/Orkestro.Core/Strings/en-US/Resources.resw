@@ -356,13 +356,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
-  <data name="Appearance_Look" xml:space="preserve"><value>Look</value></data>
-  <data name="Appearance_LookHint" xml:space="preserve"><value>“Like old Windows”: square corners, denser, Windows’ own menus, light theme only. Takes effect after the program restarts.</value></data>
-  <data name="Appearance_LookRestart" xml:space="preserve"><value>The new look appears after the program restarts.</value></data>
-  <data name="Look_Windows11" xml:space="preserve"><value>Windows 11</value></data>
-  <data name="Look_Classic" xml:space="preserve"><value>Like old Windows</value></data>
-  <data name="Appearance_ClassicMenuSystem" xml:space="preserve"><value>In this look the menus are Windows’ own: the items and shortcuts of Orkestro Classic, without icons.</value></data>
-  <data name="Settings_ThemeClassic" xml:space="preserve"><value>In the “Like old Windows” look: light only.</value></data>
   <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Classic menus</value></data>
   <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>The ☰ and right-click menus of Orkestro Classic: its items and keys, without icons. Off: menus with icons.</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>

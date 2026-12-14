@@ -52,46 +52,13 @@ public sealed partial class SettingsView : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var classic = ClassicLook.On;
-        // "Like old Windows": the sections in a white list with a thin frame and File Explorer's selection,
-        // the page white and framed (older windows' look).
-        Panel left = classic ? new Grid { Padding = new Thickness(4, 0, 6, 4) } : new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
-        if (classic)
-        {
-            _nav.Margin = new Thickness(0);
-            _nav.Background = ClassicLook.Solid(0xFFFFFF);
-            _nav.BorderBrush = ClassicLook.Solid(0x828790);
-            _nav.BorderThickness = new Thickness(1);
-            _nav.Padding = new Thickness(0, 2, 0, 2);
-            foreach (var state in new[] { "Selected", "SelectedPointerOver", "SelectedPressed", "Pressed" })
-                _nav.Resources["ListViewItemBackground" + state] = ClassicLook.Solid(0xCCE8FF);
-            _nav.Resources["ListViewItemBackgroundPointerOver"] = ClassicLook.Solid(0xE5F3FF);
-            _nav.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
-            _panel.Spacing = 2;
-            _panel.Padding = new Thickness(14, 10, 14, 14);
-        }
+        var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
         left.Children.Add(_nav);
         Children.Add(left);
 
         var scroll = new ScrollViewer { Content = _panel };
-        if (classic)
-        {
-            var page = new Border
-            {
-                Child = scroll,
-                Background = ClassicLook.Solid(0xFFFFFF),
-                BorderBrush = ClassicLook.Solid(0xD9D9D9),
-                BorderThickness = new Thickness(1),
-                Margin = new Thickness(0, 0, 0, 4),
-            };
-            SetColumn(page, 1);
-            Children.Add(page);
-        }
-        else
-        {
-            SetColumn(scroll, 1);
-            Children.Add(scroll);
-        }
+        SetColumn(scroll, 1);
+        Children.Add(scroll);
 
         AddNav(Section.General, "", L.T("Settings_General"));
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
@@ -121,19 +88,10 @@ public sealed partial class SettingsView : Grid
 
     private void AddNav(Section section, IconElement icon, string text)
     {
-        var classic = ClassicLook.On;
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = classic ? 8 : 12 };
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
         content.Children.Add(icon);
-        var name = new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center };
-        if (classic) name.FontSize = FormLook.ClassicFontSize;
-        content.Children.Add(name);
-        var item = new ListViewItem { Content = content, Tag = section, MinHeight = classic ? 24 : 34, Height = classic ? 24 : 34 };
-        if (classic)
-        {
-            item.CornerRadius = new CornerRadius(0);
-            item.Padding = new Thickness(6, 0, 6, 0);
-        }
-        _nav.Items.Add(item);
+        content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 });
     }
 
     private void Build()
@@ -141,7 +99,6 @@ public sealed partial class SettingsView : Grid
         _building = true;
         _panel.Children.Clear();
         _group = null;
-        _caption = null;
         FormLook.Apply(Resources);
         _panel.Spacing = 0;
         if (!_window.Store.IsOpen)
@@ -193,13 +150,11 @@ public sealed partial class SettingsView : Grid
             if (!await _window.SaveAsync()) return;
             if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
         });
-        // "Like old Windows" is light only (Settings → Appearance → Look).
-        Combo(L.T("Settings_Theme"), ClassicLook.On ? L.T("Settings_ThemeClassic") : "",
-            new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, ClassicLook.On ? "light" : S.Theme, async v =>
-            {
-                S.Theme = v;
-                await SaveAndApply();
-            }, enabled: !ClassicLook.On);
+        Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
+        {
+            S.Theme = v;
+            await SaveAndApply();
+        });
 
         Group(L.T("Settings_Updates"));
         Hint(L.T("Settings_UpdatesHint"));
@@ -252,16 +207,9 @@ public sealed partial class SettingsView : Grid
     private void BuildAppearance()
     {
         Title(L.T("Settings_Appearance"));
-        // The look of the whole program, first (owner, 1.11): taken when the program starts.
-        Combo(L.T("Appearance_Look"), L.T("Appearance_LookHint"), new[] { ("windows11", L.T("Look_Windows11")), ("classic", L.T("Look_Classic")) }, S.UiLook, async v =>
-        {
-            S.UiLook = v;
-            if (!await _window.SaveAsync()) return;
-            if ((v == "classic") != ClassicLook.On && await Dialogs.ConfirmAsync(L.T("Appearance_Look"), L.T("Appearance_LookRestart"), L.T("Settings_RestartNow"))) App.Restart();
-        });
 
         Group(L.T("Appearance_Colors"));
-        if (!ClassicLook.On) Hint(L.T("Appearance_ColorsHint")); // about the dark theme
+        Hint(L.T("Appearance_ColorsHint"));
         AccentCombo();
         ColorCombo(L.T("Appearance_SidebarColor"), "", Look.SidebarColors, Look.SidebarSample,
             S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
@@ -277,12 +225,11 @@ public sealed partial class SettingsView : Grid
                 if (custom is not null) S.TabBarCustomColor = custom;
                 await SaveAndApply();
             });
-        // "Like old Windows": Windows' own menus, always with Orkestro Classic's items and no icons.
-        Toggle(L.T("Appearance_ClassicMenu"), ClassicLook.On ? L.T("Appearance_ClassicMenuSystem") : L.T("Appearance_ClassicMenuHint"), S.ClassicMenu || ClassicLook.On, async v =>
+        Toggle(L.T("Appearance_ClassicMenu"), L.T("Appearance_ClassicMenuHint"), S.ClassicMenu, async v =>
         {
             S.ClassicMenu = v;
             await SaveAndApply();
-        }, enabled: !ClassicLook.On);
+        });
 
         // VPN panel (owner, 0.53): its own group, right after the colours.
         Group(L.T("Appearance_VpnPanel"));
@@ -1187,65 +1134,25 @@ public sealed partial class SettingsView : Grid
     /// <summary>Width of every list and box at the right of a row (Orkestro Classic: 250 px).</summary>
     private const double BoxWidth = 250;
 
-    private void Title(string text)
-    {
-        var title = new TextBlock
+    private void Title(string text) => Add(new TextBlock
         {
             Text = text,
             Style = St("TitleTextBlockStyle"),
             Margin = new Thickness(0, 0, 0, 8),
-        };
-        if (ClassicLook.On) title.FontSize = 16; // older windows: a smaller heading
-        Add(title);
-    }
+        });
 
-    /// <summary>A heading inside a section ("Like old Windows": the caption of the next rows' group box).</summary>
-    private void Group(string text)
-    {
-        if (ClassicLook.On)
-        {
-            Add(null);
-            _caption = text;
-            return;
-        }
-        Add(new TextBlock
+    /// <summary>A heading inside a section.</summary>
+    private void Group(string text) => Add(new TextBlock
         {
             Text = text,
             Style = St("BodyStrongTextBlockStyle"),
             Margin = new Thickness(2, 14, 0, 6),
         });
-    }
-
-    /// <summary>"Like old Windows": the caption waiting for its group box (<see cref="Group"/>).</summary>
-    private string? _caption;
 
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        var words = new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) };
-        if (ClassicLook.On && _caption is not null)
-        {
-            // A group's words: inside its box, before its rows.
-            words.FontSize = FormLook.ClassicFontSize - 0.5;
-            words.Margin = new Thickness(0, 0, 0, 6);
-            OpenGroup().Children.Add(words);
-            return;
-        }
-        Add(words);
-    }
-
-    /// <summary>The card (or, "Like old Windows", the group box) the next rows go into.</summary>
-    private StackPanel OpenGroup()
-    {
-        if (_group is not null) return _group;
-        _group = new StackPanel();
-        if (ClassicLook.On)
-        {
-            _panel.Children.Add(_caption is { } caption ? FormLook.GroupBox(caption, _group) : _group);
-            _caption = null;
-        }
-        else _panel.Children.Add(GroupCard(_group));
-        return _group;
+        Add(new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) });
     }
 
     /// <summary>
@@ -1260,19 +1167,20 @@ public sealed partial class SettingsView : Grid
         return FormLook.Row(title, hint, control, null, null);
     }
 
-    private void Row(string title, string hint, FrameworkElement control) => AddRow(OpenGroup(), Card(title, hint, control));
+    private void Row(string title, string hint, FrameworkElement control)
+    {
+        if (_group is null)
+        {
+            _group = new StackPanel();
+            _panel.Children.Add(GroupCard(_group));
+        }
+        AddRow(_group, Card(title, hint, control));
+    }
 
-    /// <summary>Something that is not a row: the rows after it go into a new card (null: only that).</summary>
-    private void Add(UIElement? element)
+    /// <summary>Something that is not a row: the rows after it go into a new card.</summary>
+    private void Add(UIElement element)
     {
         _group = null;
-        if (element is null) return;
-        // "Like old Windows": a group whose first thing is no row keeps its heading as a line of text.
-        if (_caption is { } caption)
-        {
-            _caption = null;
-            _panel.Children.Add(new TextBlock { Text = caption, Style = St("BodyStrongTextBlockStyle"), FontSize = FormLook.ClassicFontSize, Margin = new Thickness(2, 12, 0, 4) });
-        }
         _panel.Children.Add(element);
     }
 
@@ -1280,9 +1188,9 @@ public sealed partial class SettingsView : Grid
 
     private static void AddRow(StackPanel rows, Border row) => FormLook.AddRow(rows, row);
 
-    private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed, bool enabled = true)
+    private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
     {
-        var box = new ComboBox { IsEnabled = enabled };
+        var box = new ComboBox();
         foreach (var (_, text) in items) box.Items.Add(text);
         box.SelectedIndex = Math.Max(0, items.ToList().FindIndex(i => i.Value == current));
         box.SelectionChanged += async (_, _) =>
@@ -1293,18 +1201,11 @@ public sealed partial class SettingsView : Grid
         Row(title, hint, box);
     }
 
-    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed, bool enabled = true)
-    {
-        var control = FormLook.Switch(value, async on =>
+    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed) =>
+        Row(title, hint, FormLook.Switch(value, async on =>
         {
             if (!_building) await changed(on);
-        });
-        if (!enabled)
-        {
-            foreach (var part in control.Children.OfType<Control>()) part.IsEnabled = false;
-        }
-        Row(title, hint, control);
-    }
+        }));
 
     private void Number(string title, int value, int min, int max, int step, Func<int, Task> changed)
     {
