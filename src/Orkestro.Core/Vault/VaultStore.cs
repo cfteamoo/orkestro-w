@@ -986,7 +986,9 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         RequireWritable();
         var current = RequireKey();
         var file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path));
-        var key = await BackupKeyAsync(file, current, password);
+        // The password files next to it too (1.4): a whole backup folder brought from another computer opens by
+        // itself. They are only read, neither copied nor remembered.
+        var key = await BackupKeyAsync(file, current, password, Path.GetDirectoryName(Path.GetFullPath(path)));
         var next = RekeyFile(file, key, current, []);
         Rdm.RdmScrub.ScrubNodes(next.Nodes);
         next.Kdf = File.Kdf;
@@ -1008,7 +1010,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         return Status;
     }
 
-    private async Task<byte[]> BackupKeyAsync(VaultFile file, byte[] current, string? password)
+    private async Task<byte[]> BackupKeyAsync(VaultFile file, byte[] current, string? password, string? besideDir = null)
     {
         if (VaultCrypto.CheckKey(file.Sentinel, current)) return current;
         if (file.Kdf is null)
@@ -1021,6 +1023,10 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var tried = new List<string>();
         if (password is not null) tried.Add(password);
         tried.AddRange(DefaultPasswordCandidates());
+        foreach (var f in PasswordFilesIn(besideDir))
+        {
+            if (ReadPasswordText(f) is { } beside) tried.Add(beside);
+        }
         tried.Add(DefaultPassword);
         foreach (var text in tried.Distinct(StringComparer.Ordinal))
         {

@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.4-beta1
+
+- **Restore from file… also tries the password files next to the chosen file** (Connections-password-….txt): a
+  whole backup folder copied from another computer opens without asking. They are only read; the restored
+  connections are encrypted with this file's password, which does not change.
+
 ## 1.3
 
 - **Restore a backup from anywhere:** Settings → Backups, first row "Backup from elsewhere" → "Restore from file…":
