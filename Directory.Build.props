@@ -4,7 +4,8 @@
     <Nullable>enable</Nullable>
     <!-- System, System.IO, System.Linq, collections and tasks; the WinUI app lists its own (GlobalUsings.cs). -->
     <ImplicitUsings>enable</ImplicitUsings>
-    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- A warning stops the build (owner, 1.6): none slips by unseen. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <Company>cfteamoo</Company>
     <Product>Orkestro</Product>
     <Copyright>© cfteamoo</Copyright>

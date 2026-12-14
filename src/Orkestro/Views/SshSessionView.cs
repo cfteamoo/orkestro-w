@@ -265,7 +265,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 user = typed.User;
                 password = typed.IsTyped ? typed.Password : null;
             }
-            if (ask)
+            // No password, whatever the reason: asked for, never a connection without one (1.6).
+            if (ask || password is null)
             {
                 var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
                 if (_closing) return;

@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.6
+
+- **Backups: the last 14 are kept out of the box** (it was 7); a number chosen in the settings stays.
+- **SSH with "Connect as…"**: without a password the program asks for it instead of trying to connect without one.
+- The build now stops at any warning of the compiler, so none goes by unseen (the two there were are fixed).
+
 ## 1.5
 
 - **The list of backups no longer disappears after restoring a backup** (from the list or from a file): the page

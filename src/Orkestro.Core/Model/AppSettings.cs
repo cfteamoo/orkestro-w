@@ -202,7 +202,7 @@ public sealed class AppSettings(JsonObject json)
 
     public int BackupKeep
     {
-        get => Math.Max(1, I("backupKeep", 7));
+        get => Math.Max(1, I("backupKeep", 14)); // 14 out of the box (owner, 1.6)
         set => Json["backupKeep"] = value;
     }
 

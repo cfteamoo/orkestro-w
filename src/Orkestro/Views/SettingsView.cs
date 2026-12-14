@@ -920,8 +920,9 @@ public sealed partial class SettingsView : Grid
             await RunAsync(() => _window.Store.EnableMasterPasswordAsync(pw, remember: true), L.T("Settings_MasterOwnSet"));
             return;
         }
-        (string Old, int Skipped) done = default;
-        await RunAsync(async () => done = await _window.Store.SetOwnPasswordAsync(pw), null, () => OwnPasswordSetAsync(done.Old, done.Skipped));
+        (string Old, int Skipped)? done = null;
+        await RunAsync(async () => done = await _window.Store.SetOwnPasswordAsync(pw), null,
+            () => done is { } d ? OwnPasswordSetAsync(d.Old, d.Skipped) : Task.CompletedTask);
     }
 
     /// <summary>"Your own password is set": the old password is not shown, only copied (owner, 0.47).</summary>
