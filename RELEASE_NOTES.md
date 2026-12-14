@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.7
+
+- **Import from Remote Desktop Connection Manager**: a server's own account written there as the domain "[server]" or "[display]" comes in as ".\user" — Windows knew no such domain, and the sign-in failed. User names already given as ".\user" are kept as they are.
+
 ## 1.6
 
 - **Backups: the last 14 are kept out of the box** (it was 7); a number chosen in the settings stays.

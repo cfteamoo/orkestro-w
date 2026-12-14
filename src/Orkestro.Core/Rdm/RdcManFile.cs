@@ -104,7 +104,7 @@ public static class RdcManFile
                 else
                     return new Creds(null, null, null);
             }
-            return new Creds(c.Element("userName")?.Value, c.Element("domain")?.Value, Password(c));
+            return LocalAccount(new Creds(c.Element("userName")?.Value, c.Element("domain")?.Value, Password(c)));
         }
 
         int? Port(XElement element, int? above)
@@ -154,6 +154,21 @@ public static class RdcManFile
         (element.Element("properties")?.Element(name) ?? element.Element(name))?.Value.Trim();
 
     private sealed record Creds(string? User, string? Domain, string? Password);
+
+    /// <summary>
+    /// RDCMan's domain "[server]" or "[display]": the server's own (local) account, the domain being the
+    /// server's or display name. Windows itself knows no such domain; ".\user" says the same anywhere.
+    /// A user name that already names its domain ("domain\user", "user@domain") is kept.
+    /// </summary>
+    private static Creds LocalAccount(Creds c)
+    {
+        var domain = c.Domain?.Trim() ?? "";
+        if (!domain.Equals("[server]", StringComparison.OrdinalIgnoreCase) && !domain.Equals("[display]", StringComparison.OrdinalIgnoreCase))
+            return c;
+        var user = c.User ?? "";
+        if (user.Length > 0 && !user.Contains('\\') && !user.Contains('@')) user = ".\\" + user;
+        return c with { User = user, Domain = "" };
+    }
 
     /// <summary>Windows' DPAPI for the user who runs Orkestro (null elsewhere, or where it cannot).</summary>
     public static byte[]? Unprotect(byte[] data)

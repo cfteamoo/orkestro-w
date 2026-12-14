@@ -121,6 +121,46 @@ public class RdcManTests
     }
 
     [Fact]
+    public void A_server_account_in_the_domain_box_becomes_a_local_account()
+    {
+        static string Server(string name, string user, string domain) => $"""
+                <server>
+                  <properties><name>{name}</name></properties>
+                  <logonCredentials inherit="None">
+                    <profileName scope="Local">Custom</profileName>
+                    <userName>{user}</userName>
+                    <password />
+                    <domain>{domain}</domain>
+                  </logonCredentials>
+                </server>
+            """;
+        var text = $"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <RDCMan programVersion="2.93" schemaVersion="3">
+              <file>
+                <properties><name>Test</name></properties>
+            {Server("pc-1.example.test", "Администратор", "[server]")}
+            {Server("pc-2.example.test", "operator", "[Display]")}
+            {Server("pc-3.example.test", "ivan.test@example.test", "[server]")}
+            {Server("pc-4.example.test", ".\\Администратор", "")}
+            {Server("pc-5.example.test", "Администратор", "ROMASHKA")}
+              </file>
+            </RDCMan>
+            """;
+        var parsed = RdcManFile.Parse(text, null, _ => null);
+        string Sign(string host)
+        {
+            var e = parsed.Entries.Single(x => x.Host == host);
+            return e.Username + " | " + e.Domain;
+        }
+        Assert.Equal(".\\Администратор | ", Sign("pc-1.example.test"));
+        Assert.Equal(".\\operator | ", Sign("pc-2.example.test"));
+        Assert.Equal("ivan.test@example.test | ", Sign("pc-3.example.test"));
+        Assert.Equal(".\\Администратор | ", Sign("pc-4.example.test"));
+        Assert.Equal("Администратор | ROMASHKA", Sign("pc-5.example.test"));
+    }
+
+    [Fact]
     public void Passwords_saved_by_this_windows_user_are_read()
     {
         if (!OperatingSystem.IsWindows()) return;
