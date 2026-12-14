@@ -47,6 +47,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // The lock screen's check box as every other one: 16 px (1.12-beta2).
+        FormLook.SmallCheck(LockRemember);
         Hwnd = WindowNative.GetWindowHandle(this);
         Title = "Orkestro";
         // Not dimmed while one of its sessions has the keyboard.
@@ -240,6 +242,18 @@ public sealed partial class MainWindow : Window
         {
             Log.Error("backup on start", e);
         }
+        // Settings → Backups opens at once: the backups are checked now, away from the window (1.12-beta2).
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await _store.ListBackupsAsync();
+            }
+            catch (Exception e)
+            {
+                Log.Error("backups check", e);
+            }
+        });
         // After the backup of a new version: moving to a default password of its own re-encrypts it too.
         await EnsurePasswordAsync();
         StartVpnWatch();
@@ -323,7 +337,7 @@ public sealed partial class MainWindow : Window
     public void ApplySettingsToUi()
     {
         if (!_store.IsOpen) return;
-        // Settings → Appearance → Sizes in windows: the connection and settings windows made from now on.
+        // Settings → Appearance → Interface: the connection and settings windows made from now on.
         FormLook.Compact = Settings.ClassicSizes;
         Root.RequestedTheme = Settings.Theme switch
         {

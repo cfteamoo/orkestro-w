@@ -688,7 +688,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var skipped = 0;
         try
         {
-            foreach (var b in await ListBackupsAsync())
+            foreach (var b in FindBackups())
             {
                 var path = Path.Combine(Paths.BackupDir, b.Name);
                 VaultFile file;
@@ -892,10 +892,11 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         return backups;
     }
 
-    public async Task<List<BackupInfo>> ListBackupsAsync()
+    /// <summary>The backups in the backup folder, newest first, by their names only (no file is read).</summary>
+    private List<FoundBackup> FindBackups()
     {
         if (!Directory.Exists(Paths.BackupDir)) return [];
-        var found = new List<(string Name, DateTimeOffset Time, long Size, BackupKind Kind, string? Version)>();
+        var found = new List<FoundBackup>();
         foreach (var path in Directory.EnumerateFiles(Paths.BackupDir))
         {
             var name = Path.GetFileName(path);
@@ -903,43 +904,93 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
             if (!m.Success) continue;
             if (StampTime(m.Groups[1].Value) is not { } time) continue;
             long size;
+            DateTime written;
             try
             {
-                size = new FileInfo(path).Length;
+                var info = new FileInfo(path);
+                size = info.Length;
+                written = info.LastWriteTimeUtc;
             }
             catch (Exception)
             {
                 continue;
             }
             var (kind, version) = KindOf(m.Groups[2].Value);
-            found.Add((name, time, size, kind, version));
+            found.Add(new FoundBackup(name, time, size, written, kind, version));
         }
         found.Sort((a, b) => b.Time.CompareTo(a.Time));
+        return found;
+    }
+
+    private sealed record FoundBackup(string Name, DateTimeOffset Time, long Size, DateTime Written, BackupKind Kind, string? Version);
+
+    /// <summary>
+    /// What a backup's check found, kept until the program closes (1.12-beta2: Settings → Backups read every backup
+    /// and tried every password on each opening, and its list stayed empty meanwhile). Checked again when the file
+    /// (its size or time) or the keys that open it change.
+    /// </summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Size, DateTime Written, string Keys, BackupAccess Access, int Unreadable)> _backupChecks = new();
+
+    /// <summary>
+    /// The backups, newest first, each with who opens it. The files are read away from the caller's thread, and a
+    /// backup checked before (with the same keys, unchanged) is not read again.
+    /// </summary>
+    public async Task<List<BackupInfo>> ListBackupsAsync()
+    {
+        var found = await Task.Run(FindBackups).ConfigureAwait(false);
+        if (found.Count == 0) return [];
         var keys = new List<byte[]>();
-        if (await ReadKeyFileAsync() is { } current) keys.Add(current);
-        keys.AddRange(await OldKeysAsync());
+        if (await ReadKeyFileAsync().ConfigureAwait(false) is { } current) keys.Add(current);
+        keys.AddRange(await OldKeysAsync().ConfigureAwait(false));
+        var open = _key;
+        var stamp = KeysStamp(keys, open);
         var result = new List<BackupInfo>();
         foreach (var f in found)
         {
-            var (access, unreadable) = await BackupAccessAsync(Path.Combine(Paths.BackupDir, f.Name), keys);
+            BackupAccess access;
+            int unreadable;
+            if (_backupChecks.TryGetValue(f.Name, out var c) && c.Size == f.Size && c.Written == f.Written && c.Keys == stamp)
+            {
+                (access, unreadable) = (c.Access, c.Unreadable);
+            }
+            else
+            {
+                var path = Path.Combine(Paths.BackupDir, f.Name);
+                (access, unreadable) = await Task.Run(() => BackupAccessAsync(path, keys, open)).ConfigureAwait(false);
+                _backupChecks[f.Name] = (f.Size, f.Written, stamp, access, unreadable);
+            }
             result.Add(new BackupInfo(f.Name, f.Time, f.Size, f.Kind, f.Version, access, unreadable));
         }
         return result;
     }
 
+    /// <summary>A fingerprint of the keys a check used (the checks are kept per keys).</summary>
+    private static string KeysStamp(List<byte[]> keys, byte[]? open)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var k in keys)
+        {
+            hash.AppendData(BitConverter.GetBytes(k.Length));
+            hash.AppendData(k);
+        }
+        hash.AppendData(new[] { open is null ? (byte)0 : (byte)1 });
+        if (open is not null) hash.AppendData(open);
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
     /// <summary>Who opens a backup, and how many of its passwords don't open with that key (counted when a key here opens it).</summary>
-    private async Task<(BackupAccess Access, int Unreadable)> BackupAccessAsync(string path, IReadOnlyList<byte[]> keys)
+    private static async Task<(BackupAccess Access, int Unreadable)> BackupAccessAsync(string path, IReadOnlyList<byte[]> keys, byte[]? open)
     {
         VaultFile file;
         try
         {
-            file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path));
+            file = VaultFile.Parse(await System.IO.File.ReadAllTextAsync(path).ConfigureAwait(false));
         }
         catch (Exception)
         {
             return (BackupAccess.Damaged, 0);
         }
-        IEnumerable<byte[]> candidates = file.Kdf is null ? keys : _key is { } open ? [open] : [];
+        IEnumerable<byte[]> candidates = file.Kdf is null ? keys : open is not null ? [open] : [];
         var key = candidates.FirstOrDefault(k => VaultCrypto.CheckKey(file.Sentinel, k));
         var unreadable = key is null ? 0 : Secrets(file).Count(x => VaultCrypto.TryDecrypt(x.Secret, key) is null);
         var access = file.Kdf is not null ? BackupAccess.Master : key is not null ? BackupAccess.Key : BackupAccess.OtherKey;
@@ -955,7 +1006,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         if (!System.IO.File.Exists(Paths.Vault)) return null;
         if (frequency != "launch")
         {
-            var last = (await ListBackupsAsync()).FirstOrDefault(b => b.Kind is BackupKind.Auto or BackupKind.Manual);
+            var last = FindBackups().FirstOrDefault(b => b.Kind is BackupKind.Auto or BackupKind.Manual);
             var interval = frequency == "weekly" ? 7 * Day : Day;
             if (last is not null && (now ?? DateTimeOffset.UtcNow) - last.Time < interval) return null;
         }
@@ -1036,10 +1087,11 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         throw new VaultException(password is null ? "Backup_NeedsPassword" : "Backup_WrongPassword");
     }
 
-    private async Task PruneBackupsAsync(int keep)
+    private Task PruneBackupsAsync(int keep)
     {
         // Newest first: everything past the last N goes, whatever its kind.
-        foreach (var b in (await ListBackupsAsync()).Skip(Math.Max(1, keep))) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
+        foreach (var b in FindBackups().Skip(Math.Max(1, keep))) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
+        return Task.CompletedTask;
     }
 
     private static DateTimeOffset? StampTime(string stamp) =>

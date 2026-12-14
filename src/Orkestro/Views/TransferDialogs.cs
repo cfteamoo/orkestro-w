@@ -247,14 +247,14 @@ public static class TransferDialogs
                 var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
                 content.Children.Add(ConnectionIcons.Icon(ConnectionIcons.Folder, 14));
                 content.Children.Add(new TextBlock { Text = row.Name, TextTrimming = TextTrimming.CharacterEllipsis });
-                var box = new CheckBox
+                var box = FormLook.SmallCheck(new CheckBox
                 {
                     Content = content,
                     IsChecked = Checked.Contains(row.Key),
                     Margin = new Thickness(row.Depth * 18, 0, 0, 0),
                     MinHeight = 28,
                     Padding = new Thickness(6, 0, 0, 0),
-                };
+                });
                 var key = row.Key;
                 box.Checked += (_, _) => Toggle(key, true);
                 box.Unchecked += (_, _) => Toggle(key, false);

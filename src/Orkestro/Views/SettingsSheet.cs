@@ -9,7 +9,7 @@ public sealed class SettingsSheet : Sheet
     public SettingsSheet(MainWindow owner)
         : base(owner, 780, 650)
     {
-        // "As in Orkestro Classic" (Settings → Appearance → Sizes in windows): the sections from 14 below the top.
+        // "Optimal" (Settings → Appearance → Interface): the sections from 14 below the top.
         View = new SettingsView(owner) { Padding = new Thickness(0, FormLook.Compact ? 14 : 16, 0, 0) };
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });

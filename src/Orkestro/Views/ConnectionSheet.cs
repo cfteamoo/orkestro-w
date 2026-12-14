@@ -64,8 +64,8 @@ internal sealed class ConnectionSheet : Sheet
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // The connection's icon, name and kind. Settings → Appearance → Sizes in windows → "As in Orkestro
-        // Classic": its sizes (icon 28, name 15, kind 11, 20/16 around) — FormLook.Compact.
+        // The connection's icon, name and kind. Settings → Appearance → Interface → "Optimal" (the sizes of Orkestro
+        // Classic): its sizes (icon 28, name 15, kind 11, 20/16 around) — FormLook.Compact.
         var compact = FormLook.Compact;
         if (compact) _headerName.FontSize = 15;
         var header = new Grid { ColumnSpacing = compact ? 12 : 14, Margin = compact ? new Thickness(20, 16, 20, 12) : new Thickness(24, 20, 24, 12) };
@@ -380,7 +380,7 @@ internal sealed class ConnectionSheet : Sheet
         var tab = new Button
         {
             Content = title,
-            // "As in Orkestro Classic": tabs 22 high, 13, 12 at the sides.
+            // "Optimal": tabs 22 high, 13, 12 at the sides.
             Padding = FormLook.Compact ? new Thickness(12, 0, 12, 0) : new Thickness(14, 4, 14, 5),
             Height = FormLook.Compact ? 22 : double.NaN,
             FontSize = FormLook.Compact ? 13 : 14,

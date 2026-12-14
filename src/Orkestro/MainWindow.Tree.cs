@@ -415,49 +415,14 @@ public sealed partial class MainWindow
         Drawn(L.T("Tree_AddSsh"), ConnectionIcons.Ssh, () => _ = NewConnectionAsync(NodeKind.Ssh, folderId), writable),
         Drawn(L.T("Tree_AddFtp"), ConnectionIcons.Ftp, () => _ = NewConnectionAsync(NodeKind.Ftp, folderId), writable));
 
-    /// <summary>The right-click menu of a connection or a folder, in the order of Orkestro Classic.</summary>
+    /// <summary>
+    /// The right-click menu of a connection or a folder: Orkestro Classic's items, names and keys, no icons (always
+    /// since 1.12-beta2, when the "Classic menus" setting went).
+    /// </summary>
     private MenuFlyout NodeMenu(string id)
     {
-        var menu = new MenuFlyout();
         var node = FindNode(id);
-        if (node is null) return menu;
-        var writable = !_store.ReadOnly;
-        if (ClassicMenus) return ClassicNodeMenu(node, writable);
-        menu.Items.Add(Item(L.T("Tree_Properties"), "\uE70F", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
-        menu.Items.Add(new MenuFlyoutSeparator());
-        if (node.IsFolder)
-        {
-            menu.Items.Add(AddMenu(node.Id, writable));
-            menu.Items.Add(Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(node.Id), writable));
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Sub(L.T("Tree_Import"), "\uE8B5",
-                Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(node.Id), writable),
-                Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(node.Id), writable),
-                Item(L.T("Menu_ImportRdcMan"), "\uE8B5", () => _ = ImportRdcManAsync(node.Id), writable)));
-            menu.Items.Add(Sub(L.T("Tree_Export"), "\uEDE1",
-                Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(node.Id)),
-                Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(node.Id))));
-        }
-        else
-        {
-            menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
-            menu.Items.Add(Item(L.T("Tree_OpenAs"), "\uE748", () => OpenConnection(node.Id, asOther: true)));
-            if (node.Kind == NodeKind.Rdp) menu.Items.Add(Drawn(L.T("Tree_OpenMstsc"), ConnectionIcons.Rdp, () => _ = OpenInMstscAsync(node.Id)));
-            // A second session beside the open one: SSH only, as in Orkestro Classic — a second Remote Desktop
-            // session of the same user takes the first one over (owner, 1.9).
-            if (node.Kind == NodeKind.Ssh && FindTab(node.Id, NodeKind.Ssh) is not null)
-                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
-            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0));
-            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null));
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_Rename"), "\uE8AC", "F2", () => StartRename(node.Id), writable));
-            menu.Items.Add(Item(L.T("Tree_Duplicate"), "\uE8C8", "Ctrl+D", () => _ = DuplicateAsync(node.Id), writable));
-        }
-        menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(L.T("Tree_Delete"), "\uE74D", "Del", () => _ = DeleteAsync(node.Id), writable));
-        return menu;
+        return node is null ? new MenuFlyout() : ClassicNodeMenu(node, !_store.ReadOnly);
     }
 
     /// <summary>
@@ -509,9 +474,6 @@ public sealed partial class MainWindow
             await Dialogs.MessageAsync(L.T("Tree_OpenMstsc"), L.F("Mstsc_Failed", e.Message));
         }
     }
-
-    /// <summary>Settings → Appearance → Classic menus (on by default).</summary>
-    private bool ClassicMenus => !_store.IsOpen || Settings.ClassicMenu;
 
     /// <summary>The classic menus have no icons (as in Orkestro Classic).</summary>
     private static void WithoutIcons(IList<MenuFlyoutItemBase> items)
@@ -662,27 +624,15 @@ public sealed partial class MainWindow
         var writable = unlocked && !_store.ReadOnly;
         var selected = unlocked ? (ConnectionTree.SelectedItem as TreeItem)?.Id : null;
         var session = (Tabs.SelectedItem as TabViewItem)?.Tag as ITabContent;
-        var classic = ClassicMenus;
         var menu = new MenuFlyout();
         var add = AddMenu(unlocked ? TargetFolderId() : null, writable);
         add.IsEnabled = writable;
         menu.Items.Add(add);
         menu.Items.Add(new MenuFlyoutSeparator());
-        if (classic)
-        {
-            // As in Orkestro Classic: one Import… for both kinds of file.
-            menu.Items.Add(Item(L.T("Menu_ImportAny"), "", () => _ = ImportAnyAsync(null), writable));
-            menu.Items.Add(Item(L.T("Menu_ExportRdm"), "", () => _ = ExportRdmAsync(), unlocked));
-            menu.Items.Add(Item(L.T("Menu_ExportShareClassic"), "", () => _ = ExportShareAsync(null), unlocked));
-        }
-        else
-        {
-            menu.Items.Add(Item(L.T("Menu_Import"), "\uE8B5", () => _ = ImportShareAsync(null), writable));
-            menu.Items.Add(Item(L.T("Menu_ImportRdm"), "\uE8B5", () => _ = ImportRdmAsync(), writable));
-            menu.Items.Add(Item(L.T("Menu_ImportRdcMan"), "\uE8B5", () => _ = ImportRdcManAsync(), writable));
-            menu.Items.Add(Item(L.T("Menu_ExportRdm"), "\uEDE1", () => _ = ExportRdmAsync(), unlocked));
-            menu.Items.Add(Item(L.T("Menu_Export"), "\uEDE1", () => _ = ExportShareAsync(null), unlocked));
-        }
+        // As in Orkestro Classic: one Import… for both kinds of file.
+        menu.Items.Add(Item(L.T("Menu_ImportAny"), "", () => _ = ImportAnyAsync(null), writable));
+        menu.Items.Add(Item(L.T("Menu_ExportRdm"), "", () => _ = ExportRdmAsync(), unlocked));
+        menu.Items.Add(Item(L.T("Menu_ExportShareClassic"), "", () => _ = ExportShareAsync(null), unlocked));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tab_Close"), "\uE711", "Ctrl+Shift+W", () =>
         {
@@ -708,14 +658,14 @@ public sealed partial class MainWindow
             new MenuFlyoutSeparator(),
             Item(L.T("Menu_OpenLog"), "\uE9F9", () => OpenFolder(AppPaths.OwnLocalData))));
         menu.Items.Add(new MenuFlyoutSeparator());
-        menu.Items.Add(Item(classic ? L.T("Menu_SettingsClassic") : L.T("Menu_Settings"), "\uE713", "Ctrl+,", OpenSettings, _store.IsOpen));
+        menu.Items.Add(Item(L.T("Menu_SettingsClassic"), "\uE713", "Ctrl+,", OpenSettings, _store.IsOpen));
         menu.Items.Add(Item(L.T("Menu_CheckUpdates"), "\uE895", () => _ = CheckUpdatesAsync(manual: true)));
         // With the default password a lock keeps no one out: everyone knows it (owner, 0.44).
         if (_store.IsOpen && _store.HasMasterPassword && unlocked && !_store.UsesDefaultPassword)
             menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", () => _ = ExitAsync()));
-        if (classic) WithoutIcons(menu.Items);
+        WithoutIcons(menu.Items);
         ShowMenu(menu, sender as FrameworkElement ?? MenuButton);
     }
 

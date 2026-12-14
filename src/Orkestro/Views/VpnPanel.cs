@@ -285,7 +285,7 @@ public sealed class VpnPanel
         if (_cards)
         {
             // The knob only, "On" / "Off" before it (as the switches of the settings).
-            toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center };
+            toggle = FormLook.Settled(new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center });
             var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
             right.Children.Add(word);
             right.Children.Add(toggle);
@@ -295,7 +295,7 @@ public sealed class VpnPanel
         }
         else
         {
-            toggle = new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Top };
+            toggle = FormLook.Settled(new ToggleSwitch { OnContent = "", OffContent = "", MinWidth = 0, VerticalAlignment = VerticalAlignment.Top });
             grid.ColumnSpacing = 8;
             grid.Padding = new Thickness(14, 6, 6, 6);
             Grid.SetColumn(toggle, 1);

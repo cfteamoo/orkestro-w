@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.12-beta2
+
+- **Settings → Appearance → Interface** (was "Sizes in windows"): "Like Windows" (was "Standard") or "Optimal" (was "As in Orkestro Classic"), now **"Optimal" out of the box**; a choice made in 1.12-beta1 stays. The row has moved down, right before the toolbar; after a change the settings open again at it.
+- **The "Classic menus" setting is gone**: the ☰ and right-click menus are always Orkestro Classic's (as they were out of the box), and the menus with icons are taken out.
+- **Switches no longer "turn on" before the eyes** when a settings page, a connection's window or the VPN panel opens: Windows faded each switch's On look in every time it appeared.
+- **Check boxes are smaller**: 16 px instead of Windows' 20, filled with the accent and a white tick when ticked (the toolbar's buttons in the settings, the lock screen, the export window).
+- **Settings → Backups opens at once**: each backup was read and checked on every opening, and the list stayed empty meanwhile. The checks are now kept until the program closes (a backup is checked again when it or the keys change), run away from the window, and start in the background right after the program opens; "Backup from elsewhere" shows at once.
+
 ## 1.12-beta1
 
 - **Settings → Appearance → Sizes in windows**, the first row: "Standard" (as until now, out of the box) or "As in Orkestro Classic" — the connection and settings windows in Orkestro Classic's sizes: text 13 in boxes, lists and buttons, hints 11, smaller header and tabs, lower rows, more room between groups, buttons 28 high and as wide as their words, a smaller Settings heading, and no blue bar at the chosen section. Corners and the boxes' widths stay as they are. Settings show the new sizes at once; a connection's window the next time it opens.

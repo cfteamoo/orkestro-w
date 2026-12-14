@@ -45,6 +45,8 @@ public sealed partial class SettingsView : Grid
     private StackPanel? _group;
     private Section _section = Section.General;
     private bool _building;
+    /// <summary>Set by <see cref="ShowAppearance"/>: once built, the page scrolls to the Interface row.</summary>
+    private bool _toInterface;
 
     public SettingsView(MainWindow window)
     {
@@ -52,7 +54,7 @@ public sealed partial class SettingsView : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Settings → Appearance → Sizes in windows → "As in Orkestro Classic": its page margins (24 at the
+        // Settings → Appearance → Interface → "Optimal" (Orkestro Classic's sizes): its page margins (24 at the
         // sides, 16 above) and no blue bar at the chosen section (a soft grey only).
         if (FormLook.Compact)
         {
@@ -89,8 +91,15 @@ public sealed partial class SettingsView : Grid
 
     private AppSettings S => _window.Settings;
 
-    /// <summary>Show Settings → Appearance (after its sizes changed, in a new window).</summary>
-    public void ShowAppearance() => _nav.SelectedIndex = (int)Section.Appearance;
+    /// <summary>
+    /// Show Settings → Appearance at its Interface row (after the interface changed, in a new window: the row is
+    /// near the bottom of the page since 1.12-beta2).
+    /// </summary>
+    public void ShowAppearance()
+    {
+        _toInterface = true;
+        _nav.SelectedIndex = (int)Section.Appearance;
+    }
 
     public void Refresh() => Build();
 
@@ -215,20 +224,10 @@ public sealed partial class SettingsView : Grid
         });
     }
 
-    /// <summary>Settings → Appearance, grouped as in Orkestro Classic: colours, the connection list, its text and icons, tabs, toolbar.</summary>
+    /// <summary>Settings → Appearance, grouped as in Orkestro Classic: colours, the connection list, its text and icons, tabs, interface, toolbar.</summary>
     private void BuildAppearance()
     {
         Title(L.T("Settings_Appearance"));
-        // The size of the connection and settings windows, first (owner, 1.12).
-        Combo(L.T("Appearance_WindowSizes"), L.T("Appearance_WindowSizesHint"),
-            new[] { ("standard", L.T("WindowSizes_Standard")), ("classic", L.T("WindowSizes_Classic")) }, S.WindowSizes, async v =>
-            {
-                S.WindowSizes = v;
-                await SaveAndApply();
-                // This window again, in the new sizes (after the list has closed).
-                _window.DispatcherQueue.TryEnqueue(_window.ReopenSettingsOnAppearance);
-            });
-
         Group(L.T("Appearance_Colors"));
         Hint(L.T("Appearance_ColorsHint"));
         AccentCombo();
@@ -246,11 +245,6 @@ public sealed partial class SettingsView : Grid
                 if (custom is not null) S.TabBarCustomColor = custom;
                 await SaveAndApply();
             });
-        Toggle(L.T("Appearance_ClassicMenu"), L.T("Appearance_ClassicMenuHint"), S.ClassicMenu, async v =>
-        {
-            S.ClassicMenu = v;
-            await SaveAndApply();
-        });
 
         // VPN panel (owner, 0.53): its own group, right after the colours.
         Group(L.T("Appearance_VpnPanel"));
@@ -357,6 +351,22 @@ public sealed partial class SettingsView : Grid
             S.TabCompanyPlain = v;
             await SaveAndApply();
         });
+
+        // Interface: the sizes of the connection and settings windows, a card of its own before the toolbar (owner, 1.12-beta2).
+        Add(new Border { Height = FormLook.Compact ? 0 : 14 });
+        Combo(L.T("Appearance_WindowSizes"), L.T("Appearance_WindowSizesHint"),
+            new[] { ("standard", L.T("WindowSizes_Standard")), ("classic", L.T("WindowSizes_Classic")) }, S.WindowSizes, async v =>
+            {
+                S.WindowSizes = v;
+                await SaveAndApply();
+                // This window again, in the new sizes (after the list has closed).
+                _window.DispatcherQueue.TryEnqueue(_window.ReopenSettingsOnAppearance);
+            });
+        if (_toInterface && _panel.Children[^1] is FrameworkElement card)
+        {
+            _toInterface = false;
+            card.Loaded += (_, _) => card.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
+        }
 
         Group(L.T("Appearance_Toolbar"));
         ToolbarButtonsCard();
@@ -555,7 +565,7 @@ public sealed partial class SettingsView : Grid
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            var check = new CheckBox { IsChecked = true, MinWidth = 0 };
+            var check = FormLook.SmallCheck(new CheckBox { IsChecked = true, MinWidth = 0 });
             grid.Children.Add(check);
             var icon = MainWindow.ToolbarIcon(key, c.Glyph, 15);
             icon.VerticalAlignment = VerticalAlignment.Center;
@@ -1080,9 +1090,16 @@ public sealed partial class SettingsView : Grid
         await FillBackupsAsync(_backups, ++_backupsFill);
     }
 
-    /// <summary>Only the newest fill writes, into its own panel: an older one still under way leaves.</summary>
+    /// <summary>
+    /// Only the newest fill writes, into its own panel: an older one still under way leaves. The first row shows at
+    /// once, the backups when their check is done (1.12-beta2: the checks are kept, so after the first time that is
+    /// at once too); the rows already there stay until then.
+    /// </summary>
     private async Task FillBackupsAsync(StackPanel panel, int fill)
     {
+        // First: a backup kept anywhere else (owner, 1.3).
+        if (panel.Children.Count == 0)
+            AddRow(panel, Card(L.T("Backup_FromFile"), L.T("Backup_FromFileHint"), MakeButton(L.T("Backup_RestoreFromFile"), true, RestoreFromFileAsync)));
         List<BackupInfo> list;
         try
         {
@@ -1094,9 +1111,7 @@ public sealed partial class SettingsView : Grid
             list = [];
         }
         if (fill != _backupsFill) return;
-        panel.Children.Clear();
-        // First: a backup kept anywhere else (owner, 1.3).
-        AddRow(panel, Card(L.T("Backup_FromFile"), L.T("Backup_FromFileHint"), MakeButton(L.T("Backup_RestoreFromFile"), true, RestoreFromFileAsync)));
+        while (panel.Children.Count > 1) panel.Children.RemoveAt(panel.Children.Count - 1);
         if (list.Count == 0)
         {
             panel.Children.Add(new TextBlock { Text = L.T("Backup_Empty"), Style = FormLook.Styled("OrkSecondaryText"), Margin = new Thickness(16, 12, 16, 12) });

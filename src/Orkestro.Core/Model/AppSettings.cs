@@ -354,22 +354,13 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
-    /// The menus of Orkestro Classic (☰ and right-click: its items, names and keys, no icons); off:
-    /// this app's menus with icons. Menus are compact either way (this app's own field).
-    /// </summary>
-    public bool ClassicMenu
-    {
-        get => B("classicMenu", true);
-        set => Json["classicMenu"] = value;
-    }
-
-    /// <summary>
-    /// Settings → Appearance → Sizes in windows (owner, 1.12): "standard" (out of the box) or "classic",
-    /// the sizes of Orkestro Classic's connection and settings windows (this app's own field).
+    /// Settings → Appearance → Interface (owner, 1.12): "classic", "Optimal" (out of the box: owner, 1.12-beta2), the
+    /// sizes of Orkestro Classic's connection and settings windows; or "standard", "Like Windows" (this app's own field).
+    /// The menus are always Orkestro Classic's (1.12-beta2: the "Classic menus" setting is gone; its field is kept).
     /// </summary>
     public string WindowSizes
     {
-        get => S("windowSizes", "standard") == "classic" ? "classic" : "standard";
+        get => S("windowSizes", "classic") == "standard" ? "standard" : "classic";
         set => Json["windowSizes"] = value == "classic" ? "classic" : "standard";
     }
 

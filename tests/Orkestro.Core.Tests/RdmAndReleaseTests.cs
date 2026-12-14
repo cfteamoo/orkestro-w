@@ -208,7 +208,6 @@ public class ListLookDefaultsTests
         var s = new Orkestro.Core.Model.AppSettings(new System.Text.Json.Nodes.JsonObject());
         Assert.Equal(13, s.ListFontSize);
         Assert.Equal(22, s.ListRowHeight);
-        Assert.True(s.ClassicMenu);
     }
 
     /// <summary>32 and 36 are no longer offered: a list set to one of them takes the tallest left, 28.</summary>

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Shapes;
 
 namespace Orkestro.Views;
 
@@ -12,7 +13,7 @@ namespace Orkestro.Views;
 public static class FormLook
 {
     /// <summary>
-    /// Settings → Appearance → Sizes in windows → "As in Orkestro Classic" (owner, 1.12): the sizes of
+    /// Settings → Appearance → Interface → "Optimal" (Orkestro Classic's sizes) (owner, 1.12): the sizes of
     /// its connection and settings windows (its code: ui.tsx, ConnectionDialog.tsx, SettingsDialog.tsx,
     /// styles.css). Corners and the boxes' widths stay this app's. Set from the settings (MainWindow).
     /// </summary>
@@ -29,7 +30,7 @@ public static class FormLook
     /// <summary>The small buttons in a box (copy, show): 28 px; Orkestro Classic 24.</summary>
     public static double FieldButtonWidth => Compact ? 24 : 28;
 
-    /// <summary>A hint's text in its size ("As in Orkestro Classic": 11 on lines of 15).</summary>
+    /// <summary>A hint's text in its size ("Optimal": 11 on lines of 15).</summary>
     public static void HintLook(TextBlock text)
     {
         if (!Compact) return;
@@ -37,7 +38,7 @@ public static class FormLook
         text.LineHeight = 15;
     }
 
-    /// <summary>A button of a window's bottom (Cancel, Save, Done): "As in Orkestro Classic" 28 high, as wide as its words.</summary>
+    /// <summary>A button of a window's bottom (Cancel, Save, Done): "Optimal" 28 high, as wide as its words.</summary>
     public static void BottomButton(Button button, double minWidth)
     {
         if (!Compact)
@@ -218,7 +219,7 @@ public static class FormLook
     public static StackPanel Switch(bool on, Action<bool> changed)
     {
         var word = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Style = Styled("OrkSecondaryText") };
-        var toggle = new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center }; // the knob only (no word after it)
+        var toggle = Settled(new ToggleSwitch { IsOn = on, OnContent = "", OffContent = "", MinWidth = 0, Width = 40, VerticalAlignment = VerticalAlignment.Center }); // the knob only (no word after it)
         void Word() => word.Text = toggle.IsOn ? L.T("Common_On") : L.T("Common_Off");
         Word();
         toggle.Toggled += (_, _) =>
@@ -237,5 +238,74 @@ public static class FormLook
         panel.Children.Add(word);
         panel.Children.Add(toggle);
         return panel;
+    }
+
+    /// <summary>
+    /// A switch that shows up as it is, without "turning on" before the eyes (owner, 1.12-beta2). Windows' template
+    /// fades its On look in (the "On" state's own storyboard: the fill's opacity over ControlFasterAnimationDuration)
+    /// and grows the knob (the "Normal" state), every time a switch appears; the settings page and the connection
+    /// window are built anew on each opening, so each opening showed it. Here the states it starts in are taken to
+    /// their end at once; switching it later still animates.
+    /// </summary>
+    public static ToggleSwitch Settled(ToggleSwitch toggle)
+    {
+        void Finish()
+        {
+            if (VisualTreeHelper.GetChildrenCount(toggle) == 0 || VisualTreeHelper.GetChild(toggle, 0) is not FrameworkElement root) return;
+            foreach (var group in VisualStateManager.GetVisualStateGroups(root))
+            {
+                try
+                {
+                    group.CurrentState?.Storyboard?.SkipToFill();
+                }
+                catch (Exception)
+                {
+                    // A storyboard that never ran has nothing to finish.
+                }
+            }
+        }
+        toggle.Loaded += (_, _) =>
+        {
+            Finish();
+            // Once more after this pass, in case the switch set its states after its Loaded.
+            toggle.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, Finish);
+        };
+        return toggle;
+    }
+
+    /// <summary>Check boxes 16 px square (Windows draws 20): filled with the accent and a white tick when ticked (owner, 1.12-beta2: variant A).</summary>
+    public const double CheckSize = 16;
+
+    /// <summary>
+    /// A check box of <see cref="CheckSize"/>: Windows' template sets its square at 20 (CheckBoxSize, a static resource
+    /// of its own); its square and the box around it are made smaller once it is shown. The tick (an animated icon)
+    /// fills the box, so it gets smaller with it. Colours stay Windows' (the accent, a white tick).
+    /// </summary>
+    public static T SmallCheck<T>(T box) where T : CheckBox
+    {
+        box.Loaded += (_, _) =>
+        {
+            if (Named(box, "NormalRectangle") is not Rectangle square) return;
+            square.Width = CheckSize;
+            square.Height = CheckSize;
+            if (VisualTreeHelper.GetParent(square) is FrameworkElement holder)
+            {
+                holder.Width = CheckSize;
+                holder.Height = CheckSize;
+            }
+        };
+        return box;
+    }
+
+    /// <summary>An element of a control's template, by its name.</summary>
+    private static FrameworkElement? Named(DependencyObject root, string name)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is FrameworkElement { Name: var n } found && n == name) return found;
+            if (Named(child, name) is { } deeper) return deeper;
+        }
+        return null;
     }
 }

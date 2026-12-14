@@ -19,39 +19,20 @@ public sealed partial class MainWindow
 {
     // ---- import and export: Orkestro (.orkestro-share), Remote Desktop Manager (.rdm), RDCMan (.rdg) ----
 
-    private enum ImportKind
-    {
-        Any,
-        Share,
-        Rdm,
-        RdcMan,
-    }
-
-    private Task ImportAnyAsync(string? folderId) => ImportFileAsync(folderId, ImportKind.Any);
-
-    private Task ImportShareAsync(string? folderId) => ImportFileAsync(folderId, ImportKind.Share);
-
-    private Task ImportRdmAsync(string? folderId = null) => ImportFileAsync(folderId, ImportKind.Rdm);
-
-    private Task ImportRdcManAsync(string? folderId = null) => ImportFileAsync(folderId, ImportKind.RdcMan);
-
     /// <summary>
-    /// A file of another Orkestro, of Remote Desktop Manager or of RDCMan (Classic menus → Import…:
-    /// one picker for every kind, as in Orkestro Classic), then the import window: where to put it
+    /// A file of another Orkestro, of Remote Desktop Manager or of RDCMan (Import…: one picker for
+    /// every kind, as in Orkestro Classic), then the import window: where to put it
     /// (by default the folder of the menu it came from; from the ☰ menu the top of the list, owner 1.2) and which
     /// of its folders.
     /// </summary>
-    private async Task ImportFileAsync(string? folderId, ImportKind kind)
+    private async Task ImportAnyAsync(string? folderId)
     {
         if (_store.Status != VaultStatus.Unlocked || !EnsureWritable()) return;
         var picker = new FileOpenPicker { SuggestedStartLocation = PickerLocationId.DocumentsLibrary };
-        if (kind is ImportKind.Any or ImportKind.Share) picker.FileTypeFilter.Add(ShareFile.Extension);
-        if (kind is ImportKind.Any or ImportKind.Rdm)
-        {
-            picker.FileTypeFilter.Add(RdmFile.Extension);
-            picker.FileTypeFilter.Add(".xml");
-        }
-        if (kind is ImportKind.Any or ImportKind.RdcMan) picker.FileTypeFilter.Add(RdcManFile.Extension);
+        picker.FileTypeFilter.Add(ShareFile.Extension);
+        picker.FileTypeFilter.Add(RdmFile.Extension);
+        picker.FileTypeFilter.Add(".xml");
+        picker.FileTypeFilter.Add(RdcManFile.Extension);
         InitializeWithWindow.Initialize(picker, Hwnd);
         var file = await picker.PickSingleFileAsync();
         if (file is null) return;
@@ -80,11 +61,6 @@ public sealed partial class MainWindow
                     }
                 });
                 if (!ok || entries is null) return;
-            }
-            else if (kind == ImportKind.Share)
-            {
-                await Dialogs.MessageAsync(L.T("Share_ImportFailed"), L.T("Share_NotShareFile"));
-                return;
             }
             else if (RdcManFile.IsRdcMan(text))
             {
@@ -116,7 +92,7 @@ public sealed partial class MainWindow
                 (target, folders) => ShareImport.Preview(_store.File, folders is null ? all : ShareSelect.Folders(all, folders), LocalVpn, target));
             if (choice is null) return;
             var picked = choice.Folders is null ? entries : ShareSelect.Folders(entries, choice.Folders);
-            Log.Info($"import {kind}: {entries.Count} entries, {picked.Count} chosen, {(choice.TargetId is null ? "at the top" : "into a folder")}");
+            Log.Info($"import: {entries.Count} entries, {picked.Count} chosen, {(choice.TargetId is null ? "at the top" : "into a folder")}");
             var missing = new List<string>();
             var result = ShareImport.Merge(_store.File, picked, _store.Encrypt, LocalVpn, choice.TargetId, missingVpns: missing);
             if (missing.Count > 0) Log.Info($"import: {missing.Count} VPN(s) of the file not on this computer, not set");

@@ -78,11 +78,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Lock_Unlock" xml:space="preserve"><value>Unlock</value></data>
   <data name="Lock_Wrong" xml:space="preserve"><value>Wrong master password</value></data>
   <data name="Menu_About" xml:space="preserve"><value>About Orkestro</value></data>
-  <data name="Menu_Export" xml:space="preserve"><value>Export to an Orkestro file…</value></data>
-  <data name="Menu_Import" xml:space="preserve"><value>Import from an Orkestro file…</value></data>
   <data name="Menu_Lock" xml:space="preserve"><value>Lock</value></data>
   <data name="Menu_OpenLog" xml:space="preserve"><value>Open the log folder</value></data>
-  <data name="Menu_Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="Menu_Title" xml:space="preserve"><value>Menu</value></data>
   <data name="Prompt_Connect" xml:space="preserve"><value>Connect</value></data>
   <data name="Prompt_Domain" xml:space="preserve"><value>Domain</value></data>
@@ -230,9 +227,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Vault_NotOpen" xml:space="preserve"><value>The connections file is not open.</value></data>
   <data name="Vault_NotOrkestro" xml:space="preserve"><value>This is not an Orkestro connections file.</value></data>
   <data name="Vault_OpenFailed" xml:space="preserve"><value>The connections file couldn't be opened</value></data>
-  <data name="Menu_ImportRdm" xml:space="preserve"><value>Import from Remote Desktop Manager…</value></data>
   <data name="Menu_ExportRdm" xml:space="preserve"><value>Export for Remote Desktop Manager…</value></data>
-  <data name="Menu_ImportRdcMan" xml:space="preserve"><value>Import from RDCMan…</value></data>
   <data name="Transfer_ImportShareTitle" xml:space="preserve"><value>Import from an Orkestro file</value></data>
   <data name="Transfer_ImportRdmTitle" xml:space="preserve"><value>Import from Remote Desktop Manager</value></data>
   <data name="Transfer_ImportRdcManTitle" xml:space="preserve"><value>Import from RDCMan</value></data>
@@ -356,12 +351,10 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
-  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Sizes in windows</value></data>
-  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>The connection and settings windows: text, tabs, rows and buttons. “As in Orkestro Classic” is smaller and denser, with no blue bar at the chosen section. Changes at once.</value></data>
-  <data name="WindowSizes_Standard" xml:space="preserve"><value>Standard</value></data>
-  <data name="WindowSizes_Classic" xml:space="preserve"><value>As in Orkestro Classic</value></data>
-  <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Classic menus</value></data>
-  <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>The ☰ and right-click menus of Orkestro Classic: its items and keys, without icons. Off: menus with icons.</value></data>
+  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Interface</value></data>
+  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>The connection and settings windows: text, tabs, rows and buttons. “Optimal” is smaller and denser, with no blue bar at the chosen section. Changes at once.</value></data>
+  <data name="WindowSizes_Standard" xml:space="preserve"><value>Like Windows</value></data>
+  <data name="WindowSizes_Classic" xml:space="preserve"><value>Optimal</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Servers and folders can't be moved with the mouse by accident.</value></data>
   <data name="Perf_Title" xml:space="preserve"><value>Performance</value></data>
@@ -437,10 +430,8 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Appearance_SortHint" xml:space="preserve"><value>Manual: by dragging.</value></data>
   <data name="Appearance_SingleColor" xml:space="preserve"><value>Colour</value></data>
   <data name="Palette_Standard" xml:space="preserve"><value>Standard (grey)</value></data>
-  <data name="Tree_Properties" xml:space="preserve"><value>Properties</value></data>
   <data name="Tree_Add" xml:space="preserve"><value>Add</value></data>
   <data name="Tree_Rename" xml:space="preserve"><value>Rename</value></data>
-  <data name="Tree_Import" xml:space="preserve"><value>Import</value></data>
   <data name="Tree_Export" xml:space="preserve"><value>Export</value></data>
   <data name="Menu_Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Menu_Find" xml:space="preserve"><value>Find</value></data>

@@ -191,7 +191,7 @@ public sealed partial class MainWindow
         ShowSheet(new SettingsSheet(this));
     }
 
-    /// <summary>Settings → Appearance → Sizes in windows changed: the settings window again in the new sizes, on Appearance.</summary>
+    /// <summary>Settings → Appearance → Interface changed: the settings window again in the new sizes, on Appearance.</summary>
     public void ReopenSettingsOnAppearance()
     {
         if (_sheet is not SettingsSheet old) return;
@@ -410,7 +410,7 @@ public sealed partial class MainWindow
         menu.Items.Add(new MenuFlyoutSeparator());
         if (content is RdpSessionView info) Add(L.T("Tab_Info"), "\uE946", () => _ = info.ShowInfoAsync());
         Add(L.T("Tab_Close"), "\uE711", () => CloseTab(content));
-        if (ClassicMenus) WithoutIcons(menu.Items);
+        WithoutIcons(menu.Items);
         return Menus.Prepare(menu);
     }
 

@@ -79,11 +79,8 @@
   <data name="Lock_Unlock" xml:space="preserve"><value>Открыть</value></data>
   <data name="Lock_Wrong" xml:space="preserve"><value>Неверный мастер-пароль</value></data>
   <data name="Menu_About" xml:space="preserve"><value>О программе</value></data>
-  <data name="Menu_Export" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
-  <data name="Menu_Import" xml:space="preserve"><value>Импорт из файла Orkestro…</value></data>
   <data name="Menu_Lock" xml:space="preserve"><value>Заблокировать</value></data>
   <data name="Menu_OpenLog" xml:space="preserve"><value>Открыть папку с логом</value></data>
-  <data name="Menu_Settings" xml:space="preserve"><value>Настройки</value></data>
   <data name="Menu_Title" xml:space="preserve"><value>Меню</value></data>
   <data name="Prompt_Connect" xml:space="preserve"><value>Подключиться</value></data>
   <data name="Prompt_Domain" xml:space="preserve"><value>Домен</value></data>
@@ -235,9 +232,7 @@
   <data name="Vault_NotOpen" xml:space="preserve"><value>Файл подключений не открыт.</value></data>
   <data name="Vault_NotOrkestro" xml:space="preserve"><value>Это не файл подключений Orkestro.</value></data>
   <data name="Vault_OpenFailed" xml:space="preserve"><value>Не удалось открыть файл подключений</value></data>
-  <data name="Menu_ImportRdm" xml:space="preserve"><value>Импорт из Remote Desktop Manager…</value></data>
   <data name="Menu_ExportRdm" xml:space="preserve"><value>Экспорт для Remote Desktop Manager…</value></data>
-  <data name="Menu_ImportRdcMan" xml:space="preserve"><value>Импорт из RDCMan…</value></data>
   <data name="Transfer_ImportShareTitle" xml:space="preserve"><value>Импорт из файла Orkestro</value></data>
   <data name="Transfer_ImportRdmTitle" xml:space="preserve"><value>Импорт из Remote Desktop Manager</value></data>
   <data name="Transfer_ImportRdcManTitle" xml:space="preserve"><value>Импорт из RDCMan</value></data>
@@ -364,12 +359,10 @@
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Будет удалён при сохранении.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Забыть</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Вернуть</value></data>
-  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Размеры в окнах</value></data>
-  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>Окна подключения и настроек: текст, закладки, строки и кнопки. «Как в Orkestro Classic» — мельче и плотнее, без синей полоски у выбранного раздела. Меняется сразу.</value></data>
-  <data name="WindowSizes_Standard" xml:space="preserve"><value>Обычные</value></data>
-  <data name="WindowSizes_Classic" xml:space="preserve"><value>Как в Orkestro Classic</value></data>
-  <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Классическое меню</value></data>
-  <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>Меню ☰ и правого клика как в Orkestro Classic: его пункты и сочетания клавиш, без значков. Выключено — меню со значками.</value></data>
+  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Интерфейс</value></data>
+  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>Окна подключения и настроек: текст, закладки, строки и кнопки. «Оптимальный» — мельче и плотнее, без синей полоски у выбранного раздела. Меняется сразу.</value></data>
+  <data name="WindowSizes_Standard" xml:space="preserve"><value>Как в Windows</value></data>
+  <data name="WindowSizes_Classic" xml:space="preserve"><value>Оптимальный</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Запретить перетаскивание в списке</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Серверы и папки не сдвинуть мышью случайно.</value></data>
   <data name="Perf_Title" xml:space="preserve"><value>Производительность</value></data>
@@ -445,10 +438,8 @@
   <data name="Appearance_SortHint" xml:space="preserve"><value>Вручную — перетаскиванием.</value></data>
   <data name="Appearance_SingleColor" xml:space="preserve"><value>Цвет</value></data>
   <data name="Palette_Standard" xml:space="preserve"><value>Стандартный (серый)</value></data>
-  <data name="Tree_Properties" xml:space="preserve"><value>Свойства</value></data>
   <data name="Tree_Add" xml:space="preserve"><value>Добавить</value></data>
   <data name="Tree_Rename" xml:space="preserve"><value>Переименовать</value></data>
-  <data name="Tree_Import" xml:space="preserve"><value>Импорт</value></data>
   <data name="Tree_Export" xml:space="preserve"><value>Экспорт</value></data>
   <data name="Menu_Edit" xml:space="preserve"><value>Правка</value></data>
   <data name="Menu_Find" xml:space="preserve"><value>Найти</value></data>
