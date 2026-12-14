@@ -191,6 +191,16 @@ public sealed partial class MainWindow
         ShowSheet(new SettingsSheet(this));
     }
 
+    /// <summary>Settings → Appearance → Sizes in windows changed: the settings window again in the new sizes, on Appearance.</summary>
+    public void ReopenSettingsOnAppearance()
+    {
+        if (_sheet is not SettingsSheet old) return;
+        CloseSheet(old);
+        var settings = new SettingsSheet(this);
+        settings.View.ShowAppearance();
+        ShowSheet(settings);
+    }
+
     /// <summary>The settings show the file as it is now (after the file was read again).</summary>
     private void RefreshSettingsTab()
     {

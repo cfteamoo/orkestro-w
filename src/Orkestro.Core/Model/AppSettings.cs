@@ -364,6 +364,18 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
+    /// Settings → Appearance → Sizes in windows (owner, 1.12): "standard" (out of the box) or "classic",
+    /// the sizes of Orkestro Classic's connection and settings windows (this app's own field).
+    /// </summary>
+    public string WindowSizes
+    {
+        get => S("windowSizes", "standard") == "classic" ? "classic" : "standard";
+        set => Json["windowSizes"] = value == "classic" ? "classic" : "standard";
+    }
+
+    public bool ClassicSizes => WindowSizes == "classic";
+
+    /// <summary>
     /// Settings → Appearance → VPN panel → Panel colour: standard (Windows' own, out of the box: owner, 0.53), tabBar (a
     /// light shade of the tab bar's colour, as it was from 0.34 to 0.52), a colour of the sidebar's list (white, gray,
     /// blue, purple, pink, red, orange, yellow, green) or custom. This app's own field.

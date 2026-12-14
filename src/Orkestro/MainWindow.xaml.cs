@@ -323,6 +323,8 @@ public sealed partial class MainWindow : Window
     public void ApplySettingsToUi()
     {
         if (!_store.IsOpen) return;
+        // Settings → Appearance → Sizes in windows: the connection and settings windows made from now on.
+        FormLook.Compact = Settings.ClassicSizes;
         Root.RequestedTheme = Settings.Theme switch
         {
             "light" => ElementTheme.Light,

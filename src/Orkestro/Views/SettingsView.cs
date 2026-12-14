@@ -52,6 +52,13 @@ public sealed partial class SettingsView : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(190) });
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+        // Settings → Appearance → Sizes in windows → "As in Orkestro Classic": its page margins (24 at the
+        // sides, 16 above) and no blue bar at the chosen section (a soft grey only).
+        if (FormLook.Compact)
+        {
+            _panel.Padding = new Thickness(24, 2, 24, 24);
+            _nav.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
+        }
         var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
         left.Children.Add(_nav);
         Children.Add(left);
@@ -82,16 +89,21 @@ public sealed partial class SettingsView : Grid
 
     private AppSettings S => _window.Settings;
 
+    /// <summary>Show Settings → Appearance (after its sizes changed, in a new window).</summary>
+    public void ShowAppearance() => _nav.SelectedIndex = (int)Section.Appearance;
+
     public void Refresh() => Build();
 
-    private void AddNav(Section section, string glyph, string text) => AddNav(section, new FontIcon { Glyph = glyph, FontSize = 16 }, text);
+    private void AddNav(Section section, string glyph, string text) => AddNav(section, new FontIcon { Glyph = glyph, FontSize = FormLook.Compact ? 17 : 16 }, text);
 
     private void AddNav(Section section, IconElement icon, string text)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FormLook.Compact ? 10 : 12 };
         content.Children.Add(icon);
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        _nav.Items.Add(new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 });
+        var item = new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 };
+        if (FormLook.Compact) item.Padding = new Thickness(10, 0, 10, 0);
+        _nav.Items.Add(item);
     }
 
     private void Build()
@@ -207,6 +219,15 @@ public sealed partial class SettingsView : Grid
     private void BuildAppearance()
     {
         Title(L.T("Settings_Appearance"));
+        // The size of the connection and settings windows, first (owner, 1.12).
+        Combo(L.T("Appearance_WindowSizes"), L.T("Appearance_WindowSizesHint"),
+            new[] { ("standard", L.T("WindowSizes_Standard")), ("classic", L.T("WindowSizes_Classic")) }, S.WindowSizes, async v =>
+            {
+                S.WindowSizes = v;
+                await SaveAndApply();
+                // This window again, in the new sizes (after the list has closed).
+                _window.DispatcherQueue.TryEnqueue(_window.ReopenSettingsOnAppearance);
+            });
 
         Group(L.T("Appearance_Colors"));
         Hint(L.T("Appearance_ColorsHint"));
@@ -1134,25 +1155,37 @@ public sealed partial class SettingsView : Grid
     /// <summary>Width of every list and box at the right of a row (Orkestro Classic: 250 px).</summary>
     private const double BoxWidth = 250;
 
-    private void Title(string text) => Add(new TextBlock
+    private void Title(string text)
+    {
+        var title = new TextBlock
         {
             Text = text,
             Style = St("TitleTextBlockStyle"),
-            Margin = new Thickness(0, 0, 0, 8),
-        });
+            Margin = new Thickness(0, 0, 0, FormLook.Compact ? 16 : 8),
+        };
+        if (FormLook.Compact) title.FontSize = 20; // Orkestro Classic: 20, semibold
+        Add(title);
+    }
 
     /// <summary>A heading inside a section.</summary>
-    private void Group(string text) => Add(new TextBlock
+    private void Group(string text)
+    {
+        var heading = new TextBlock
         {
             Text = text,
             Style = St("BodyStrongTextBlockStyle"),
-            Margin = new Thickness(2, 14, 0, 6),
-        });
+            Margin = FormLook.Compact ? new Thickness(2, 0, 0, 2) : new Thickness(2, 14, 0, 6),
+        };
+        if (FormLook.Compact) heading.FontSize = 13;
+        Add(heading);
+    }
 
     private void Hint(string text)
     {
         if (text.Length == 0) return;
-        Add(new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) });
+        var words = new TextBlock { Text = text, Style = FormLook.Styled("OrkHint"), Margin = new Thickness(2, 0, 0, 8) };
+        FormLook.HintLook(words);
+        Add(words);
     }
 
     /// <summary>

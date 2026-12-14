@@ -64,12 +64,15 @@ internal sealed class ConnectionSheet : Sheet
         layout.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // The connection's icon, name and kind.
-        var header = new Grid { ColumnSpacing = 14, Margin = new Thickness(24, 20, 24, 12) };
+        // The connection's icon, name and kind. Settings → Appearance → Sizes in windows → "As in Orkestro
+        // Classic": its sizes (icon 28, name 15, kind 11, 20/16 around) — FormLook.Compact.
+        var compact = FormLook.Compact;
+        if (compact) _headerName.FontSize = 15;
+        var header = new Grid { ColumnSpacing = compact ? 12 : 14, Margin = compact ? new Thickness(20, 16, 20, 12) : new Thickness(24, 20, 24, 12) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         // Orkestro's own icon font, as in the list.
-        var icon = ConnectionIcons.Icon(ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)), 32);
+        var icon = ConnectionIcons.Icon(ConnectionIcons.GlyphFor(node.Kind, ConnectionIcons.IsSftp(node)), compact ? 28 : 32);
         icon.Style = FormLook.Styled("OrkAccentIcon");
         icon.VerticalAlignment = VerticalAlignment.Center;
         header.Children.Add(icon);
@@ -84,7 +87,7 @@ internal sealed class ConnectionSheet : Sheet
                 NodeKind.Ssh => L.T("Editor_TypeSsh"),
                 _ => L.T("Editor_TypeFtp"),
             },
-            FontSize = 12,
+            FontSize = compact ? 11 : 12,
             Style = FormLook.Styled("OrkSecondaryText"),
         });
         Grid.SetColumn(names, 1);
@@ -96,36 +99,40 @@ internal sealed class ConnectionSheet : Sheet
         // The tabs, in the middle (a connection only).
         if (_tabs.Count > 1)
         {
-            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = compact ? 0 : 2 };
             foreach (var (tab, _) in _tabs) strip.Children.Add(tab);
             var tabs = new Border
             {
                 Child = strip,
                 Style = FormLook.Styled("OrkTabStrip"),
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 14),
+                Margin = new Thickness(0, 0, 0, compact ? 12 : 14),
             };
+            if (compact) tabs.Padding = new Thickness(2);
             Grid.SetRow(tabs, 1);
             layout.Children.Add(tabs);
         }
         var pages = new Grid();
         foreach (var (_, page) in _tabs) pages.Children.Add(page);
         _scroll.Content = pages;
+        if (compact) _scroll.Padding = new Thickness(20, 4, 20, 8);
         Grid.SetRow(_scroll, 2);
         layout.Children.Add(_scroll);
         SelectTab(0);
 
         // The error (if any) at the left, Cancel and Save at the right.
-        var footer = new Grid { ColumnSpacing = 8, Padding = new Thickness(20, 10, 20, 16) };
+        var footer = new Grid { ColumnSpacing = 8, Padding = compact ? new Thickness(20, 16, 20, 16) : new Thickness(20, 10, 20, 16) };
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(_error);
-        var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = 100 };
+        var cancel = new Button { Content = L.T("Common_Cancel") };
+        FormLook.BottomButton(cancel, 100);
         cancel.Click += (_, _) => CloseSheet();
         Grid.SetColumn(cancel, 1);
         footer.Children.Add(cancel);
-        var save = new Button { Content = L.T("Common_Save"), MinWidth = 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var save = new Button { Content = L.T("Common_Save"), Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        FormLook.BottomButton(save, 100);
         save.Click += (_, _) => Save();
         Grid.SetColumn(save, 2);
         footer.Children.Add(save);
@@ -176,7 +183,8 @@ internal sealed class ConnectionSheet : Sheet
             {
                 Text = L.T("EditorTab_Vpn"),
                 Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-                Margin = new Thickness(2, 2, 0, 6),
+                Margin = FormLook.Compact ? new Thickness(4, 0, 0, 2) : new Thickness(2, 2, 0, 6),
+                FontSize = FormLook.Compact ? 13 : 14,
             });
             FolderVpnRow(Card(general));
             return;
@@ -347,8 +355,8 @@ internal sealed class ConnectionSheet : Sheet
     {
         if (_node.Password is null) return null;
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
-        var text = new TextBlock { FontSize = 12, Style = FormLook.Styled("OrkSecondaryText"), VerticalAlignment = VerticalAlignment.Center };
-        var link = new HyperlinkButton { Padding = new Thickness(0), FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+        var text = new TextBlock { FontSize = FormLook.HintSize, Style = FormLook.Styled("OrkSecondaryText"), VerticalAlignment = VerticalAlignment.Center };
+        var link = new HyperlinkButton { Padding = new Thickness(0), FontSize = FormLook.HintSize, VerticalAlignment = VerticalAlignment.Center };
         void Show()
         {
             text.Text = _forget ? L.T("Editor_PasswordWillGo") : L.T("Editor_PasswordSaved");
@@ -372,8 +380,10 @@ internal sealed class ConnectionSheet : Sheet
         var tab = new Button
         {
             Content = title,
-            Padding = new Thickness(14, 4, 14, 5),
-            FontSize = 14,
+            // "As in Orkestro Classic": tabs 22 high, 13, 12 at the sides.
+            Padding = FormLook.Compact ? new Thickness(12, 0, 12, 0) : new Thickness(14, 4, 14, 5),
+            Height = FormLook.Compact ? 22 : double.NaN,
+            FontSize = FormLook.Compact ? 13 : 14,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
         };
@@ -395,19 +405,24 @@ internal sealed class ConnectionSheet : Sheet
         _scroll.ChangeView(null, 0, null, true);
     }
 
-    private void Heading(StackPanel page, string text) => page.Children.Add(new TextBlock
+    private void Heading(StackPanel page, string text)
     {
-        Text = text,
-        Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
-        Margin = new Thickness(4, 8, 0, 6),
-    });
+        var heading = new TextBlock
+        {
+            Text = text,
+            Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"],
+            Margin = FormLook.Compact ? new Thickness(4, 0, 0, 2) : new Thickness(4, 8, 0, 6),
+        };
+        if (FormLook.Compact) heading.FontSize = 13;
+        page.Children.Add(heading);
+    }
 
     /// <summary>A card of rows, divided by thin lines.</summary>
     private static StackPanel Card(StackPanel page)
     {
         var rows = new StackPanel();
         var card = FormLook.Card(rows);
-        card.Margin = new Thickness(0, 0, 0, 12);
+        card.Margin = new Thickness(0, 0, 0, FormLook.Compact ? 20 : 12);
         page.Children.Add(card);
         return rows;
     }

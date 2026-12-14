@@ -9,7 +9,8 @@ public sealed class SettingsSheet : Sheet
     public SettingsSheet(MainWindow owner)
         : base(owner, 780, 650)
     {
-        View = new SettingsView(owner) { Padding = new Thickness(0, 16, 0, 0) };
+        // "As in Orkestro Classic" (Settings → Appearance → Sizes in windows): the sections from 14 below the top.
+        View = new SettingsView(owner) { Padding = new Thickness(0, FormLook.Compact ? 14 : 16, 0, 0) };
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         Children.Add(View);
@@ -18,14 +19,14 @@ public sealed class SettingsSheet : Sheet
         {
             Content = L.T("Settings_Done"),
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
-            MinWidth = 100,
             HorizontalAlignment = HorizontalAlignment.Right,
         };
+        FormLook.BottomButton(_done, 100);
         _done.Click += (_, _) => CloseSheet();
         var footer = new Border
         {
             Child = _done,
-            Padding = new Thickness(16, 12, 16, 12),
+            Padding = FormLook.Compact ? new Thickness(20, 12, 20, 12) : new Thickness(16, 12, 16, 12),
             Style = FormLook.Styled("OrkDivider"),
         };
         SetRow(footer, 1);

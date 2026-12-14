@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.12-beta1
+
+- **Settings → Appearance → Sizes in windows**, the first row: "Standard" (as until now, out of the box) or "As in Orkestro Classic" — the connection and settings windows in Orkestro Classic's sizes: text 13 in boxes, lists and buttons, hints 11, smaller header and tabs, lower rows, more room between groups, buttons 28 high and as wide as their words, a smaller Settings heading, and no blue bar at the chosen section. Corners and the boxes' widths stay as they are. Settings show the new sizes at once; a connection's window the next time it opens.
+
 ## 1.11
 
 - The "Like old Windows" look of the 1.11 betas is taken out: Orkestro looks and works as in 1.10.

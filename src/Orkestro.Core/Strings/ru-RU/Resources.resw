@@ -364,6 +364,10 @@
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Будет удалён при сохранении.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Забыть</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Вернуть</value></data>
+  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Размеры в окнах</value></data>
+  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>Окна подключения и настроек: текст, закладки, строки и кнопки. «Как в Orkestro Classic» — мельче и плотнее, без синей полоски у выбранного раздела. Меняется сразу.</value></data>
+  <data name="WindowSizes_Standard" xml:space="preserve"><value>Обычные</value></data>
+  <data name="WindowSizes_Classic" xml:space="preserve"><value>Как в Orkestro Classic</value></data>
   <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Классическое меню</value></data>
   <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>Меню ☰ и правого клика как в Orkestro Classic: его пункты и сочетания клавиш, без значков. Выключено — меню со значками.</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Запретить перетаскивание в списке</value></data>

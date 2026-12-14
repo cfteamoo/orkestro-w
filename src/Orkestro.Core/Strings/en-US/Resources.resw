@@ -356,6 +356,10 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_PasswordWillGo" xml:space="preserve"><value>Removed on Save.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
+  <data name="Appearance_WindowSizes" xml:space="preserve"><value>Sizes in windows</value></data>
+  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>The connection and settings windows: text, tabs, rows and buttons. “As in Orkestro Classic” is smaller and denser, with no blue bar at the chosen section. Changes at once.</value></data>
+  <data name="WindowSizes_Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="WindowSizes_Classic" xml:space="preserve"><value>As in Orkestro Classic</value></data>
   <data name="Appearance_ClassicMenu" xml:space="preserve"><value>Classic menus</value></data>
   <data name="Appearance_ClassicMenuHint" xml:space="preserve"><value>The ☰ and right-click menus of Orkestro Classic: its items and keys, without icons. Off: menus with icons.</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>

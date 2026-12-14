@@ -11,7 +11,45 @@ namespace Orkestro.Views;
 /// </summary>
 public static class FormLook
 {
-    public const double RowHeight = 40;
+    /// <summary>
+    /// Settings → Appearance → Sizes in windows → "As in Orkestro Classic" (owner, 1.12): the sizes of
+    /// its connection and settings windows (its code: ui.tsx, ConnectionDialog.tsx, SettingsDialog.tsx,
+    /// styles.css). Corners and the boxes' widths stay this app's. Set from the settings (MainWindow).
+    /// </summary>
+    public static bool Compact { get; set; }
+
+    public static double RowHeight => Compact ? 38 : 40;
+
+    /// <summary>Text in boxes, lists and buttons: WinUI's 14; Orkestro Classic 13.</summary>
+    public static double TextSize => Compact ? 13 : 14;
+
+    /// <summary>Words under a row: WinUI's caption 12; Orkestro Classic 11 (lines of 15).</summary>
+    public static double HintSize => Compact ? 11 : 12;
+
+    /// <summary>The small buttons in a box (copy, show): 28 px; Orkestro Classic 24.</summary>
+    public static double FieldButtonWidth => Compact ? 24 : 28;
+
+    /// <summary>A hint's text in its size ("As in Orkestro Classic": 11 on lines of 15).</summary>
+    public static void HintLook(TextBlock text)
+    {
+        if (!Compact) return;
+        text.FontSize = HintSize;
+        text.LineHeight = 15;
+    }
+
+    /// <summary>A button of a window's bottom (Cancel, Save, Done): "As in Orkestro Classic" 28 high, as wide as its words.</summary>
+    public static void BottomButton(Button button, double minWidth)
+    {
+        if (!Compact)
+        {
+            button.MinWidth = minWidth;
+            return;
+        }
+        button.MinWidth = 0;
+        button.Height = 28;
+        button.Padding = new Thickness(14, 0, 14, 0);
+        button.FontSize = TextSize;
+    }
     public const double BoxHeight = 28;
     public const double CardRadius = 8;
 
@@ -57,7 +95,7 @@ public static class FormLook
     /// </summary>
     public static Border Row(string label, string hint, FrameworkElement control, FrameworkElement? status, double? column)
     {
-        var grid = new Grid { ColumnSpacing = 16, RowSpacing = 2 };
+        var grid = new Grid { ColumnSpacing = 16, RowSpacing = Compact ? 3 : 2 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = column is { } w ? new GridLength(w) : GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -69,7 +107,12 @@ public static class FormLook
         if (hint.Length > 0 || status is not null)
         {
             var under = new StackPanel { Spacing = 2 };
-            if (hint.Length > 0) under.Children.Add(new TextBlock { Text = hint, Style = Styled("OrkHint"), IsTextSelectionEnabled = true });
+            if (hint.Length > 0)
+            {
+                var words = new TextBlock { Text = hint, Style = Styled("OrkHint"), IsTextSelectionEnabled = true };
+                HintLook(words);
+                under.Children.Add(words);
+            }
             if (status is not null) under.Children.Add(status);
             Grid.SetRow(under, 1);
             Grid.SetColumnSpan(under, 2);
@@ -78,7 +121,7 @@ public static class FormLook
         return new Border
         {
             Child = grid,
-            Padding = new Thickness(16, 6, 16, 7),
+            Padding = Compact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 6, 16, 7),
             MinHeight = RowHeight,
         };
     }
@@ -99,7 +142,7 @@ public static class FormLook
     {
         Child = rows,
         Style = Styled("OrkCard"),
-        Margin = new Thickness(0, 0, 0, 10),
+        Margin = new Thickness(0, 0, 0, Compact ? 20 : 10),
     };
 
     /// <summary>A box of a row: its height, text size and width (NaN: as wide as its column).</summary>
@@ -109,21 +152,25 @@ public static class FormLook
         {
             case ComboBox c:
                 c.MinHeight = BoxHeight;
-                c.Padding = new Thickness(11, 3, 0, 3);
+                c.Padding = new Thickness(Compact ? 9 : 11, 3, 0, 3);
+                c.FontSize = TextSize;
                 c.Width = width;
                 break;
             case NumberBox n:
                 n.MinHeight = BoxHeight;
+                n.FontSize = TextSize;
                 if (double.IsNaN(n.Width)) n.Width = width;
                 break;
             case TextBox t:
                 t.MinHeight = BoxHeight;
-                t.Padding = new Thickness(10, 3, t.Padding.Right > 10 ? t.Padding.Right : 10, 3);
+                t.FontSize = TextSize;
+                t.Padding = new Thickness(Compact ? 9 : 10, 3, t.Padding.Right > 10 ? t.Padding.Right : 10, 3);
                 t.Width = width;
                 break;
             case PasswordBox p:
                 p.MinHeight = BoxHeight;
-                p.Padding = new Thickness(10, 3, p.Padding.Right > 10 ? p.Padding.Right : 10, 3);
+                p.FontSize = TextSize;
+                p.Padding = new Thickness(Compact ? 9 : 10, 3, p.Padding.Right > 10 ? p.Padding.Right : 10, 3);
                 p.Width = width;
                 break;
             case Grid { Tag: "field" } g:
@@ -137,14 +184,15 @@ public static class FormLook
     public static Grid FieldWithButtons(Control box, params Button[] buttons)
     {
         var grid = new Grid { Tag = "field" };
-        var room = 8 + buttons.Length * 28;
+        var room = 8 + buttons.Length * FieldButtonWidth;
+        var left = Compact ? 9 : 10;
         switch (box)
         {
             case TextBox t:
-                t.Padding = new Thickness(10, 3, room, 3);
+                t.Padding = new Thickness(left, 3, room, 3);
                 break;
             case PasswordBox p:
-                p.Padding = new Thickness(10, 3, room, 3);
+                p.Padding = new Thickness(left, 3, room, 3);
                 break;
         }
         grid.Children.Add(box);
@@ -157,7 +205,7 @@ public static class FormLook
         };
         foreach (var b in buttons)
         {
-            b.Width = 28;
+            b.Width = FieldButtonWidth;
             b.Height = 22;
             b.Padding = new Thickness(0);
             strip.Children.Add(b);
@@ -178,7 +226,14 @@ public static class FormLook
             Word();
             changed(toggle.IsOn);
         };
-        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
+        if (Compact)
+        {
+            // Orkestro Classic: "On" in 13, right-aligned in 38 px, 10 px before the switch.
+            word.FontSize = TextSize;
+            word.MinWidth = 38;
+            word.TextAlignment = TextAlignment.Right;
+        }
+        var panel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = Compact ? 10 : 8, HorizontalAlignment = HorizontalAlignment.Right };
         panel.Children.Add(word);
         panel.Children.Add(toggle);
         return panel;
