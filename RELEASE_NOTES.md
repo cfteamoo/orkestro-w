@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.9
+
+- **"Connect again (new session)" only for SSH connections**, as in Orkestro Classic. A second Remote Desktop session of the same user took the first one over, so the item is gone from Remote Desktop and FTP connections.
+
 ## 1.8
 
 - **Remote Desktop: a domain written in the user name wins over the Domain box**, as in Orkestro Classic. ".\user" (an account of the server itself) is sent to Windows as the user "user" of the domain ".", and "DOMAIN\user" as "user" of "DOMAIN". Before, the name went whole together with the Domain box, and such a sign-in failed — also for connections imported in 1.7 as ".\user". A name like "user@domain" goes without the Domain box.

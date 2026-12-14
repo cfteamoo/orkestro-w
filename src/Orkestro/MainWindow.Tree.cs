@@ -443,7 +443,9 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Tree_Open"), "\uE768", () => OpenConnection(node.Id)));
             menu.Items.Add(Item(L.T("Tree_OpenAs"), "\uE748", () => OpenConnection(node.Id, asOther: true)));
             if (node.Kind == NodeKind.Rdp) menu.Items.Add(Drawn(L.T("Tree_OpenMstsc"), ConnectionIcons.Rdp, () => _ = OpenInMstscAsync(node.Id)));
-            if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
+            // A second session beside the open one: SSH only, as in Orkestro Classic — a second Remote Desktop
+            // session of the same user takes the first one over (owner, 1.9).
+            if (node.Kind == NodeKind.Ssh && FindTab(node.Id, NodeKind.Ssh) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "\uE8A7", () => OpenConnection(node.Id, newSession: true)));
             if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
@@ -550,7 +552,7 @@ public sealed partial class MainWindow
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
             menu.Items.Add(Item(L.T("Tree_OpenAs"), "", () => OpenConnection(node.Id, asOther: true)));
             if (node.Kind == NodeKind.Rdp) menu.Items.Add(Item(L.T("Tree_OpenMstsc"), "", () => _ = OpenInMstscAsync(node.Id)));
-            if (FindTab(node.Id, node.Kind ?? NodeKind.Ftp) is not null)
+            if (node.Kind == NodeKind.Ssh && FindTab(node.Id, NodeKind.Ssh) is not null)
                 menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
             if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
             menu.Items.Add(new MenuFlyoutSeparator());
