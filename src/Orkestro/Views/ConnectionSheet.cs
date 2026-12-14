@@ -96,14 +96,16 @@ internal sealed class ConnectionSheet : Sheet
         // The tabs, in the middle (a connection only).
         if (_tabs.Count > 1)
         {
-            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
+            // "Like old Windows": tabs of older windows, side by side at the left over the page.
+            var classic = ClassicLook.On;
+            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = classic ? 0 : 2 };
             foreach (var (tab, _) in _tabs) strip.Children.Add(tab);
             var tabs = new Border
             {
                 Child = strip,
                 Style = FormLook.Styled("OrkTabStrip"),
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 0, 0, 14),
+                HorizontalAlignment = classic ? HorizontalAlignment.Left : HorizontalAlignment.Center,
+                Margin = classic ? new Thickness(24, 0, 24, 6) : new Thickness(0, 0, 0, 14),
             };
             Grid.SetRow(tabs, 1);
             layout.Children.Add(tabs);
@@ -121,13 +123,14 @@ internal sealed class ConnectionSheet : Sheet
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         footer.Children.Add(_error);
+        // "Like old Windows": in the order of older windows, Save first (as OK, Cancel).
         var cancel = new Button { Content = L.T("Common_Cancel"), MinWidth = 100 };
         cancel.Click += (_, _) => CloseSheet();
-        Grid.SetColumn(cancel, 1);
+        Grid.SetColumn(cancel, ClassicLook.On ? 2 : 1);
         footer.Children.Add(cancel);
         var save = new Button { Content = L.T("Common_Save"), MinWidth = 100, Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         save.Click += (_, _) => Save();
-        Grid.SetColumn(save, 2);
+        Grid.SetColumn(save, ClassicLook.On ? 1 : 2);
         footer.Children.Add(save);
         Grid.SetRow(footer, 3);
         layout.Children.Add(footer);
@@ -374,8 +377,8 @@ internal sealed class ConnectionSheet : Sheet
             Content = title,
             Padding = new Thickness(14, 4, 14, 5),
             FontSize = 14,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(4),
+            BorderThickness = ClassicLook.On ? new Thickness(1, 1, 1, 0) : new Thickness(1),
+            CornerRadius = new CornerRadius(ClassicLook.On ? 0 : 4),
         };
         var index = _tabs.Count;
         tab.Click += (_, _) => SelectTab(index);

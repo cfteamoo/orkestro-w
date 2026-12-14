@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.11-beta1
+
+- **A new look: Settings → Appearance → Look → "Like old Windows"** — the plain look of older programs of today's Windows (as the Remote Desktop Connection window). Square corners, the window's too; no see-through background; WinUI's compact sizes; grey buttons and white boxes and lists with thin frames; the selection of File Explorer; the tabs of a connection's window as in older windows, with Save before Cancel; and Windows' own menus for every menu (☰, right-click in the list, on a tab, in a server's files), with the items and shortcuts of Orkestro Classic. Light theme only. It takes effect after the program restarts; "Windows 11" (out of the box) stays as it was.
+- In that look Settings → General → Theme and Settings → Appearance → Classic menu are greyed out, with a word on why. Row height in the list works as before.
+
 ## 1.10
 
 - **Remote Desktop: a "\" at the end of the Domain box is a separator, not part of the domain** — ".\" is taken as ".", "CORP\" as "CORP". Such a domain went to Windows whole, and "Connect with mstsc" got the user name with two backslashes (".\\user"). The connection itself stays as it is.

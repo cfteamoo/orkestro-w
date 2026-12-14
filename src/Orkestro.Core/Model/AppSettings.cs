@@ -364,6 +364,19 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
+    /// Settings → Appearance → Look (owner, 1.11): "windows11" (out of the box) or "classic", the plain
+    /// look of older programs of Windows — square corners, denser, Windows' own menus, light only.
+    /// Read when the program starts (this app's own field).
+    /// </summary>
+    public string UiLook
+    {
+        get => S("uiLook", "windows11") == "classic" ? "classic" : "windows11";
+        set => Json["uiLook"] = value == "classic" ? "classic" : "windows11";
+    }
+
+    public bool ClassicLook => UiLook == "classic";
+
+    /// <summary>
     /// Settings → Appearance → VPN panel → Panel colour: standard (Windows' own, out of the box: owner, 0.53), tabBar (a
     /// light shade of the tab bar's colour, as it was from 0.34 to 0.52), a colour of the sidebar's list (white, gray,
     /// blue, purple, pink, red, orange, yellow, green) or custom. This app's own field.

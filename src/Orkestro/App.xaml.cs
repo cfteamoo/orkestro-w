@@ -28,6 +28,16 @@ public partial class App : Application
         };
         // A style or template that names a resource there is not: said in the log, with its name.
         DebugSettings.XamlResourceReferenceFailed += (_, e) => Log.Info($"xaml resource not found: {e.Message}");
+        // Settings → Appearance → Look → "Like old Windows" is light only: the whole program, its
+        // menus, lists and windows too (set only here, before the styles).
+        try
+        {
+            if (VaultFile.TryReadSettings(AppPaths.VaultFile)?.ClassicLook == true) RequestedTheme = ApplicationTheme.Light;
+        }
+        catch (Exception e)
+        {
+            Log.Error("look: theme", e);
+        }
         try
         {
             InitializeComponent();
@@ -67,6 +77,8 @@ public partial class App : Application
         // The language is in the connections file's settings, which can be read before it is unlocked.
         var settings = VaultFile.TryReadSettings(AppPaths.VaultFile);
         Strings.Language = settings?.Language ?? "en";
+        // Settings → Appearance → Look: before the first window, its controls take the look's resources.
+        Orkestro.Views.ClassicLook.Start(Resources, settings?.ClassicLook == true);
         // The selection look's brushes for the menus and drop-down lists. Here, not in the constructor:
         // there the application's resources are not to be had yet ("Catastrophic failure", 0.35).
         try

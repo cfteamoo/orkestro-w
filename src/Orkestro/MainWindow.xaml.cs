@@ -51,6 +51,7 @@ public sealed partial class MainWindow : Window
         Title = "Orkestro";
         // Not dimmed while one of its sessions has the keyboard.
         ActiveLook.Attach(Hwnd);
+        ClassicLook.SquareCorners(Hwnd);
         try
         {
             AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "Orkestro.ico"));
@@ -70,6 +71,17 @@ public sealed partial class MainWindow : Window
         // The selected row: a pale accent fill with an accent border, no bar (before the rows are made).
         SelectionLook.ApplyToTree(ConnectionTree.Resources);
         SelectionLook.ApplyToList(Results.Resources);
+        if (ClassicLook.On)
+        {
+            // Settings and a connection's window square; the list in a white box with a thin frame on
+            // the window's grey, as in older programs.
+            SheetFrame.CornerRadius = new CornerRadius(0);
+            _classicListFrame = new Border { BorderBrush = ClassicLook.Solid(0x828790), BorderThickness = new Thickness(1), Margin = new Thickness(4, 0, 2, 4) };
+            Grid.SetRow(_classicListFrame, 2);
+            Sidebar.Children.Insert(0, _classicListFrame);
+            ConnectionTree.Margin = new Thickness(5, 1, 3, 5);
+            Results.Margin = new Thickness(5, 1, 3, 5);
+        }
         ConnectionTree.ItemsSource = _rootItems;
         Results.ItemsSource = _results;
         // Their scroll bars only while they scroll (owner, 0.57).
@@ -323,7 +335,8 @@ public sealed partial class MainWindow : Window
     public void ApplySettingsToUi()
     {
         if (!_store.IsOpen) return;
-        Root.RequestedTheme = Settings.Theme switch
+        // "Like old Windows" is light only (Settings → Appearance → Look).
+        Root.RequestedTheme = ClassicLook.On ? ElementTheme.Light : Settings.Theme switch
         {
             "light" => ElementTheme.Light,
             "dark" => ElementTheme.Dark,
@@ -362,6 +375,9 @@ public sealed partial class MainWindow : Window
     }
 
     private string _toolbarLook = "";
+
+    /// <summary>"Like old Windows": the frame of the list's box (its colour is the sidebar's).</summary>
+    private Border? _classicListFrame;
     private string _listLook = "";
     private bool _sidebarHidden;
 
@@ -393,7 +409,8 @@ public sealed partial class MainWindow : Window
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         var dark = Root.ActualTheme == ElementTheme.Dark;
         var chosen = Look.AccentHex(Settings.AccentColor, Settings.AccentCustomColor);
-        SelectionLook.Update(chosen is null ? accent : Hex(chosen), dark);
+        if (ClassicLook.On) SelectionLook.UseExplorer();
+        else SelectionLook.Update(chosen is null ? accent : Hex(chosen), dark);
         var s = Settings;
         var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
             + string.Join('|', new[] { "folder", "rdp", "ssh", "ftp" }.Select(k => $"{s.TypeColor(k)}{s.TypeCustomColor(k)}"));
@@ -433,8 +450,9 @@ public sealed partial class MainWindow : Window
             sidebar = Look.SidebarColor(Settings.SidebarColor, Settings.SidebarCustomColor, dark);
             (bar, lightText) = Look.TabBarColor(Settings.TabBarColor, Settings.TabBarCustomColor, dark);
         }
-        var barColor = bar is null ? (dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6)) : Hex(bar);
-        var mica = bar is null && MicaSupported;
+        // "Like old Windows": no Mica, the plain grey of older programs' windows.
+        var barColor = bar is null ? (ClassicLook.On ? Rgb(0xf0, 0xf0, 0xf0) : dark ? Rgb(0x1c, 0x1c, 0x1c) : Rgb(0xe1, 0xe2, 0xe6)) : Hex(bar);
+        var mica = bar is null && MicaSupported && !ClassicLook.On;
         try
         {
             if (mica && SystemBackdrop is not OrkestroMica)
@@ -453,11 +471,21 @@ public sealed partial class MainWindow : Window
         var layer = SelectedTabBrush;
         layer.Color = mica
             ? (dark ? Color.FromArgb(0x73, 0x3a, 0x3a, 0x3a) : Color.FromArgb(0xb3, 0xff, 0xff, 0xff))
+            : ClassicLook.On ? Rgb(0xff, 0xff, 0xff)
             : (dark ? Rgb(0x28, 0x28, 0x28) : Rgb(0xf9, 0xf9, 0xf9));
         SessionHost.Background = layer;
-        SidebarBackground.Background = sidebar is not null ? new SolidColorBrush(Hex(sidebar))
-            : mica ? layer
-            : new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : _store.IsOpen ? Rgb(0xff, 0xff, 0xff) : Rgb(0xec, 0xed, 0xee));
+        if (_classicListFrame is not null)
+        {
+            // The window's grey around the list; the list's box in the sidebar's colour (white out of the box).
+            SidebarBackground.Background = new SolidColorBrush(Rgb(0xf0, 0xf0, 0xf0));
+            _classicListFrame.Background = new SolidColorBrush(sidebar is not null ? Hex(sidebar) : Rgb(0xff, 0xff, 0xff));
+        }
+        else
+        {
+            SidebarBackground.Background = sidebar is not null ? new SolidColorBrush(Hex(sidebar))
+                : mica ? layer
+                : new SolidColorBrush(dark ? Rgb(0x26, 0x26, 0x26) : _store.IsOpen ? Rgb(0xff, 0xff, 0xff) : Rgb(0xec, 0xed, 0xee));
+        }
         var light = lightText || dark;
         _tabText = lightText ? new SolidColorBrush(Colors.White) : null;
         _tabEnded = new SolidColorBrush(light ? Color.FromArgb(0x5D, 0xFF, 0xFF, 0xFF) : Color.FromArgb(0x5C, 0, 0, 0));

@@ -716,17 +716,15 @@ public sealed partial class FilesSessionView : Grid, ITabContent
             _list.SelectedItem = row;
         }
         var menu = row is null ? FolderMenu() : EntryMenu(Selected());
-        menu.ShouldConstrainToRootBounds = false;
-        Menus.Prepare(menu);
         var target = e.OriginalSource as FrameworkElement ?? _list;
-        menu.ShowAt(target, new Microsoft.UI.Xaml.Controls.Primitives.FlyoutShowOptions { Position = e.GetPosition(target) });
+        Menus.Show(menu, target, e.GetPosition(target));
     }
 
     private static MenuFlyoutItem Item(string text, Action click, string keys = "", bool enabled = true)
     {
         var item = new MenuFlyoutItem { Text = text, IsEnabled = enabled };
         if (keys.Length > 0) item.KeyboardAcceleratorTextOverride = keys;
-        item.Click += (_, _) => click();
+        SystemMenu.OnClick(item, click);
         return item;
     }
 

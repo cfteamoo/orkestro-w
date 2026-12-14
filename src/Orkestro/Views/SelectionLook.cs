@@ -17,6 +17,13 @@ public static class SelectionLook
 
     public static SolidColorBrush None { get; } = new(Color.FromArgb(0, 0, 0, 0));
 
+    /// <summary>"Like old Windows": the selection of File Explorer's lists, pale blue with a blue frame.</summary>
+    public static void UseExplorer()
+    {
+        Fill.Color = Color.FromArgb(0xff, 0xcc, 0xe8, 0xff);
+        Border.Color = Color.FromArgb(0xff, 0x99, 0xd1, 0xff);
+    }
+
     public static void Update(Color accent, bool dark)
     {
         Fill.Color = Color.FromArgb(dark ? (byte)0x38 : (byte)0x1f, accent.R, accent.G, accent.B);

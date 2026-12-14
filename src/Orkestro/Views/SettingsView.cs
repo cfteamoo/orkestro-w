@@ -150,11 +150,13 @@ public sealed partial class SettingsView : Grid
             if (!await _window.SaveAsync()) return;
             if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
         });
-        Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
-        {
-            S.Theme = v;
-            await SaveAndApply();
-        });
+        // "Like old Windows" is light only (Settings → Appearance → Look).
+        Combo(L.T("Settings_Theme"), ClassicLook.On ? L.T("Settings_ThemeClassic") : "",
+            new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, ClassicLook.On ? "light" : S.Theme, async v =>
+            {
+                S.Theme = v;
+                await SaveAndApply();
+            }, enabled: !ClassicLook.On);
 
         Group(L.T("Settings_Updates"));
         Hint(L.T("Settings_UpdatesHint"));
@@ -207,9 +209,16 @@ public sealed partial class SettingsView : Grid
     private void BuildAppearance()
     {
         Title(L.T("Settings_Appearance"));
+        // The look of the whole program, first (owner, 1.11): taken when the program starts.
+        Combo(L.T("Appearance_Look"), L.T("Appearance_LookHint"), new[] { ("windows11", L.T("Look_Windows11")), ("classic", L.T("Look_Classic")) }, S.UiLook, async v =>
+        {
+            S.UiLook = v;
+            if (!await _window.SaveAsync()) return;
+            if ((v == "classic") != ClassicLook.On && await Dialogs.ConfirmAsync(L.T("Appearance_Look"), L.T("Appearance_LookRestart"), L.T("Settings_RestartNow"))) App.Restart();
+        });
 
         Group(L.T("Appearance_Colors"));
-        Hint(L.T("Appearance_ColorsHint"));
+        if (!ClassicLook.On) Hint(L.T("Appearance_ColorsHint")); // about the dark theme
         AccentCombo();
         ColorCombo(L.T("Appearance_SidebarColor"), "", Look.SidebarColors, Look.SidebarSample,
             S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
@@ -225,11 +234,12 @@ public sealed partial class SettingsView : Grid
                 if (custom is not null) S.TabBarCustomColor = custom;
                 await SaveAndApply();
             });
-        Toggle(L.T("Appearance_ClassicMenu"), L.T("Appearance_ClassicMenuHint"), S.ClassicMenu, async v =>
+        // "Like old Windows": Windows' own menus, always with Orkestro Classic's items and no icons.
+        Toggle(L.T("Appearance_ClassicMenu"), ClassicLook.On ? L.T("Appearance_ClassicMenuSystem") : L.T("Appearance_ClassicMenuHint"), S.ClassicMenu || ClassicLook.On, async v =>
         {
             S.ClassicMenu = v;
             await SaveAndApply();
-        });
+        }, enabled: !ClassicLook.On);
 
         // VPN panel (owner, 0.53): its own group, right after the colours.
         Group(L.T("Appearance_VpnPanel"));
@@ -1188,9 +1198,9 @@ public sealed partial class SettingsView : Grid
 
     private static void AddRow(StackPanel rows, Border row) => FormLook.AddRow(rows, row);
 
-    private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed)
+    private void Combo(string title, string hint, IReadOnlyList<(string Value, string Text)> items, string current, Func<string, Task> changed, bool enabled = true)
     {
-        var box = new ComboBox();
+        var box = new ComboBox { IsEnabled = enabled };
         foreach (var (_, text) in items) box.Items.Add(text);
         box.SelectedIndex = Math.Max(0, items.ToList().FindIndex(i => i.Value == current));
         box.SelectionChanged += async (_, _) =>
@@ -1201,11 +1211,18 @@ public sealed partial class SettingsView : Grid
         Row(title, hint, box);
     }
 
-    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed) =>
-        Row(title, hint, FormLook.Switch(value, async on =>
+    private void Toggle(string title, string hint, bool value, Func<bool, Task> changed, bool enabled = true)
+    {
+        var control = FormLook.Switch(value, async on =>
         {
             if (!_building) await changed(on);
-        }));
+        });
+        if (!enabled)
+        {
+            foreach (var part in control.Children.OfType<Control>()) part.IsEnabled = false;
+        }
+        Row(title, hint, control);
+    }
 
     private void Number(string title, int value, int min, int max, int step, Func<int, Task> changed)
     {
