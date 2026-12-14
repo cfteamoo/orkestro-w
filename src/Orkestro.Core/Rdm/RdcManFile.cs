@@ -156,19 +156,21 @@ public static class RdcManFile
     private sealed record Creds(string? User, string? Domain, string? Password);
 
     /// <summary>
-    /// RDCMan's domain "[server]" or "[display]": the server's own (local) account, the domain being the
-    /// server's or display name. Windows itself knows no such domain; ".\user" says the same anywhere
-    /// (sent as "user" of the domain ".", <see cref="Orkestro.Core.Net.SignInName"/>). A user name that
-    /// already names its domain ("domain\user", "user@domain") is kept, without the Domain box.
+    /// An account of the server itself comes in one form: ".\user" with no domain (owner, 1.10). A dot
+    /// alone in the Domain box is easy to miss, and Orkestro, Orkestro Classic and Orkestro X all send
+    /// ".\user" as the user "user" of the domain "." (<see cref="Orkestro.Core.Net.SignInName"/>), while
+    /// the other two send a Domain box ".\" whole. RDCMan writes such an account with the domain ".",
+    /// ".\", "[server]" or "[display]" (its words for the server's or display name). A user name that
+    /// already names its domain ("domain\user", "user@domain") is kept, without the Domain box (1.8).
     /// </summary>
     private static Creds LocalAccount(Creds c)
     {
-        // A user name with its own domain (".\user", "DOMAIN\user", "user@domain"): RDCMan's Domain
-        // box is not taken — the name's domain is the one used (1.8).
         if (Orkestro.Core.Net.SignInName.HasDomain(c.User)) return c with { Domain = "" };
-        var domain = c.Domain?.Trim() ?? "";
-        if (!domain.Equals("[server]", StringComparison.OrdinalIgnoreCase) && !domain.Equals("[display]", StringComparison.OrdinalIgnoreCase))
-            return c;
+        var domain = Orkestro.Core.Net.SignInName.Domain(c.Domain);
+        var local = domain == "."
+            || domain.Equals("[server]", StringComparison.OrdinalIgnoreCase)
+            || domain.Equals("[display]", StringComparison.OrdinalIgnoreCase);
+        if (!local) return c;
         var user = c.User ?? "";
         if (user.Length > 0) user = ".\\" + user;
         return c with { User = user, Domain = "" };

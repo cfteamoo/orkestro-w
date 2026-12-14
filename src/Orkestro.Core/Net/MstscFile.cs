@@ -24,8 +24,8 @@ public static class MstscFile
         var name = OneLine(user ?? "");
         if (name.Length > 0)
         {
-            var dom = OneLine(domain ?? "");
-            text.Append("username:s:").Append(dom.Length > 0 && !name.Contains('\\') && !name.Contains('@') ? $"{dom}\\{name}" : name).Append("\r\n");
+            // The same rule as a sign-in in Orkestro: a domain in the name wins, a "\" ending the Domain box is dropped.
+            text.Append("username:s:").Append(SignInName.Joined(name, OneLine(domain ?? ""))).Append("\r\n");
         }
         return text.ToString();
     }

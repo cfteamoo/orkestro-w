@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.10
+
+- **Remote Desktop: a "\" at the end of the Domain box is a separator, not part of the domain** — ".\" is taken as ".", "CORP\" as "CORP". Such a domain went to Windows whole and the sign-in failed, and "Connect with mstsc" got the user name with two backslashes (".\\user"). The connection itself stays as it is.
+- **Import from Remote Desktop Connection Manager: an account of the server itself always comes in as ".\user" with no domain** — also when RDCMan has the domain ".", ".\", "[server]" or "[display]". A dot alone in the Domain box was easy to miss; ".\user" is sent to Windows as the user "user" of the domain ".", the same in Orkestro Classic and Orkestro X. Importing the same file into the same folder again brings connections imported before to this form. Other domains come in as they are.
+
 ## 1.9
 
 - **"Connect again (new session)" only for SSH connections**, as in Orkestro Classic. A second Remote Desktop session of the same user took the first one over, so the item is gone from Remote Desktop and FTP connections.

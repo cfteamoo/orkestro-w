@@ -146,6 +146,9 @@ public class RdcManTests
             {Server("pc-5.example.test", "Администратор", "ROMASHKA")}
             {Server("pc-6.example.test", ".\\Администратор", ".")}
             {Server("pc-7.example.test", "ROMASHKA\\ivan.test", "OTHER")}
+            {Server("pc-8.example.test", "Администратор", ".")}
+            {Server("pc-9.example.test", "operator", ".\\")}
+            {Server("pc-10.example.test", "ivan.test", "ROMASHKA")}
               </file>
             </RDCMan>
             """;
@@ -162,6 +165,9 @@ public class RdcManTests
         Assert.Equal("Администратор | ROMASHKA", Sign("pc-5.example.test"));
         Assert.Equal(".\\Администратор | ", Sign("pc-6.example.test"));
         Assert.Equal("ROMASHKA\\ivan.test | ", Sign("pc-7.example.test"));
+        Assert.Equal(".\\Администратор | ", Sign("pc-8.example.test"));
+        Assert.Equal(".\\operator | ", Sign("pc-9.example.test"));
+        Assert.Equal("ivan.test | ROMASHKA", Sign("pc-10.example.test"));
     }
 
     [Fact]
