@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.13
+
+- **Settings → Appearance → VPN panel: "Panel colour" comes first**, then "Style".
+
 ## 1.12
 
 - **Settings → Appearance → Interface**: "Optimal", the sizes of Orkestro Classic's connection and settings windows (smaller text, rows and buttons), now out of the box; or "Like Windows", Windows' own sizes as until now. The row is right before the toolbar's.
