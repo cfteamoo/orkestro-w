@@ -408,8 +408,7 @@ public sealed partial class MainWindow : Window
         if (!_store.IsOpen) return;
         var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
         var dark = Root.ActualTheme == ElementTheme.Dark;
-        var chosen = Look.AccentHex(Settings.AccentColor, Settings.AccentCustomColor);
-        SelectionLook.Update(chosen is null ? accent : Hex(chosen), dark);
+        SelectionLook.Update(accent, dark);
         var s = Settings;
         var look = $"{s.ListFontSize}|{s.ListFontWeight}|{s.ListRowHeight}|{s.ListIconSize}|{s.IconColorMode}|{s.IconColor}|{s.IconCustomColor}|{dark}|{accent}|"
             + string.Join('|', new[] { "folder", "rdp", "ssh", "ftp" }.Select(k => $"{s.TypeColor(k)}{s.TypeCustomColor(k)}"));

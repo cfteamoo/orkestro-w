@@ -352,7 +352,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_Forget" xml:space="preserve"><value>Forget</value></data>
   <data name="Editor_Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Appearance_WindowSizes" xml:space="preserve"><value>Interface</value></data>
-  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>The connection and settings windows: text, tabs, rows and buttons. “Optimal” is smaller and denser, with no blue bar at the chosen section. Changes at once.</value></data>
+  <data name="Appearance_WindowSizesHint" xml:space="preserve"><value>The connection and settings windows: text, tabs, rows and buttons. “Optimal” is smaller and denser. Changes at once.</value></data>
   <data name="WindowSizes_Standard" xml:space="preserve"><value>Like Windows</value></data>
   <data name="WindowSizes_Classic" xml:space="preserve"><value>Optimal</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>
@@ -420,8 +420,6 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Editor_NoVpns" xml:space="preserve"><value>Windows has no VPN connections (Settings → Network → VPN).</value></data>
   <data name="Appearance_Colors" xml:space="preserve"><value>Colours</value></data>
   <data name="Appearance_ColorsHint" xml:space="preserve"><value>In the dark theme the sidebar stays dark, and a coloured tab bar takes a darker shade.</value></data>
-  <data name="Appearance_Accent" xml:space="preserve"><value>Accent colour</value></data>
-  <data name="Appearance_AccentRestart" xml:space="preserve"><value>Switches, check boxes, the selection and the main buttons take the new colour after a restart.</value></data>
   <data name="Color_system" xml:space="preserve"><value>As in Windows</value></data>
   <data name="Color_graphite" xml:space="preserve"><value>Graphite</value></data>
   <data name="Appearance_Text" xml:space="preserve"><value>Text</value></data>

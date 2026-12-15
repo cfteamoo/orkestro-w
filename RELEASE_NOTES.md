@@ -1,5 +1,20 @@
 # Release notes
 
+## 1.12
+
+- **Settings → Appearance → Interface**: "Optimal", the sizes of Orkestro Classic's connection and settings windows (smaller text, rows and buttons), now out of the box; or "Like Windows", Windows' own sizes as until now. The row is right before the toolbar's.
+- **The settings are fewer**: "Classic menus" is gone (the ☰ and right-click menus are always Orkestro Classic's, as they were out of the box), and so is "Accent colour" (always Windows' own).
+- **The chosen section of the settings looks like the chosen row everywhere else**: a pale accent fill with an accent border, instead of Windows' grey with a blue bar.
+- **Switches no longer "turn on" before the eyes** when a settings page, a connection's window or the VPN panel opens.
+- **Check boxes are smaller**: 16 px instead of Windows' 20.
+- **Settings → Backups opens at once**: the backups are checked in the background after the program opens, and each check is kept until it closes.
+- **Remote Desktop: the warning about the server's certificate opens in the middle of the connection's area**, not in the top left corner, and so do the client's other windows.
+
+## 1.12-beta4
+
+- **The "Accent colour" setting is gone**: the accent is always Windows' own. A colour chosen before gives way to Windows' (its field stays in the file).
+- **The chosen section of the settings looks like the chosen row everywhere else**: a pale accent fill with an accent border, in both Interface choices. It was Windows' grey, with a blue bar under "Like Windows".
+
 ## 1.12-beta3
 
 - **Remote Desktop: the warning about the server's certificate opens in the middle of the connection's area** (with Check the certificate on), and so do the client's other windows. It opened in the top left corner: the session's window, by which the client places its windows, was put over the tab only after signing in; while connecting it was a small hidden window in the screen's corner. It is now over the tab from the start (hidden until the session is there). A window moved by hand stays where it was put.

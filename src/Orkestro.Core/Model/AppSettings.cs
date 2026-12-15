@@ -235,18 +235,8 @@ public sealed class AppSettings(JsonObject json)
 
     // ---- Accent, icon colours, updates (this app's own fields unless said) ----
 
-    /// <summary>The accent colour: system (Windows' own), a colour of the palette (blue … graphite) or custom.</summary>
-    public string AccentColor
-    {
-        get => S("accentColor", "system");
-        set => Json["accentColor"] = value;
-    }
-
-    public string AccentCustomColor
-    {
-        get => S("accentCustomColor", "");
-        set => Json["accentCustomColor"] = value;
-    }
+    // The accent colour is always Windows' own (1.12-beta4: the "Accent colour" setting is gone; a file's
+    // accentColor / accentCustomColor fields stay as they are).
 
     /// <summary>Icon colour of the list in one colour (Orkestro Classic's field): a palette index, -1 the accent, -2 the custom colour, -3 the standard grey. Blue (0) out of the box (owner, 1.2).</summary>
     public int IconColor

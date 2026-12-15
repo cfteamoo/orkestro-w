@@ -55,12 +55,11 @@ public sealed partial class SettingsView : Grid
         ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Settings → Appearance → Interface → "Optimal" (Orkestro Classic's sizes): its page margins (24 at the
-        // sides, 16 above) and no blue bar at the chosen section (a soft grey only).
-        if (FormLook.Compact)
-        {
-            _panel.Padding = new Thickness(24, 2, 24, 24);
-            _nav.Resources["ListViewItemSelectionIndicatorVisualEnabled"] = false;
-        }
+        // sides, 16 above).
+        if (FormLook.Compact) _panel.Padding = new Thickness(24, 2, 24, 24);
+        // The chosen section as the chosen row everywhere else (owner, 1.12-beta4: it was Windows' grey, with a blue
+        // bar): a pale accent fill and an accent border, drawn by the rows themselves; no bar.
+        SelectionLook.ApplyToList(_nav.Resources);
         var left = new StackPanel { Padding = new Thickness(4, 0, 4, 12) };
         left.Children.Add(_nav);
         Children.Add(left);
@@ -80,6 +79,12 @@ public sealed partial class SettingsView : Grid
         AddNav(Section.About, "", L.T("Settings_NavAbout"));
         _nav.SelectionChanged += (_, _) =>
         {
+            foreach (var item in _nav.Items.OfType<ListViewItem>())
+            {
+                if (item.Content is not Border row) continue;
+                row.Background = item.IsSelected ? SelectionLook.Fill : SelectionLook.None;
+                row.BorderBrush = item.IsSelected ? SelectionLook.Border : SelectionLook.None;
+            }
             if (_nav.SelectedItem is ListViewItem { Tag: Section s })
             {
                 _section = s;
@@ -107,11 +112,31 @@ public sealed partial class SettingsView : Grid
 
     private void AddNav(Section section, IconElement icon, string text)
     {
-        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FormLook.Compact ? 10 : 12 };
+        var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = FormLook.Compact ? 10 : 12, VerticalAlignment = VerticalAlignment.Center };
         content.Children.Add(icon);
         content.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
-        var item = new ListViewItem { Content = content, Tag = section, MinHeight = 34, Height = 34 };
-        if (FormLook.Compact) item.Padding = new Thickness(10, 0, 10, 0);
+        // The row draws its selection (see the constructor), where Windows draws its hover: 4 in from the sides,
+        // 2 from the top and bottom; the words stay where they were (16 or "Optimal" 10 from the edge).
+        var row = new Border
+        {
+            Child = content,
+            Margin = new Thickness(4, 2, 4, 2),
+            Padding = FormLook.Compact ? new Thickness(6, 0, 6, 0) : new Thickness(12, 0, 8, 0),
+            CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(1),
+            Background = SelectionLook.None,
+            BorderBrush = SelectionLook.None,
+        };
+        var item = new ListViewItem
+        {
+            Content = row,
+            Tag = section,
+            MinHeight = 34,
+            Height = 34,
+            Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalContentAlignment = VerticalAlignment.Stretch,
+        };
         _nav.Items.Add(item);
     }
 
@@ -230,7 +255,6 @@ public sealed partial class SettingsView : Grid
         Title(L.T("Settings_Appearance"));
         Group(L.T("Appearance_Colors"));
         Hint(L.T("Appearance_ColorsHint"));
-        AccentCombo();
         ColorCombo(L.T("Appearance_SidebarColor"), "", Look.SidebarColors, Look.SidebarSample,
             S.SidebarColor, S.SidebarCustomColor, async (choice, custom) =>
             {
@@ -370,21 +394,6 @@ public sealed partial class SettingsView : Grid
 
         Group(L.T("Appearance_Toolbar"));
         ToolbarButtonsCard();
-    }
-
-    /// <summary>Accent colour: Windows' own, one of the palette or a custom one; Windows takes it at start, so a restart follows.</summary>
-    private void AccentCombo()
-    {
-        var accent = new Windows.UI.ViewManagement.UISettings().GetColorValue(Windows.UI.ViewManagement.UIColorType.Accent);
-        var system = $"#{accent.R:x2}{accent.G:x2}{accent.B:x2}";
-        ColorCombo(L.T("Appearance_Accent"), "", Look.AccentColors, c => Look.AccentHex(c, "") ?? system,
-            S.AccentColor, S.AccentCustomColor, async (choice, custom) =>
-            {
-                S.AccentColor = choice;
-                if (custom is not null) S.AccentCustomColor = custom;
-                if (!await _window.SaveAsync()) return;
-                if (await Dialogs.ConfirmAsync(L.T("Appearance_Accent"), L.T("Appearance_AccentRestart"), L.T("Settings_RestartNow"))) App.Restart();
-            });
     }
 
     private static string Num(int n) => n.ToString(CultureInfo.InvariantCulture);

@@ -336,14 +336,11 @@ public class VpnPlanTests
     }
 }
 
-public class AccentTests
+public class ShadeTests
 {
     [Fact]
-    public void Accent_choices_and_shades()
+    public void Shades_go_to_white_and_black()
     {
-        Assert.Null(Orkestro.Core.Model.Look.AccentHex("system", ""));
-        Assert.Equal("#007aff", Orkestro.Core.Model.Look.AccentHex("blue", ""));
-        Assert.Equal("#123456", Orkestro.Core.Model.Look.AccentHex("custom", "#123456"));
         Assert.Equal("#ffffff", Orkestro.Core.Model.Look.Shade("#000000", 1));
         Assert.Equal("#000000", Orkestro.Core.Model.Look.Shade("#808080", -1));
     }
