@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.14-beta3
+
+- **Open Documentation reads Windows-1251 files faster**: whether a file is UTF-8 is now checked without an error for each file that isn't (each Windows-1251 file cost one).
+- **The log line tells what reading took**, summed over the threads: opening the files (when the antivirus looks at them), reading and closing them, and checking their text.
+
 ## 1.14-beta2
 
 - **Open Documentation searches faster**: every folder, at any depth, is listed on its own thread (1.14-beta1 did so only for the first level's folders, the rest one by one), files are read while folders are still being listed, and several threads work per processor core, as the search mostly waits for the disk, the network and the antivirus. A file another program keeps open is read too. The log line also tells how many folders were listed and how many threads worked.

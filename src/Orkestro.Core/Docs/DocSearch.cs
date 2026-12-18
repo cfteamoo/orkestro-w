@@ -99,8 +99,6 @@ public static class DocSearch
         return TextKind.Binary;
     }
 
-    private static readonly UTF8Encoding StrictUtf8 = new(false, true);
-
     private static Encoding? _cp1251;
 
     private static Encoding Cp1251
@@ -138,14 +136,10 @@ public static class DocSearch
         // A zero further on (past the start): not text either.
         if (bytes.AsSpan().IndexOf((byte)0) >= 0) return null;
         var skip = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
-        try
-        {
-            return StrictUtf8.GetString(bytes, skip, bytes.Length - skip);
-        }
-        catch (DecoderFallbackException)
-        {
-            return Cp1251.GetString(bytes);
-        }
+        // Checked without an error to catch (1.14-beta3: a strict decoder threw on each Windows-1251 file).
+        return System.Text.Unicode.Utf8.IsValid(bytes.AsSpan(skip))
+            ? Encoding.UTF8.GetString(bytes, skip, bytes.Length - skip)
+            : Cp1251.GetString(bytes);
     }
 
     /// <summary>
@@ -231,6 +225,9 @@ public static class DocSearch
         var wanted = new HashSet<string>(types, StringComparer.OrdinalIgnoreCase);
         var hasPassword = !string.IsNullOrEmpty(password);
         long total = 0, notHere = 0, listed = 0, read = 0, bytes = 0, walkEndTicks = 0;
+        // What reading takes, summed over the threads (1.14-beta3): opening (the antivirus looks at each file
+        // then), reading the bytes, and the check of the text.
+        long openTicks = 0, dataTicks = 0, checkTicks = 0;
         var found = new ConcurrentBag<DocFile>();
 
         bool TypeOk(ReadOnlySpan<char> name)
@@ -299,10 +296,14 @@ public static class DocSearch
         void Read(Job file)
         {
             byte[] content;
+            var started = Stopwatch.GetTimestamp();
             try
             {
                 // One open, no question about the size (it came with the folder's list), others may write it.
                 using var handle = File.OpenHandle(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, FileOptions.SequentialScan);
+                var opened = Stopwatch.GetTimestamp();
+                Interlocked.Add(ref openTicks, opened - started);
+                started = opened;
                 var buffer = new byte[file.Size];
                 var got = 0;
                 while (got < buffer.Length)
@@ -317,6 +318,24 @@ public static class DocSearch
             {
                 return;
             }
+            finally
+            {
+                var now = Stopwatch.GetTimestamp();
+                Interlocked.Add(ref dataTicks, now - started);
+                started = now;
+            }
+            try
+            {
+                Check(file, content);
+            }
+            finally
+            {
+                Interlocked.Add(ref checkTicks, Stopwatch.GetTimestamp() - started);
+            }
+        }
+
+        void Check(Job file, byte[] content)
+        {
             if (content.Length == 0 || Decode(content) is not { } text) return;
             Interlocked.Increment(ref read);
             Interlocked.Add(ref bytes, content.Length);
@@ -378,11 +397,14 @@ public static class DocSearch
         var pw = found.Count(f => f.Match == DocMatch.PasswordOnly);
         var ad = found.Count(f => f.Match == DocMatch.Address);
         var line = string.Format(CultureInfo.InvariantCulture,
-            "docs: {0} offered (password and address {1}, password only {2}, address {3}), {4} text files read ({5:0.0} MB) in {6:0.00} s, walk {7:0.00} s of {8} files in {9} folder(s), {10} folders listed, {11} threads, {12} not downloaded skipped, types: {13}",
-            files.Count, both, pw, ad, read, bytes / 1048576.0, watch.Elapsed.TotalSeconds, walked, total, roots.Count, listed, threads, notHere,
+            "docs: {0} offered (password and address {1}, password only {2}, address {3}), {4} text files read ({5:0.0} MB) in {6:0.00} s, walk {7:0.00} s of {8} files in {9} folder(s), {10} folders listed, {11} threads, reading summed over threads: open {12:0.00} s, read and close {13:0.00} s, check {14:0.00} s, {15} not downloaded skipped, types: {16}",
+            files.Count, both, pw, ad, read, bytes / 1048576.0, watch.Elapsed.TotalSeconds, walked, total, roots.Count, listed, threads,
+            Seconds(openTicks), Seconds(dataTicks), Seconds(checkTicks), notHere,
             types.Count == 0 ? "all text" : FormatTypes(types));
         return new DocSearchResult(files, atOnce, line);
     }
+
+    private static double Seconds(long stopwatchTicks) => (double)Interlocked.Read(ref stopwatchTicks) / Stopwatch.Frequency;
 
     /// <summary>The folder a file is in, from the chosen folder down; the chosen folder's own name for its own files.</summary>
     private static string FolderOf(string root, string relative)
