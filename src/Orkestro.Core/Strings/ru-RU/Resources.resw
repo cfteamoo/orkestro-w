@@ -697,4 +697,23 @@
   <data name="Backup_RestoreFileConfirm" xml:space="preserve"><value>Восстановить подключения из «{0}»?
 
 Текущий файл подключений сначала сохранится отдельной копией; выбранный файл только читается.</value></data>
+  <data name="Docs_Title" xml:space="preserve"><value>Документация</value></data>
+  <data name="Docs_Enabled" xml:space="preserve"><value>Открывать документацию сервера</value></data>
+  <data name="Docs_EnabledHint" xml:space="preserve"><value>Пункт «Открыть документацию» в меню подключения. Файл ищется по паролю сервера, затем по адресу.</value></data>
+  <data name="Docs_Subfolders" xml:space="preserve"><value>Поиск идёт и в подпапках.</value></data>
+  <data name="Docs_AddFolder" xml:space="preserve"><value>Добавить папку…</value></data>
+  <data name="Docs_Remove" xml:space="preserve"><value>Убрать</value></data>
+  <data name="Docs_Types" xml:space="preserve"><value>Расширения файлов</value></data>
+  <data name="Docs_TypesHint" xml:space="preserve"><value>Поиск идёт только в файлах с этими расширениями, через запятую: txt, md. Пусто — во всех текстовых файлах.</value></data>
+  <data name="Docs_AllText" xml:space="preserve"><value>все текстовые</value></data>
+  <data name="Docs_Change" xml:space="preserve"><value>Изменить…</value></data>
+  <data name="Docs_Open" xml:space="preserve"><value>Открыть документацию</value></data>
+  <data name="Docs_Searching" xml:space="preserve"><value>Поиск документации…</value></data>
+  <data name="Docs_NotFound" xml:space="preserve"><value>Документация не найдена</value></data>
+  <data name="Docs_NoFolders" xml:space="preserve"><value>Папки документации не заданы. Добавьте их в «Настройки → Общие».</value></data>
+  <data name="Docs_Several" xml:space="preserve"><value>Найдено несколько файлов</value></data>
+  <data name="Docs_OpenButton" xml:space="preserve"><value>Открыть</value></data>
+  <data name="Docs_Both" xml:space="preserve"><value>пароль и адрес</value></data>
+  <data name="Docs_Address" xml:space="preserve"><value>адрес</value></data>
+  <data name="Docs_PasswordOnly" xml:space="preserve"><value>только пароль</value></data>
 </root>

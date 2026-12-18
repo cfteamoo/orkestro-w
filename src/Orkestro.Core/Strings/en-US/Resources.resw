@@ -684,4 +684,23 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="Backup_RestoreFileConfirm" xml:space="preserve"><value>Restore the connections of “{0}”?
 
 The current connections file is saved as a separate copy first; the chosen file is only read.</value></data>
+  <data name="Docs_Title" xml:space="preserve"><value>Documentation</value></data>
+  <data name="Docs_Enabled" xml:space="preserve"><value>Open server documentation</value></data>
+  <data name="Docs_EnabledHint" xml:space="preserve"><value>Adds “Open Documentation” to a connection’s menu. The file is found by the server’s password, then by its address.</value></data>
+  <data name="Docs_Subfolders" xml:space="preserve"><value>Subfolders are searched too.</value></data>
+  <data name="Docs_AddFolder" xml:space="preserve"><value>Add Folder…</value></data>
+  <data name="Docs_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Docs_Types" xml:space="preserve"><value>File types</value></data>
+  <data name="Docs_TypesHint" xml:space="preserve"><value>Only files of these types are searched, separated by commas: txt, md. Empty: every text file.</value></data>
+  <data name="Docs_AllText" xml:space="preserve"><value>all text files</value></data>
+  <data name="Docs_Change" xml:space="preserve"><value>Change…</value></data>
+  <data name="Docs_Open" xml:space="preserve"><value>Open Documentation</value></data>
+  <data name="Docs_Searching" xml:space="preserve"><value>Looking for the documentation…</value></data>
+  <data name="Docs_NotFound" xml:space="preserve"><value>Documentation not found</value></data>
+  <data name="Docs_NoFolders" xml:space="preserve"><value>No documentation folders are set. Add them in Settings → General.</value></data>
+  <data name="Docs_Several" xml:space="preserve"><value>Several files found</value></data>
+  <data name="Docs_OpenButton" xml:space="preserve"><value>Open</value></data>
+  <data name="Docs_Both" xml:space="preserve"><value>password and address</value></data>
+  <data name="Docs_Address" xml:space="preserve"><value>address</value></data>
+  <data name="Docs_PasswordOnly" xml:space="preserve"><value>password only</value></data>
 </root>

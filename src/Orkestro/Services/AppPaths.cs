@@ -24,6 +24,12 @@ public static class AppPaths
     /// </summary>
     public static string BackupFolderChoiceFile => Path.Combine(OwnAppData, "backup-folder");
 
+    /// <summary>
+    /// Settings → General → Documentation (1.14), kept on this computer only: its folders are paths of this
+    /// computer (as the backup folder's).
+    /// </summary>
+    public static string DocsSettingsFile => Path.Combine(OwnAppData, "documentation.json");
+
     /// <summary>The folder chosen in Settings → Backups, or null for the default one.</summary>
     public static string? ChosenBackupFolder
     {

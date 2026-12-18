@@ -497,6 +497,8 @@ public sealed partial class MainWindow
     private MenuFlyout ClassicNodeMenu(Node node, bool writable)
     {
         var menu = new MenuFlyout();
+        // Settings → General → Documentation on: first, above Edit (owner, 1.14; connections only).
+        if (!node.IsFolder && Docs.Enabled) menu.Items.Add(Item(L.T("Docs_Open"), "", () => _ = OpenDocsAsync(node.Id)));
         menu.Items.Add(Item(L.T("Tree_Edit"), "", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
         if (node.IsFolder)

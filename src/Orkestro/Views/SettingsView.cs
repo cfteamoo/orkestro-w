@@ -43,6 +43,7 @@ public sealed partial class SettingsView : Grid
 
     /// <summary>The card the next rows go into (a heading or another block starts a new one).</summary>
     private StackPanel? _group;
+    private readonly ScrollViewer _scroll = new();
     private Section _section = Section.General;
     private bool _building;
     /// <summary>Set by <see cref="ShowAppearance"/>: once built, the page scrolls to the Interface row.</summary>
@@ -64,9 +65,9 @@ public sealed partial class SettingsView : Grid
         left.Children.Add(_nav);
         Children.Add(left);
 
-        var scroll = new ScrollViewer { Content = _panel };
-        SetColumn(scroll, 1);
-        Children.Add(scroll);
+        _scroll.Content = _panel;
+        SetColumn(_scroll, 1);
+        Children.Add(_scroll);
 
         AddNav(Section.General, "", L.T("Settings_General"));
         AddNav(Section.Appearance, "\uE790", L.T("Settings_Appearance"));
@@ -215,6 +216,122 @@ public sealed partial class SettingsView : Grid
             await _window.SaveAsync();
         });
         Row(L.T("Settings_CheckNow"), "", MakeButton(L.T("Settings_CheckButton"), true, () => _window.CheckUpdatesAsync(manual: true)));
+
+        BuildDocs();
+    }
+
+    /// <summary>
+    /// Settings → General → Documentation, last (owner, 1.14; as in Orkestro X): "Open Documentation" in a
+    /// connection's menu, the folders to search and the file types. Kept on this computer only; each
+    /// change counts at once.
+    /// </summary>
+    private void BuildDocs()
+    {
+        var docs = _window.Docs;
+        void Changed()
+        {
+            _window.SaveDocs();
+            RebuildKeepingPlace();
+        }
+        Group(L.T("Docs_Title"));
+        Toggle(L.T("Docs_Enabled"), L.T("Docs_EnabledHint"), docs.Enabled, on =>
+        {
+            docs.Enabled = on;
+            Changed();
+            return Task.CompletedTask;
+        });
+        if (!docs.Enabled) return;
+        foreach (var folder in docs.Folders)
+        {
+            var path = folder;
+            RowElement(FolderRow(path, MakeButton(L.T("Docs_Remove"), true, () =>
+            {
+                docs.RemoveFolder(path);
+                Changed();
+                return Task.CompletedTask;
+            })));
+        }
+        var add = MakeButton(L.T("Docs_AddFolder"), true, () =>
+        {
+            var any = false;
+            foreach (var picked in FolderDialog.PickFolders(_window.Hwnd)) any |= docs.AddFolder(picked);
+            if (any) Changed();
+            return Task.CompletedTask;
+        });
+        var under = new TextBlock { Text = L.T("Docs_Subfolders"), Style = FormLook.Styled("OrkHint"), TextWrapping = TextWrapping.Wrap };
+        FormLook.HintLook(under);
+        var stack = new StackPanel { Spacing = FormLook.Compact ? 5 : 4 };
+        stack.Children.Add(add);
+        stack.Children.Add(under);
+        RowElement(new Border
+        {
+            Child = stack,
+            Padding = FormLook.Compact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 6, 16, 7),
+            MinHeight = FormLook.RowHeight,
+        });
+        // A line with the value and Change… (a box right in the settings took the cursor on each opening, on the Mac).
+        var value = new TextBlock
+        {
+            Text = docs.Types.Length > 0 ? docs.Types : L.T("Docs_AllText"),
+            Opacity = 0.7,
+            FontSize = FormLook.TextSize,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var change = MakeButton(L.T("Docs_Change"), true, async () =>
+        {
+            if (await Dialogs.TextAsync(L.T("Docs_Types"), L.T("Docs_TypesHint"), docs.Types, L.T("Common_Save"), _ => null) is not { } typed) return;
+            docs.Types = typed;
+            Changed();
+        });
+        var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        right.Children.Add(value);
+        right.Children.Add(change);
+        Row(L.T("Docs_Types"), L.T("Docs_TypesHint"), right);
+    }
+
+    /// <summary>A documentation folder: the folder icon and its path, Remove at the right.</summary>
+    private static Border FolderRow(string path, Button remove)
+    {
+        var grid = new Grid { ColumnSpacing = 9 };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var icon = ConnectionIcons.Icon(ConnectionIcons.Folder, 16);
+        icon.VerticalAlignment = VerticalAlignment.Center;
+        grid.Children.Add(icon);
+        var words = new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
+        ToolTipService.SetToolTip(words, path);
+        Grid.SetColumn(words, 1);
+        grid.Children.Add(words);
+        remove.VerticalAlignment = VerticalAlignment.Center;
+        Grid.SetColumn(remove, 2);
+        grid.Children.Add(remove);
+        return new Border
+        {
+            Child = grid,
+            Padding = FormLook.Compact ? new Thickness(12, 6, 12, 6) : new Thickness(16, 6, 16, 7),
+            MinHeight = FormLook.RowHeight,
+        };
+    }
+
+    /// <summary>A row of the current card that is not a name-and-control row.</summary>
+    private void RowElement(Border row)
+    {
+        if (_group is null)
+        {
+            _group = new StackPanel();
+            _panel.Children.Add(GroupCard(_group));
+        }
+        AddRow(_group, row);
+    }
+
+    /// <summary>The page built again where it was scrolled to (a row shown or taken away).</summary>
+    private void RebuildKeepingPlace()
+    {
+        var offset = _scroll.VerticalOffset;
+        Build();
+        _scroll.UpdateLayout();
+        _scroll.ChangeView(null, offset, null, true);
     }
 
     /// <summary>Settings → VPN: what to do with the VPNs sessions go through (a folder chooses its VPN).</summary>
