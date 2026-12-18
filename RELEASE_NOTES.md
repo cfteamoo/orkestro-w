@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.14-beta4
+
+- **"Looking for the documentation…" shows only when a search takes over half a second** (it showed on nearly every search, as Windows' antivirus looks at each file opened).
+- **The log keeps one short line per search**: how many files were found and how long it took. The detailed numbers of the betas are gone.
+
 ## 1.14-beta3
 
 - **Open Documentation reads Windows-1251 files faster**: whether a file is UTF-8 is now checked without an error for each file that isn't (each Windows-1251 file cost one).

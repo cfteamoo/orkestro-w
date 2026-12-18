@@ -18,8 +18,8 @@ public enum DocMatch
 public sealed record DocFile(string Path, string Folder, DateTime ModifiedUtc, DocMatch Match);
 
 /// <summary>
-/// What a search found: the files to offer (in order), whether the only one opens at once, and the
-/// numbers for the log (no names, no password).
+/// What a search found: the files to offer (in order), whether the only one opens at once, and its line
+/// for the log (how many and how long; no names, no password).
 /// </summary>
 public sealed record DocSearchResult(IReadOnlyList<DocFile> Files, bool OpenAtOnce, string LogLine);
 
@@ -224,10 +224,6 @@ public static class DocSearch
         var roots = Roots(folders);
         var wanted = new HashSet<string>(types, StringComparer.OrdinalIgnoreCase);
         var hasPassword = !string.IsNullOrEmpty(password);
-        long total = 0, notHere = 0, listed = 0, read = 0, bytes = 0, walkEndTicks = 0;
-        // What reading takes, summed over the threads (1.14-beta3): opening (the antivirus looks at each file
-        // then), reading the bytes, and the check of the text.
-        long openTicks = 0, dataTicks = 0, checkTicks = 0;
         var found = new ConcurrentBag<DocFile>();
 
         bool TypeOk(ReadOnlySpan<char> name)
@@ -243,27 +239,19 @@ public static class DocSearch
         var folderJobs = new ConcurrentQueue<Job>();
         var fileJobs = new ConcurrentQueue<Job>();
         var permits = new SemaphoreSlim(0);
-        long pending = 0, foldersPending = 0;
+        long pending = 0;
         var threads = Threads;
 
         void Add(Job job)
         {
             Interlocked.Increment(ref pending);
-            if (job.IsFolder)
-            {
-                Interlocked.Increment(ref foldersPending);
-                folderJobs.Enqueue(job);
-            }
-            else
-            {
-                fileJobs.Enqueue(job);
-            }
+            if (job.IsFolder) folderJobs.Enqueue(job);
+            else fileJobs.Enqueue(job);
             permits.Release();
         }
 
         void List(Job folder)
         {
-            Interlocked.Increment(ref listed);
             var options = new EnumerationOptions
             {
                 RecurseSubdirectories = false,
@@ -277,13 +265,7 @@ public static class DocSearch
                 // Size and attributes come with the entry: no question to the disk per file.
                 var hidden = e.FileName.StartsWith('.') || (e.Attributes & FileAttributes.Hidden) != 0;
                 if (e.IsDirectory) return hidden ? null : new Job(folder.Root, e.ToFullPath(), 0, default, true);
-                Interlocked.Increment(ref total);
-                if (hidden || !TypeOk(e.FileName)) return null;
-                if ((e.Attributes & NotHere) != 0)
-                {
-                    Interlocked.Increment(ref notHere);
-                    return null;
-                }
+                if (hidden || !TypeOk(e.FileName) || (e.Attributes & NotHere) != 0) return null;
                 if (e.Length < 1 || e.Length > MaxSize) return null;
                 return new Job(folder.Root, e.ToFullPath(), e.Length, e.LastWriteTimeUtc.UtcDateTime, false);
             }, options);
@@ -296,14 +278,10 @@ public static class DocSearch
         void Read(Job file)
         {
             byte[] content;
-            var started = Stopwatch.GetTimestamp();
             try
             {
                 // One open, no question about the size (it came with the folder's list), others may write it.
                 using var handle = File.OpenHandle(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, FileOptions.SequentialScan);
-                var opened = Stopwatch.GetTimestamp();
-                Interlocked.Add(ref openTicks, opened - started);
-                started = opened;
                 var buffer = new byte[file.Size];
                 var got = 0;
                 while (got < buffer.Length)
@@ -318,27 +296,7 @@ public static class DocSearch
             {
                 return;
             }
-            finally
-            {
-                var now = Stopwatch.GetTimestamp();
-                Interlocked.Add(ref dataTicks, now - started);
-                started = now;
-            }
-            try
-            {
-                Check(file, content);
-            }
-            finally
-            {
-                Interlocked.Add(ref checkTicks, Stopwatch.GetTimestamp() - started);
-            }
-        }
-
-        void Check(Job file, byte[] content)
-        {
             if (content.Length == 0 || Decode(content) is not { } text) return;
-            Interlocked.Increment(ref read);
-            Interlocked.Add(ref bytes, content.Length);
             var relative = Path.GetRelativePath(file.Root, file.Path);
             var byPassword = hasPassword && text.Contains(password!, StringComparison.Ordinal);
             var byAddress = HasAddress(text, address) || HasAddress(relative, address);
@@ -372,7 +330,6 @@ public static class DocSearch
                 }
                 finally
                 {
-                    if (job.IsFolder && Interlocked.Decrement(ref foldersPending) == 0) Interlocked.Exchange(ref walkEndTicks, watch.ElapsedTicks);
                     if (Interlocked.Decrement(ref pending) == 0) permits.Release(threads); // every thread leaves
                 }
             }
@@ -390,21 +347,12 @@ public static class DocSearch
             foreach (var w in workers) w.Join();
         }
         cancel.ThrowIfCancellationRequested();
-        var walked = (double)Interlocked.Read(ref walkEndTicks) / Stopwatch.Frequency;
 
         var (files, atOnce) = Choose(found);
-        var both = found.Count(f => f.Match == DocMatch.PasswordAndAddress);
-        var pw = found.Count(f => f.Match == DocMatch.PasswordOnly);
-        var ad = found.Count(f => f.Match == DocMatch.Address);
-        var line = string.Format(CultureInfo.InvariantCulture,
-            "docs: {0} offered (password and address {1}, password only {2}, address {3}), {4} text files read ({5:0.0} MB) in {6:0.00} s, walk {7:0.00} s of {8} files in {9} folder(s), {10} folders listed, {11} threads, reading summed over threads: open {12:0.00} s, read and close {13:0.00} s, check {14:0.00} s, {15} not downloaded skipped, types: {16}",
-            files.Count, both, pw, ad, read, bytes / 1048576.0, watch.Elapsed.TotalSeconds, walked, total, roots.Count, listed, threads,
-            Seconds(openTicks), Seconds(dataTicks), Seconds(checkTicks), notHere,
-            types.Count == 0 ? "all text" : FormatTypes(types));
+        // The log: how many and how long only (owner, 1.14-beta4; the measurements of the betas are done).
+        var line = string.Format(CultureInfo.InvariantCulture, "docs: {0} found in {1:0.00} s", files.Count, watch.Elapsed.TotalSeconds);
         return new DocSearchResult(files, atOnce, line);
     }
-
-    private static double Seconds(long stopwatchTicks) => (double)Interlocked.Read(ref stopwatchTicks) / Stopwatch.Frequency;
 
     /// <summary>The folder a file is in, from the chosen folder down; the chosen folder's own name for its own files.</summary>
     private static string FolderOf(string root, string relative)

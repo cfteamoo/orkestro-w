@@ -47,10 +47,11 @@ public sealed partial class MainWindow
         var address = node.Host;
         var types = DocSearch.ParseTypes(Docs.Types);
 
-        // "Looking for the documentation…" only when it takes a while.
+        // "Looking for the documentation…" only when it takes a while: half a second (owner, 1.14-beta4; 0.25 s
+        // showed it on every search, which takes about 0.3 s on Windows with its antivirus).
         var shown = false;
         var timer = DispatcherQueue.CreateTimer();
-        timer.Interval = TimeSpan.FromMilliseconds(250);
+        timer.Interval = TimeSpan.FromMilliseconds(500);
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
         {

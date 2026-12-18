@@ -230,7 +230,6 @@ public sealed class DocSearchTests : IDisposable
         var r = Find(null, "srv-deep7");
         Assert.Single(r.Files);
         Assert.EndsWith(Path.Combine("level11", "side0", "note.txt"), r.Files[0].Path);
-        Assert.Contains("61 text files read", r.LogLine);
     }
 
     [Fact]
@@ -241,7 +240,7 @@ public sealed class DocSearchTests : IDisposable
         Assert.DoesNotContain("Top#Secret", r.LogLine);
         Assert.DoesNotContain("secret-name", r.LogLine);
         Assert.DoesNotContain("srv-log1", r.LogLine);
-        Assert.Contains("1 text files read", r.LogLine);
+        Assert.Matches(@"^docs: 1 found in \d+\.\d\d s$", r.LogLine);
     }
 
     [Fact]
