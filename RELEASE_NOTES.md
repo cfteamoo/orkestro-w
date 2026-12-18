@@ -1,5 +1,12 @@
 # Release notes
 
+## 1.14
+
+- **Open Documentation** (as in Orkestro X 1.1): turn on Settings → General → Documentation → "Open server documentation" and add the folders where your servers' text files are. A connection's menu then begins with "Open Documentation": it finds the connection's file in those folders and their subfolders by the connection's saved password, then by its address (in the file's text and in its folder and file names), and opens it in the program Windows has for its type (Notepad when there is none). When several files are found, a list shows what each one has: password and address, address, or password only.
+- Files of the chosen types are searched (txt, md out of the box; empty: every text file), up to 1 MB, in UTF-8, UTF-16 or Windows-1251; hidden files and files not downloaded from the cloud are left out. Several folders can be added at once.
+- Every search starts anew: nothing is kept between searches, and the log gets one line with the number of files found and the time, never the password or file names. The folders and types are kept on this computer only, not in the connections file.
+- The search reads thousands of files in a fraction of a second: folders at any depth and files are handled side by side on many threads.
+
 ## 1.14-beta4
 
 - **"Looking for the documentation…" shows only when a search takes over half a second** (it showed on nearly every search, as Windows' antivirus looks at each file opened).
