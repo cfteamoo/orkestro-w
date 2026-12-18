@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.14-beta2
+
+- **Open Documentation searches faster**: every folder, at any depth, is listed on its own thread (1.14-beta1 did so only for the first level's folders, the rest one by one), files are read while folders are still being listed, and several threads work per processor core, as the search mostly waits for the disk, the network and the antivirus. A file another program keeps open is read too. The log line also tells how many folders were listed and how many threads worked.
+
 ## 1.14-beta1
 
 - **Open Documentation** (as in Orkestro X 1.1): with Settings → General → Documentation → "Open server documentation" on, a connection's menu begins with "Open Documentation". It finds the connection's text file in the chosen folders and their subfolders, by the connection's saved password, then by its address (in the file's text and in its folder and file names), and opens it in the program Windows has for its type (Notepad when there is none). Several files: a list to choose from, with what each has. Files of the chosen types (txt, md out of the box; empty: every text file), up to 1 MB, in UTF-8, UTF-16 or Windows-1251; hidden files and files not downloaded from the cloud are left out. Nothing is kept between searches; the log gets one line of numbers per search, never the password or file names. The folders and types are kept on this computer only, not in the connections file.

@@ -169,9 +169,6 @@ public static class DocSearch
 
     private static bool IsWordChar(char c) => c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9');
 
-    /// <summary>A file that passed the choice by type, size and attributes.</summary>
-    private sealed record Candidate(string Path, string Root, long Size, DateTime ModifiedUtc);
-
     // Windows: a file that is only in the cloud (OneDrive and the like): reading it would download it.
     private const FileAttributes RecallOnOpen = (FileAttributes)0x00040000;
     private const FileAttributes RecallOnDataAccess = (FileAttributes)0x00400000;
@@ -210,8 +207,21 @@ public static class DocSearch
     }
 
     /// <summary>
+    /// How many threads walk and read (1.14-beta2): the work is mostly waiting for the disk, the network or
+    /// the antivirus's look at each opened file, so several per core; the thread pool would add them too late
+    /// for a search of a fraction of a second (1.14-beta1: as many as cores, walk 0.2 s, read 0.25 s).
+    /// </summary>
+    public static int Threads => Math.Clamp(Environment.ProcessorCount * 4, 8, 64);
+
+    /// <summary>A folder to list or a file to read, for the threads of a search.</summary>
+    private readonly record struct Job(string Root, string Path, long Size, DateTime ModifiedUtc, bool IsFolder);
+
+    /// <summary>
     /// Finds the documentation of a connection: <paramref name="password"/> (exact; null or empty: none saved)
     /// and <paramref name="address"/> (in a file's text and in its path from the chosen folder down).
+    /// Every folder, at any depth, is a job of its own, and every file found is read at once, side by side
+    /// with the folders still being listed (1.14-beta2; 1.14-beta1 walked only the first level's folders side
+    /// by side, and read after the walk).
     /// </summary>
     public static DocSearchResult Search(IEnumerable<string> folders, IReadOnlyList<string> types, string? password, string address, CancellationToken cancel = default)
     {
@@ -219,8 +229,9 @@ public static class DocSearch
         address = address.Trim();
         var roots = Roots(folders);
         var wanted = new HashSet<string>(types, StringComparer.OrdinalIgnoreCase);
-        long total = 0, notHere = 0;
-        var candidates = new ConcurrentBag<Candidate>();
+        var hasPassword = !string.IsNullOrEmpty(password);
+        long total = 0, notHere = 0, listed = 0, read = 0, bytes = 0, walkEndTicks = 0;
+        var found = new ConcurrentBag<DocFile>();
 
         bool TypeOk(ReadOnlySpan<char> name)
         {
@@ -230,95 +241,145 @@ public static class DocSearch
             return ext.Length == 0 || !NotText.Contains(ext.ToString());
         }
 
-        void Walk(string root, string dir, bool recurse)
+        // Folders before files, so the files to read are found early; a permit per job, all ended when the
+        // last job is done.
+        var folderJobs = new ConcurrentQueue<Job>();
+        var fileJobs = new ConcurrentQueue<Job>();
+        var permits = new SemaphoreSlim(0);
+        long pending = 0, foldersPending = 0;
+        var threads = Threads;
+
+        void Add(Job job)
         {
+            Interlocked.Increment(ref pending);
+            if (job.IsFolder)
+            {
+                Interlocked.Increment(ref foldersPending);
+                folderJobs.Enqueue(job);
+            }
+            else
+            {
+                fileJobs.Enqueue(job);
+            }
+            permits.Release();
+        }
+
+        void List(Job folder)
+        {
+            Interlocked.Increment(ref listed);
             var options = new EnumerationOptions
             {
-                RecurseSubdirectories = recurse,
+                RecurseSubdirectories = false,
                 IgnoreInaccessible = true,
                 AttributesToSkip = 0,
                 ReturnSpecialDirectories = false,
                 BufferSize = 64 * 1024,
             };
-            var files = new FileSystemEnumerable<Candidate?>(dir, (ref FileSystemEntry e) =>
+            var entries = new FileSystemEnumerable<Job?>(folder.Path, (ref FileSystemEntry e) =>
             {
                 // Size and attributes come with the entry: no question to the disk per file.
+                var hidden = e.FileName.StartsWith('.') || (e.Attributes & FileAttributes.Hidden) != 0;
+                if (e.IsDirectory) return hidden ? null : new Job(folder.Root, e.ToFullPath(), 0, default, true);
                 Interlocked.Increment(ref total);
-                if (e.FileName.StartsWith('.') || (e.Attributes & FileAttributes.Hidden) != 0) return null;
-                if (!TypeOk(e.FileName)) return null;
+                if (hidden || !TypeOk(e.FileName)) return null;
                 if ((e.Attributes & NotHere) != 0)
                 {
                     Interlocked.Increment(ref notHere);
                     return null;
                 }
                 if (e.Length < 1 || e.Length > MaxSize) return null;
-                return new Candidate(e.ToFullPath(), root, e.Length, e.LastWriteTimeUtc.UtcDateTime);
-            }, options)
+                return new Job(folder.Root, e.ToFullPath(), e.Length, e.LastWriteTimeUtc.UtcDateTime, false);
+            }, options);
+            foreach (var job in entries)
             {
-                ShouldIncludePredicate = (ref FileSystemEntry e) => !e.IsDirectory,
-                ShouldRecursePredicate = (ref FileSystemEntry e) => !e.FileName.StartsWith('.') && (e.Attributes & FileAttributes.Hidden) == 0,
-            };
-            foreach (var c in files)
-            {
-                cancel.ThrowIfCancellationRequested();
-                if (c is not null) candidates.Add(c);
+                if (job is { } j) Add(j);
             }
         }
 
-        // Each chosen folder's own files, then its subfolders side by side on every core.
-        var subfolders = new List<(string Root, string Dir)>();
-        foreach (var root in roots)
-        {
-            Walk(root, root, recurse: false);
-            try
-            {
-                foreach (var d in new DirectoryInfo(root).EnumerateDirectories("*", new EnumerationOptions { IgnoreInaccessible = true, AttributesToSkip = 0 }))
-                {
-                    if (d.Name.StartsWith('.') || (d.Attributes & FileAttributes.Hidden) != 0) continue;
-                    subfolders.Add((root, d.FullName));
-                }
-            }
-            catch (Exception) when (!cancel.IsCancellationRequested)
-            {
-                // A folder that can't be listed has nothing to give.
-            }
-        }
-        Parallel.ForEach(subfolders, new ParallelOptions { CancellationToken = cancel }, s => Walk(s.Root, s.Dir, recurse: true));
-        var walked = watch.Elapsed.TotalSeconds;
-
-        // Each file read once, side by side.
-        long read = 0, bytes = 0;
-        var found = new ConcurrentBag<DocFile>();
-        var hasPassword = !string.IsNullOrEmpty(password);
-        Parallel.ForEach(candidates, new ParallelOptions { CancellationToken = cancel }, c =>
+        void Read(Job file)
         {
             byte[] content;
             try
             {
-                content = File.ReadAllBytes(c.Path);
+                // One open, no question about the size (it came with the folder's list), others may write it.
+                using var handle = File.OpenHandle(file.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, FileOptions.SequentialScan);
+                var buffer = new byte[file.Size];
+                var got = 0;
+                while (got < buffer.Length)
+                {
+                    var n = RandomAccess.Read(handle, buffer.AsSpan(got), got);
+                    if (n == 0) break;
+                    got += n;
+                }
+                content = got == buffer.Length ? buffer : buffer[..got];
             }
             catch (Exception)
             {
                 return;
             }
-            if (Decode(content) is not { } text) return;
+            if (content.Length == 0 || Decode(content) is not { } text) return;
             Interlocked.Increment(ref read);
             Interlocked.Add(ref bytes, content.Length);
-            var relative = Path.GetRelativePath(c.Root, c.Path);
+            var relative = Path.GetRelativePath(file.Root, file.Path);
             var byPassword = hasPassword && text.Contains(password!, StringComparison.Ordinal);
             var byAddress = HasAddress(text, address) || HasAddress(relative, address);
             if (!byPassword && !byAddress) return;
             var match = byPassword && byAddress ? DocMatch.PasswordAndAddress : byPassword ? DocMatch.PasswordOnly : DocMatch.Address;
-            found.Add(new DocFile(c.Path, FolderOf(c.Root, relative), c.ModifiedUtc, match));
-        });
+            found.Add(new DocFile(file.Path, FolderOf(file.Root, relative), file.ModifiedUtc, match));
+        }
+
+        void Work()
+        {
+            while (true)
+            {
+                try
+                {
+                    permits.Wait(cancel);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                if (!folderJobs.TryDequeue(out var job) && !fileJobs.TryDequeue(out job)) return; // all done
+                try
+                {
+                    if (job.IsFolder) List(job);
+                    else Read(job);
+                }
+                catch (Exception)
+                {
+                    // A folder that can't be listed or a file that can't be read has nothing to give (a thread
+                    // of its own must not end the app).
+                }
+                finally
+                {
+                    if (job.IsFolder && Interlocked.Decrement(ref foldersPending) == 0) Interlocked.Exchange(ref walkEndTicks, watch.ElapsedTicks);
+                    if (Interlocked.Decrement(ref pending) == 0) permits.Release(threads); // every thread leaves
+                }
+            }
+        }
+
+        if (roots.Count > 0)
+        {
+            foreach (var root in roots) Add(new Job(root, root, 0, default, true));
+            var workers = new Thread[threads];
+            for (var i = 0; i < threads; i++)
+            {
+                workers[i] = new Thread(Work) { IsBackground = true, Name = "documentation search" };
+                workers[i].Start();
+            }
+            foreach (var w in workers) w.Join();
+        }
+        cancel.ThrowIfCancellationRequested();
+        var walked = (double)Interlocked.Read(ref walkEndTicks) / Stopwatch.Frequency;
 
         var (files, atOnce) = Choose(found);
         var both = found.Count(f => f.Match == DocMatch.PasswordAndAddress);
         var pw = found.Count(f => f.Match == DocMatch.PasswordOnly);
         var ad = found.Count(f => f.Match == DocMatch.Address);
         var line = string.Format(CultureInfo.InvariantCulture,
-            "docs: {0} offered (password and address {1}, password only {2}, address {3}), {4} text files read ({5:0.0} MB) in {6:0.00} s, walk {7:0.00} s of {8} files in {9} folder(s), {10} not downloaded skipped, types: {11}",
-            files.Count, both, pw, ad, read, bytes / 1048576.0, watch.Elapsed.TotalSeconds, walked, total, roots.Count, notHere,
+            "docs: {0} offered (password and address {1}, password only {2}, address {3}), {4} text files read ({5:0.0} MB) in {6:0.00} s, walk {7:0.00} s of {8} files in {9} folder(s), {10} folders listed, {11} threads, {12} not downloaded skipped, types: {13}",
+            files.Count, both, pw, ad, read, bytes / 1048576.0, watch.Elapsed.TotalSeconds, walked, total, roots.Count, listed, threads, notHere,
             types.Count == 0 ? "all text" : FormatTypes(types));
         return new DocSearchResult(files, atOnce, line);
     }

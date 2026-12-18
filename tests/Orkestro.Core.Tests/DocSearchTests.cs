@@ -216,6 +216,24 @@ public sealed class DocSearchTests : IDisposable
     }
 
     [Fact]
+    public void Deep_and_uneven_folders_are_all_walked()
+    {
+        // Almost everything in one first-level folder, many levels down (1.14-beta2: every folder is a job).
+        var deep = "one";
+        for (var level = 0; level < 12; level++)
+        {
+            deep += $"/level{level}";
+            for (var i = 0; i < 5; i++) Write($"{deep}/side{i}/note.txt", i == 0 && level == 11 ? "srv-deep7" : "nothing");
+        }
+        Write("one/.hidden/deeper/note.txt", "srv-deep7");
+        Write("two/note.txt", "nothing");
+        var r = Find(null, "srv-deep7");
+        Assert.Single(r.Files);
+        Assert.EndsWith(Path.Combine("level11", "side0", "note.txt"), r.Files[0].Path);
+        Assert.Contains("61 text files read", r.LogLine);
+    }
+
+    [Fact]
     public void The_log_line_has_numbers_only()
     {
         Write("secret-name.txt", "Top#Secret srv-log1");
