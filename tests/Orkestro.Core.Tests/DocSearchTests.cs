@@ -269,3 +269,28 @@ public sealed class DocSearchTests : IDisposable
         Assert.True(kept.Enabled);
     }
 }
+
+/// <summary>"Copy Address" in the tree's menu (1.15): ":port" only when the port is not the usual one.</summary>
+public class AddressToCopyTests
+{
+    [Theory]
+    [InlineData("rdp", null, "10.0.0.5", null, "10.0.0.5")]
+    [InlineData("rdp", null, " srv-app01 ", 3390, "srv-app01:3390")]
+    [InlineData("rdp", null, "10.0.0.5", 3389, "10.0.0.5")]
+    [InlineData("ssh", null, "srv-lin02", 2222, "srv-lin02:2222")]
+    [InlineData("ssh", null, "srv-lin02", 22, "srv-lin02")]
+    [InlineData("ftp", null, "ftp.example.test", 21, "ftp.example.test")]
+    [InlineData("ftp", "implicit", "ftp.example.test", 990, "ftp.example.test")]
+    [InlineData("ftp", "implicit", "ftp.example.test", 21, "ftp.example.test:21")]
+    [InlineData("ftp", "sftp", "ftp.example.test", 22, "ftp.example.test")]
+    [InlineData("rdp", null, "2001:db8::5", 3390, "[2001:db8::5]:3390")]
+    [InlineData("rdp", null, "2001:db8::5", null, "2001:db8::5")]
+    [InlineData("rdp", null, "", 3390, "")]
+    public void The_port_only_when_it_is_not_the_usual_one(string kind, string? encryption, string host, int? port, string expected)
+    {
+        var json = new JsonObject { ["id"] = "c1", ["kind"] = kind, ["name"] = "Test", ["host"] = host };
+        if (encryption is not null) json["encryption"] = encryption;
+        if (port is not null) json["port"] = port;
+        Assert.Equal(expected, new Orkestro.Core.Model.Node(json).AddressToCopy);
+    }
+}

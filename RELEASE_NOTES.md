@@ -1,5 +1,13 @@
 # Release notes
 
+## 1.15
+
+- **A connection's right-click menu in the tree, in a new order** (as in Orkestro X 1.1): Copy user name, Copy password and the new **Copy address**; then Connect, Connect as… and the rest of connecting (Connect with mstsc for RDP; Connect (new session) and Open SFTP for SSH); Rename and Duplicate; Delete; and last Open Documentation (when turned on) and Edit…. The same for every kind of connection.
+- **Copy address** copies the address, with ":port" when the port is not the usual one of that kind of connection (RDP 3389, SSH and SFTP 22, FTP 21, FTP with implicit TLS 990); an IPv6 address with a port goes in brackets: `[2001:db8::5]:3390`.
+- SSH: "Connect again (new session)" is now **"Connect (new session)"**, and it is always in the menu, usable while a session of that connection is open.
+- A folder's menu: Edit… is last, after Delete.
+- A tab's right-click menu no longer has Copy user name, Copy password and Edit…: it keeps what is about the session — Reconnect, Send Ctrl+Alt+Del (RDP), Open SFTP (SSH), Info (RDP), Close.
+
 ## 1.14
 
 - **Open Documentation** (as in Orkestro X 1.1): turn on Settings → General → Documentation → "Open server documentation" and add the folders where your servers' text files are. A connection's menu then begins with "Open Documentation": it finds the connection's file in those folders and their subfolders by the connection's saved password, then by its address (in the file's text and in its folder and file names), and opens it in the program Windows has for its type (Notepad when there is none). When several files are found, a list shows what each one has: password and address, address, or password only.

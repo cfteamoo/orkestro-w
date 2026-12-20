@@ -493,14 +493,14 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>The right-click menu of Orkestro Classic: its items, names and keys.</summary>
+    /// <summary>
+    /// The right-click menu of a connection or a folder, in the order of Orkestro X 1.1 (owner, 1.15): what is
+    /// copied, connecting, the name, deleting, and the documentation and Edit… last. A folder: the same,
+    /// without the first two groups.
+    /// </summary>
     private MenuFlyout ClassicNodeMenu(Node node, bool writable)
     {
         var menu = new MenuFlyout();
-        // Settings → General → Documentation on: first, above Edit (owner, 1.14; connections only).
-        if (!node.IsFolder && Docs.Enabled) menu.Items.Add(Item(L.T("Docs_Open"), "", () => _ = OpenDocsAsync(node.Id)));
-        menu.Items.Add(Item(L.T("Tree_Edit"), "", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
-        menu.Items.Add(new MenuFlyoutSeparator());
         if (node.IsFolder)
         {
             menu.Items.Add(AddMenu(node.Id, writable));
@@ -513,21 +513,30 @@ public sealed partial class MainWindow
         }
         else
         {
+            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id), node.Username.Length > 0));
+            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
+            // The address, with ":port" when the port is not the usual one.
+            menu.Items.Add(Item(L.T("Tree_CopyAddress"), "", () => CopyAddress(node.Id), node.Host.Trim().Length > 0));
+            menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_Open"), "", () => OpenConnection(node.Id)));
             menu.Items.Add(Item(L.T("Tree_OpenAs"), "", () => OpenConnection(node.Id, asOther: true)));
             if (node.Kind == NodeKind.Rdp) menu.Items.Add(Item(L.T("Tree_OpenMstsc"), "", () => _ = OpenInMstscAsync(node.Id)));
-            if (node.Kind == NodeKind.Ssh && FindTab(node.Id, NodeKind.Ssh) is not null)
-                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true)));
-            if (node.Kind == NodeKind.Ssh) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
-            menu.Items.Add(new MenuFlyoutSeparator());
-            menu.Items.Add(Item(L.T("Tree_CopyUsername"), "", () => CopyUsername(node.Id), node.Username.Length > 0));
-            menu.Items.Add(Item(L.T("Tree_CopyPassword"), "", () => CopyPassword(node.Id), node.Password is not null));
+            if (node.Kind == NodeKind.Ssh)
+            {
+                // A second session: always in the menu, usable while one is open (as in Orkestro X).
+                menu.Items.Add(Item(L.T("Tree_OpenAnother"), "", () => OpenConnection(node.Id, newSession: true), FindTab(node.Id, NodeKind.Ssh) is not null));
+                menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id)));
+            }
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item(L.T("Tree_Rename"), "", "F2", () => StartRename(node.Id), writable));
             menu.Items.Add(Item(L.T("Tree_Duplicate"), "", "Ctrl+D", () => _ = DuplicateAsync(node.Id), writable));
         }
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tree_Delete"), "", "Del", () => _ = DeleteAsync(node.Id), writable));
+        menu.Items.Add(new MenuFlyoutSeparator());
+        // Settings → General → Documentation on (1.14; connections only).
+        if (!node.IsFolder && Docs.Enabled) menu.Items.Add(Item(L.T("Docs_Open"), "", () => _ = OpenDocsAsync(node.Id)));
+        menu.Items.Add(Item(L.T("Tree_Edit"), "", "Ctrl+O", () => _ = EditAsync(node.Id), writable));
         WithoutIcons(menu.Items);
         return menu;
     }
@@ -810,6 +819,16 @@ public sealed partial class MainWindow
         package.SetText(username);
         Clipboard.SetContent(package);
         ShowStatus(L.T("Toast_UsernameCopied"), InfoBarSeverity.Success);
+    }
+
+    /// <summary>"Copy Address" (1.15): the address, with ":port" when the port is not the usual one.</summary>
+    private void CopyAddress(string id)
+    {
+        if (FindNode(id) is not { } node || node.AddressToCopy is not { Length: > 0 } address) return;
+        var package = new DataPackage();
+        package.SetText(address);
+        Clipboard.SetContent(package);
+        ShowStatus(L.T("Toast_AddressCopied"), InfoBarSeverity.Success);
     }
 
     /// <summary>The password stays on the clipboard for 60 seconds, and never goes to the clipboard history.</summary>

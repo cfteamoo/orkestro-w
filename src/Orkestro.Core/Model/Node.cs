@@ -70,6 +70,22 @@ public sealed class Node(JsonObject json)
         set => Json["port"] = value;
     }
 
+    /// <summary>
+    /// "Copy Address" in the tree's menu (1.15, as in Orkestro X 1.1): the address alone while the port is
+    /// the usual one of this kind of connection, else "address:port"; an IPv6 address with a port goes in
+    /// brackets ("[2001:db8::5]:3390"), or the port could not be told from it.
+    /// </summary>
+    public string AddressToCopy
+    {
+        get
+        {
+            var address = Host.Trim();
+            if (address.Length == 0 || IsFolder || Port == DefaultPort) return address;
+            var bracketed = address.Contains(':') && !address.StartsWith('[');
+            return (bracketed ? $"[{address}]" : address) + ":" + Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
     public int DefaultPort => Kind switch
     {
         NodeKind.Rdp => 3389,

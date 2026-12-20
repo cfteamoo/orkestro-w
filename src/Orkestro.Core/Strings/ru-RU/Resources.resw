@@ -213,7 +213,7 @@
   <data name="Tree_ImportHere" xml:space="preserve"><value>Импорт в эту папку…</value></data>
   <data name="Tree_NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
   <data name="Tree_Open" xml:space="preserve"><value>Подключиться</value></data>
-  <data name="Tree_OpenAnother" xml:space="preserve"><value>Подключиться ещё раз (новая сессия)</value></data>
+  <data name="Tree_OpenAnother" xml:space="preserve"><value>Подключиться (новая сессия)</value></data>
   <data name="Tree_SortAz" xml:space="preserve"><value>Сортировка: А–Я</value></data>
   <data name="Tree_SortManual" xml:space="preserve"><value>Сортировка: вручную</value></data>
   <data name="Trust_Accept" xml:space="preserve"><value>Доверять и подключиться</value></data>
@@ -716,4 +716,6 @@
   <data name="Docs_Both" xml:space="preserve"><value>пароль и адрес</value></data>
   <data name="Docs_Address" xml:space="preserve"><value>адрес</value></data>
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>только пароль</value></data>
+  <data name="Tree_CopyAddress" xml:space="preserve"><value>Скопировать адрес</value></data>
+  <data name="Toast_AddressCopied" xml:space="preserve"><value>Адрес скопирован</value></data>
 </root>

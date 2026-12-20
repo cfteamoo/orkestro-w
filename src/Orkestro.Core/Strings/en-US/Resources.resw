@@ -208,7 +208,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Tree_ImportHere" xml:space="preserve"><value>Import into this folder…</value></data>
   <data name="Tree_NewFolderName" xml:space="preserve"><value>New folder</value></data>
   <data name="Tree_Open" xml:space="preserve"><value>Connect</value></data>
-  <data name="Tree_OpenAnother" xml:space="preserve"><value>Connect again (new session)</value></data>
+  <data name="Tree_OpenAnother" xml:space="preserve"><value>Connect (new session)</value></data>
   <data name="Tree_SortAz" xml:space="preserve"><value>Sort: A–Z</value></data>
   <data name="Tree_SortManual" xml:space="preserve"><value>Sort: manual</value></data>
   <data name="Trust_Accept" xml:space="preserve"><value>Trust and connect</value></data>
@@ -703,4 +703,6 @@ The current connections file is saved as a separate copy first; the chosen file 
   <data name="Docs_Both" xml:space="preserve"><value>password and address</value></data>
   <data name="Docs_Address" xml:space="preserve"><value>address</value></data>
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>password only</value></data>
+  <data name="Tree_CopyAddress" xml:space="preserve"><value>Copy address</value></data>
+  <data name="Toast_AddressCopied" xml:space="preserve"><value>Address copied</value></data>
 </root>

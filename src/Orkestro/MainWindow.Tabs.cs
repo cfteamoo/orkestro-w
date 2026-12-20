@@ -386,24 +386,8 @@ public sealed partial class MainWindow
             menu.Items.Add(item);
             return item;
         }
+        // What is about the session only (1.15, as in Orkestro X 1.1): copying and Edit… are in the tree's menu.
         var node = content.NodeId is { } id ? FindNode(id) : null;
-        if (node is not null && content.SignIn is { } typed)
-        {
-            // "Connect as…": what was typed for this tab, not the saved sign-in.
-            Add(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsernameText(typed.User), typed.User.Length > 0);
-            Add(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPasswordText(typed.Password), typed.Password.Length > 0);
-        }
-        else if (node is not null)
-        {
-            Add(L.T("Tree_CopyUsername"), "\uE77B", () => CopyUsername(node.Id), node.Username.Length > 0);
-            Add(L.T("Tree_CopyPassword"), "\uE8D7", () => CopyPassword(node.Id), node.Password is not null);
-        }
-        if (node is not null)
-        {
-            menu.Items.Add(new MenuFlyoutSeparator());
-            Add(L.T("Tree_Edit"), "\uE70F", () => _ = EditAsync(node.Id), !_store.ReadOnly);
-            menu.Items.Add(new MenuFlyoutSeparator());
-        }
         if (content.NodeId is not null) Add(L.T("Session_Reconnect"), "\uE72C", content.Reconnect);
         if (content is RdpSessionView rdp) Add(L.T("Tab_SendCad"), "\uE785", () => rdp.SendCtrlAltDel(menu), rdp.IsConnected);
         if (content is SshSessionView && node is not null) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id, content.SignIn)));
