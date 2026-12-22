@@ -1,0 +1,6 @@
+2026-12-22 12:46:16 [info] start 1.17-beta1
+2026-12-22 12:46:17 [info] window shown
+2026-12-22 12:46:17 [info] scroll bar of the tree: only while it scrolls
+2026-12-22 12:46:17 [info] tabs fit: on
+2026-12-22 12:46:17 [info] master password: remembered key Opened
+2026-12-22 12:46:17 [info] tree row 22 px: padding 0,0,0,0, margin 4,2,4,2, content 18 px, text 9.1 px (Tight)

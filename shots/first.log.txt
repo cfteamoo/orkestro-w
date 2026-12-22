@@ -1,0 +1,47 @@
+2026-12-22 12:43:12 [info] start 1.17-beta1
+2026-12-22 12:43:13 [info] window shown
+2026-12-22 12:43:13 [info] scroll bar of the tree: only while it scrolls
+2026-12-22 12:43:13 [info] tabs fit: on
+2026-12-22 12:43:13 [info] master password: remembered key Opened
+2026-12-22 12:43:13 [info] tree row 22 px: padding 0,0,0,0, margin 4,2,4,2, content 18 px, text 9.1 px (Tight)
+2026-12-22 12:44:11 [info] vpn: none for this connection
+2026-12-22 12:44:11 [info] files connected (none)
+2026-12-22 12:44:20 [info] ssh view 648x607
+2026-12-22 12:44:26 [info] ssh terminal 81x39
+2026-12-22 12:44:26 [info] vpn: none for this connection
+2026-12-22 12:44:43 [info] ssh connected
+2026-12-22 12:44:50 [info] vpn: none for this connection
+2026-12-22 12:44:50 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-22 12:44:50 [info] active look: a session has the keyboard, the window stays active (from another app)
+2026-12-22 12:44:51 [info] rdp created in 581 ms
+2026-12-22 12:44:51 [info] rdp connect 648x607 depth 32 nla True scale 100 (with the connection)
+2026-12-22 12:44:51 [info] rdp event connecting
+2026-12-22 12:44:52 [info] rdp event disconnected 2055, extended 0
+2026-12-22 12:44:52 [info] rdp disconnected 2055, extended 0
+2026-12-22 12:44:53 [info] rdp end: WrongPassword, RdpEnd_WrongPassword
+2026-12-22 12:44:59 [info] tree: double click on a server whose session has ended, its end screen's button
+2026-12-22 12:44:59 [info] vpn: none for this connection
+2026-12-22 12:44:59 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-22 12:44:59 [info] rdp created in 9 ms
+2026-12-22 12:44:59 [info] rdp connect 648x607 depth 32 nla True scale 100 (with the connection)
+2026-12-22 12:44:59 [info] rdp event connecting
+2026-12-22 12:44:59 [info] rdp event connected
+2026-12-22 12:44:59 [info] rdp window 648x607, desktop 648x607, selected
+2026-12-22 12:45:00 [info] rdp event login complete
+2026-12-22 12:45:38 [info] tab press: tab 1 of 3
+2026-12-22 12:45:39 [info] tab drag: start, tab 1 of 3
+2026-12-22 12:45:41 [info] tab drag: dropped after the last tab
+2026-12-22 12:45:41 [info] tab drag: end Move, tab now 3 of 3
+2026-12-22 12:45:44 [info] tab press: tab 3 of 3, selected
+2026-12-22 12:45:44 [info] tab drag: start, tab 3 of 3
+2026-12-22 12:45:46 [info] tab selection while dragging: tab 0, left for the end of the drag
+2026-12-22 12:45:46 [info] tab selection while dragging: tab 2, left for the end of the drag
+2026-12-22 12:45:46 [info] tab selection while dragging: tab 1, left for the end of the drag
+2026-12-22 12:45:46 [info] tab drag: end Move, tab now 1 of 3
+2026-12-22 12:45:53 [info] tab press: beside the tabs
+2026-12-22 12:45:53 [info] title bar part moved without resizing: told again
+2026-12-22 12:45:56 [info] tab press: beside the tabs
+2026-12-22 12:45:56 [info] title bar part moved without resizing: told again
+2026-12-22 12:46:08 [info] closing with 3 open connection(s): cancelled
+2026-12-22 12:46:11 [info] tab closed: SshSessionView, 2 left
+2026-12-22 12:46:11 [info] tab closed: session ended
