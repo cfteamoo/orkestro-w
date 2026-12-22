@@ -44,13 +44,15 @@ public static class RecoverDialog
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
             });
         }
+        // By the list's own selection: a row's IsSelected is not set yet for the one chosen before the dialog is drawn.
         list.SelectionChanged += (_, _) =>
         {
             foreach (var item in list.Items.OfType<ListViewItem>())
             {
                 if (item.Content is not Border row) continue;
-                row.Background = item.IsSelected ? SelectionLook.Fill : SelectionLook.None;
-                row.BorderBrush = item.IsSelected ? SelectionLook.Border : SelectionLook.None;
+                var chosen = ReferenceEquals(item, list.SelectedItem);
+                row.Background = chosen ? SelectionLook.Fill : SelectionLook.None;
+                row.BorderBrush = chosen ? SelectionLook.Border : SelectionLook.None;
             }
         };
         if (backups.Count > 0)
