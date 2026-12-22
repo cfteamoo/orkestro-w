@@ -142,26 +142,32 @@ public class PasswordSafetyTests
     }
 
     [Fact]
-    public async Task Keep_counts_every_backup_together()
+    public async Task Backups_before_an_update_are_kept_apart_from_the_others()
     {
         using var t = new TestFiles();
         var store = await OpenAsync(t);
         store.File.Settings.BackupKeep = 3;
         await store.SaveAsync();
-        for (var i = 0; i < 3; i++)
+        for (var i = 0; i < 4; i++)
         {
             await store.BackupAsync("auto");
             await Task.Delay(5);
         }
-        await store.BackupIfNewVersionAsync("9.9");
-        await Task.Delay(5);
+        // Five versions in a day: the daily backups stay, and the last three of these.
+        for (var i = 1; i <= 5; i++)
+        {
+            await store.BackupIfNewVersionAsync($"9.{i}");
+            await Task.Delay(5);
+        }
         var list = await store.ListBackupsAsync();
-        Assert.Equal(3, list.Count);
-        Assert.Equal(BackupKind.Update, list[0].Kind);
+        Assert.Equal(3, list.Count(b => b.Kind == BackupKind.Auto));
+        Assert.Equal(new[] { "9.5", "9.4", "9.3" }, list.Where(b => b.Kind == BackupKind.Update).Select(b => b.Version));
 
-        Assert.Equal(VaultStatus.Unlocked, await store.RestoreBackupAsync(list[1].Name));
+        // The one made before a restore counts with the daily ones.
+        Assert.Equal(VaultStatus.Unlocked, await store.RestoreBackupAsync(list.First(b => b.Kind == BackupKind.Auto).Name));
         list = await store.ListBackupsAsync();
-        Assert.Equal(3, list.Count);
         Assert.Equal(BackupKind.Restore, list[0].Kind);
+        Assert.Equal(2, list.Count(b => b.Kind == BackupKind.Auto));
+        Assert.Equal(3, list.Count(b => b.Kind == BackupKind.Update));
     }
 }

@@ -801,7 +801,8 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
 
     /// <summary>
     /// Copy the file into the backup folder. label: "auto", "manual", "restore" or
-    /// "before-&lt;version&gt;". keep: backups kept, of every kind together (else <see cref="KeepBackups"/>).
+    /// "before-&lt;version&gt;". keep: backups kept (else <see cref="KeepBackups"/>), those made before an update apart
+    /// from them (<see cref="KeepBeforeUpdate"/>).
     /// </summary>
     public async Task<string> BackupAsync(string label, int? keep = null)
     {
@@ -826,8 +827,17 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
             if (!System.IO.File.Exists(dest)) break;
             time = time.AddMilliseconds(1);
         }
-        System.IO.File.Copy(Paths.Vault, dest, overwrite: false);
-        await PruneBackupsAsync(keep ?? KeepBackups);
+        // Not while the file is being saved: a backup can be made at any hour now (1.17).
+        await _writing.WaitAsync();
+        try
+        {
+            System.IO.File.Copy(Paths.Vault, dest, overwrite: false);
+        }
+        finally
+        {
+            _writing.Release();
+        }
+        PruneBackups(keep ?? KeepBackups);
         return dest;
     }
 
@@ -1083,6 +1093,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         Rdm.RdmScrub.ScrubNodes(next.Nodes);
         next.Kdf = File.Kdf;
         next.Settings.MasterPassword = File.Kdf is not null;
+        next.Settings.KeepPlaces(File.Settings);
         if (System.IO.File.Exists(Paths.Vault)) await BackupAsync("restore");
         var text = next.Serialize();
         await _writing.WaitAsync();
@@ -1168,11 +1179,19 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         throw new VaultException(password is null ? "Backup_NeedsPassword" : "Backup_WrongPassword");
     }
 
-    private Task PruneBackupsAsync(int keep)
+    /// <summary>
+    /// Backups made before an update are kept apart, the last 3 (1.17, as Orkestro X 1.2): several betas in a day
+    /// pushed out the daily ones.
+    /// </summary>
+    public const int KeepBeforeUpdate = 3;
+
+    private void PruneBackups(int keep)
     {
-        // Newest first: everything past the last N goes, whatever its kind.
-        foreach (var b in FindBackups().Skip(Math.Max(1, keep))) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
-        return Task.CompletedTask;
+        // Newest first: past the last N of all the others, and past the last 3 of those before an update.
+        var all = FindBackups();
+        var old = all.Where(b => b.Kind != BackupKind.Update).Skip(Math.Max(1, keep))
+            .Concat(all.Where(b => b.Kind == BackupKind.Update).Skip(KeepBeforeUpdate));
+        foreach (var b in old) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
     }
 
     private static DateTimeOffset? StampTime(string stamp) =>

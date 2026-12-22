@@ -78,13 +78,16 @@ public sealed partial class SettingsView : Grid
         AddNav(Section.Security, "", L.T("Settings_Security"));
         AddNav(Section.Backups, "", L.T("Backup_Title"));
         AddNav(Section.About, "", L.T("Settings_NavAbout"));
+        // By the list's own selection: a row's IsSelected is not set yet for the one chosen before the list is drawn
+        // (General was not highlighted when the settings opened).
         _nav.SelectionChanged += (_, _) =>
         {
             foreach (var item in _nav.Items.OfType<ListViewItem>())
             {
                 if (item.Content is not Border row) continue;
-                row.Background = item.IsSelected ? SelectionLook.Fill : SelectionLook.None;
-                row.BorderBrush = item.IsSelected ? SelectionLook.Border : SelectionLook.None;
+                var chosen = ReferenceEquals(item, _nav.SelectedItem);
+                row.Background = chosen ? SelectionLook.Fill : SelectionLook.None;
+                row.BorderBrush = chosen ? SelectionLook.Border : SelectionLook.None;
             }
             if (_nav.SelectedItem is ListViewItem { Tag: Section s })
             {
@@ -1013,7 +1016,7 @@ public sealed partial class SettingsView : Grid
     private void BuildBackups()
     {
         Title(L.T("Backup_Title"));
-        Hint(L.T("Backup_Hint"));
+        Hint(L.F("Backup_Hint", VaultStore.KeepBeforeUpdate));
         Toggle(L.T("Backup_Enabled"), "", S.BackupEnabled, async v =>
         {
             S.BackupEnabled = v;

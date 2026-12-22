@@ -17,7 +17,7 @@
   <data name="Backup_Enabled" xml:space="preserve"><value>Make backups</value></data>
   <data name="Backup_Folder" xml:space="preserve"><value>Backup folder</value></data>
   <data name="Backup_Frequency" xml:space="preserve"><value>How often</value></data>
-  <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself.</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself. Copies made before an update are kept apart: the last {0}.</value></data>
   <data name="Backup_Keep" xml:space="preserve"><value>Keep</value></data>
   <data name="Backup_KeepN_one" xml:space="preserve"><value>The last {0}</value></data>
   <data name="Backup_KeepN_other" xml:space="preserve"><value>The last {0}</value></data>
@@ -370,7 +370,7 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="Settings_LanguageHint" xml:space="preserve"><value>Changes after a restart.</value></data>
   <data name="Settings_Updates" xml:space="preserve"><value>Updates</value></data>
   <data name="Settings_UpdatesHint" xml:space="preserve"><value>New versions are published on GitHub.</value></data>
-  <data name="Settings_CheckOnLaunch" xml:space="preserve"><value>Check at start</value></data>
+  <data name="Settings_CheckOnLaunch" xml:space="preserve"><value>Check at start and once a day</value></data>
   <data name="Settings_CheckNow" xml:space="preserve"><value>Check now</value></data>
   <data name="Settings_CheckButton" xml:space="preserve"><value>Check</value></data>
   <data name="Settings_Vpn" xml:space="preserve"><value>VPN</value></data>

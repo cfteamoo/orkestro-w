@@ -121,6 +121,30 @@ public sealed class AppSettings(JsonObject json)
         set => Json["filesEditor"] = value;
     }
 
+    /// <summary>
+    /// These settings come from a backup, maybe one of another computer, and take the place of
+    /// <paramref name="mine"/>: the download folder and the editor chosen here stay (as Orkestro X 1.2). Where none is
+    /// chosen here, those of the backup are taken when they are on this computer.
+    /// </summary>
+    public void KeepPlaces(AppSettings mine, Func<string, bool>? folderExists = null, Func<string, bool>? fileExists = null)
+    {
+        // A path of a Mac ("/Users/…") would be looked for on the current drive: only a full path of Windows counts.
+        folderExists ??= p => Path.IsPathFullyQualified(p) && Directory.Exists(p);
+        fileExists ??= p => Path.IsPathFullyQualified(p) && File.Exists(p);
+        if (mine.FilesDownloadDir.Length > 0)
+        {
+            FilesDownloadDir = mine.FilesDownloadDir;
+            FilesDownloadMode = mine.FilesDownloadMode;
+        }
+        else if (FilesDownloadDir.Length > 0 && !folderExists(FilesDownloadDir))
+        {
+            FilesDownloadDir = "";
+            if (FilesDownloadMode == "custom") FilesDownloadMode = "downloads";
+        }
+        if (mine.FilesEditor.Length > 0) FilesEditor = mine.FilesEditor;
+        else if (FilesEditor.Length > 0 && !fileExists(FilesEditor)) FilesEditor = "";
+    }
+
     /// <summary>Transfers at the same time, 1–4 (4 out of the box, the owner's choice in Orkestro Classic).</summary>
     public int FilesParallel
     {

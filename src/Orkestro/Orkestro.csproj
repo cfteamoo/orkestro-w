@@ -24,7 +24,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.7.2" />
+    <!-- The Windows App SDK by its parts (1.17-beta2): WinUI, and DWrite for its text. The whole package
+         (Microsoft.WindowsAppSDK) also brings AI, machine learning, search and widgets, some 60 MB that Orkestro
+         has no use for. The version is the same for both. -->
+    <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
+    <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />
     <PackageReference Include="SSH.NET" Version="2026.0.1" />
     <!-- FTP and FTPS for the file tabs (MIT). -->
     <PackageReference Include="FluentFTP" Version="55.1.0" />

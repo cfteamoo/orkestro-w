@@ -39,11 +39,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
         NodeId = nodeId;
         SignIn = signIn;
         _startDir = startDir;
-        var dark = ThemeIsDark();
-        var background = dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
-        // The whole tab has the terminal's colour, so no strip of another colour shows at any moment.
-        Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(background);
-        _web.DefaultBackgroundColor = background;
+        _dark = ThemeIsDark();
+        PaintBackground();
         // Shown once the terminal is there: until its page is loaded WebView2 can draw a white frame.
         _web.Opacity = 0;
         _web.HorizontalAlignment = HorizontalAlignment.Left;
@@ -109,6 +106,32 @@ public sealed partial class SshSessionView : Grid, ITabContent
         };
     }
 
+    private bool _dark;
+
+    /// <summary>The whole tab has the terminal's colour, so no strip of another colour shows at any moment.</summary>
+    private void PaintBackground()
+    {
+        var background = _dark ? Windows.UI.Color.FromArgb(255, 0x0c, 0x0c, 0x0c) : Windows.UI.Color.FromArgb(255, 0xfa, 0xfa, 0xfa);
+        Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(background);
+        _web.DefaultBackgroundColor = background;
+    }
+
+    /// <summary>
+    /// The program switched between light and dark (with Windows, or in the settings): a terminal in the program's
+    /// colours follows (1.17); it kept those it was opened with.
+    /// </summary>
+    public void FollowTheme()
+    {
+        if (_closing || ThemeIsDark() == _dark) return;
+        _dark = !_dark;
+        PaintBackground();
+        if (_pageReady) PostTheme();
+    }
+
+    private JsonObject ThemeJson() => _dark ? TerminalThemes.Dark() : TerminalThemes.Light();
+
+    private void PostTheme() => Post(new JsonObject { ["t"] = "theme", ["theme"] = ThemeJson() });
+
     private async Task InitAsync()
     {
         try
@@ -158,12 +181,21 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 _pageReady = true;
                 _web.Opacity = 1;
                 Log.Info($"ssh terminal {_cols}x{_rows}");
+                if (_dark != _darkSent) PostTheme();
                 FocusTerminal();
                 Flush();
                 _ = ConnectAsync();
                 break;
             case "input":
                 if (Json.Str(m, "data") is { } data) _conn?.Write(data);
+                break;
+            case "shown":
+                // How much of this connection's output the terminal has taken in.
+                if (Json.Int(m, "c", 0) == _connection) _conn?.Output.Shown(Json.Int(m, "n", 0));
+                break;
+            case "visible":
+                _pageVisible = Json.Bool(m, "on", true);
+                if (_conn is not null) _conn.Output.Visible = _pageVisible;
                 break;
             case "resize":
                 _cols = Json.Int(m, "cols", _cols);
@@ -192,9 +224,14 @@ public sealed partial class SshSessionView : Grid, ITabContent
         }
     }
 
+    /// <summary>Is the page drawn (not when the window is minimized)?</summary>
+    private bool _pageVisible = true;
+    private bool _darkSent;
+
     private void SendInit()
     {
         var s = _window.Settings;
+        _darkSent = _dark;
         Post(new JsonObject
         {
             ["t"] = "init",
@@ -209,7 +246,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 ["none"] = L.T("Terminal_FindNone"),
                 ["count"] = L.T("Terminal_FindCount"),
             },
-            ["theme"] = ThemeIsDark() ? TerminalThemes.Dark() : TerminalThemes.Light(),
+            ["theme"] = ThemeJson(),
         });
     }
 
@@ -291,10 +328,17 @@ public sealed partial class SshSessionView : Grid, ITabContent
                 }
             }
             var conn = new SshConnection();
-            conn.Data += OnData;
+            conn.Data += data => OnData(conn, data);
             conn.Closed += e => DispatcherQueue.TryEnqueue(() => OnClosed(conn, e));
+            conn.Output.Visible = _pageVisible;
             _conn?.Dispose();
-            _conn = conn;
+            // The end of the old connection's output, before the new one's (each is counted by itself).
+            Flush();
+            lock (_gate)
+            {
+                _conn = conn;
+                _connection++;
+            }
             var checkKeys = TrustCheck.HostKeyCheckOn(node, _window.Settings);
             await conn.ConnectAsync(node.Host, node.Port, user, password, _cols, _rows, info => checkKeys ? AskHostKey(info) : true);
             Log.Info("ssh connected");
@@ -363,11 +407,15 @@ public sealed partial class SshSessionView : Grid, ITabContent
 
     // ---- output: gathered on SSH.NET's thread, sent to the page in batches ----
 
-    private void OnData(byte[] data)
+    /// <summary>The number of the tab's connection: its output is counted (see <see cref="SshConnection.Output"/>), not an earlier one's.</summary>
+    private int _connection;
+
+    private void OnData(SshConnection conn, byte[] data)
     {
         bool queue;
         lock (_gate)
         {
+            if (!ReferenceEquals(conn, _conn)) return;
             _pending.Write(data, 0, data.Length);
             queue = !_flushQueued;
             _flushQueued = true;
@@ -386,7 +434,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
             bytes = _pending.ToArray();
             _pending = new MemoryStream();
         }
-        Post(new JsonObject { ["t"] = "data", ["b"] = Convert.ToBase64String(bytes) });
+        Post(new JsonObject { ["t"] = "data", ["b"] = Convert.ToBase64String(bytes), ["c"] = _connection });
     }
 
     private void Post(JsonObject message)

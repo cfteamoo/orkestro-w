@@ -187,7 +187,12 @@ public sealed partial class MainWindow
     // ---- updates ----
 
     private static readonly HttpClient Http = CreateHttp();
-    private bool _updateOffered;
+
+    /// <summary>The version already spoken of since the start.</summary>
+    private string? _updateOffered;
+
+    /// <summary>The last answer about new versions.</summary>
+    private DateTime _updatesLooked;
 
     private static HttpClient CreateHttp()
     {
@@ -203,6 +208,24 @@ public sealed partial class MainWindow
     /// </summary>
     public async Task CheckUpdatesAsync(bool manual)
     {
+        var (newest, error) = await FindNewerAsync();
+        if (error is not null)
+        {
+            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Failed", error));
+            return;
+        }
+        if (newest is null)
+        {
+            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Latest", AppPaths.DisplayVersion));
+            return;
+        }
+        if (!manual && newest.Version == _updateOffered) return;
+        await OfferUpdateAsync(newest);
+    }
+
+    /// <summary>The newest version of those offered here when it is newer than this one, or why it isn't known.</summary>
+    private async Task<(ReleaseInfo? Newer, string? Error)> FindNewerAsync()
+    {
         ReleaseInfo? newest;
         try
         {
@@ -212,20 +235,47 @@ public sealed partial class MainWindow
         catch (Exception e)
         {
             Log.Info($"update check: {e.Message}");
-            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Failed", e.Message));
-            return;
+            return (null, e.Message);
         }
+        _updatesLooked = DateTime.UtcNow;
         var current = AppPaths.Version;
-        if (newest is null || Releases.Compare(newest.Version, current) <= 0)
-        {
-            if (manual) await Dialogs.MessageAsync(L.T("Updates_Title"), L.F("Updates_Latest", AppPaths.DisplayVersion));
-            return;
-        }
+        if (newest is null || Releases.Compare(newest.Version, current) <= 0) return (null, null);
         Log.Info($"update check: {newest.Version}{(newest.Beta ? " (beta)" : "")} is newer than {current}, SHA-256 {(newest.Sha256 is null ? "not given" : "given")}");
+        return (newest, null);
+    }
+
+    /// <summary>
+    /// The look of a program that stays open (1.17), once a day (without a network an hour later again). Never a
+    /// question by itself: it could come up while something is typed into a session, and Enter would answer it. A
+    /// notice under the connections waits instead; its button asks the usual question.
+    /// </summary>
+    private async Task LookForUpdateAsync()
+    {
+        if ((DateTime.UtcNow - _updatesLooked).Duration() < TimeSpan.FromDays(1)) return;
+        var (newest, _) = await FindNewerAsync();
+        if (newest is null || newest.Version == _updateOffered || _closed) return;
+        _updateOffered = newest.Version;
+        var button = new Button { Content = L.T("Updates_Install") };
+        button.Click += async (_, _) =>
+        {
+            UpdateBar.IsOpen = false;
+            await OfferUpdateAsync(newest);
+        };
+        UpdateBar.Message = L.F("Updates_Newer", Releases.Display(newest.Version), AppPaths.DisplayVersion);
+        UpdateBar.ActionButton = button;
+        UpdateBar.Visibility = Visibility.Visible;
+        UpdateBar.IsOpen = true;
+    }
+
+    /// <summary>Closed, it takes no place (its margin would stay under the connections).</summary>
+    private void UpdateBar_Closed(InfoBar sender, InfoBarClosedEventArgs args) => sender.Visibility = Visibility.Collapsed;
+
+    private async Task OfferUpdateAsync(ReleaseInfo newest)
+    {
+        _updateOffered = newest.Version;
+        UpdateBar.IsOpen = false;
         var offer = L.F("Updates_Newer", Releases.Display(newest.Version), AppPaths.DisplayVersion)
             + (newest.Beta ? "\n\n" + L.T("Updates_IsBeta") : "");
-        if (!manual && _updateOffered) return;
-        _updateOffered = true;
         if (newest.Download is null)
         {
             // No installer in the release: its page.

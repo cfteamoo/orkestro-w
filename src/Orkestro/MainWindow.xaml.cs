@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
             ApplyColors();
             ApplyListLook();
             ApplySheetColors();
+            foreach (var tab in Tabs.TabItems.OfType<TabViewItem>()) (tab.Tag as SshSessionView)?.FollowTheme();
         };
         Root.SizeChanged += (_, _) => UpdateDragRegion();
         InitTabFit();
@@ -275,8 +276,58 @@ public sealed partial class MainWindow : Window
         // After the backup of a new version: moving to a default password of its own re-encrypts it too.
         await EnsurePasswordAsync();
         StartVpnWatch();
-        // Settings → General → Check at start (on by default, as in Orkestro Classic).
+        // Settings → General → Check at start and once a day (on by default, as in Orkestro Classic).
         if (Settings.CheckUpdates) _ = CheckUpdatesAsync(manual: false);
+        StartHourlyLook();
+    }
+
+    private DispatcherQueueTimer? _hourly;
+    private DateTime _looked;
+    private bool _looking;
+
+    /// <summary>
+    /// What a start does, for a program that stays open for weeks (1.17, as Orkestro X 1.2): every hour it looks
+    /// whether a backup is due, and once a day whether there is a new version. By the clock on the wall, looked at every
+    /// five minutes: so after a night of sleep it doesn't wait for another hour.
+    /// </summary>
+    private void StartHourlyLook()
+    {
+        _looked = DateTime.UtcNow;
+        if (_hourly is not null) return;
+        _hourly = DispatcherQueue.CreateTimer();
+        _hourly.Interval = TimeSpan.FromMinutes(5);
+        _hourly.Tick += async (_, _) => await LookAgainAsync();
+        _hourly.Start();
+    }
+
+    private async Task LookAgainAsync()
+    {
+        if (_looking || _closed || (DateTime.UtcNow - _looked).Duration() < TimeSpan.FromHours(1)) return;
+        // Not during a question or in the settings (a password change, another backup folder): five minutes later.
+        if (IsLocked || !_store.IsOpen || _overlays > 0) return;
+        _looked = DateTime.UtcNow;
+        _looking = true;
+        try
+        {
+            // "Every start" is about starts.
+            if (Settings.BackupEnabled && Settings.BackupFrequency != "launch")
+            {
+                await RefreshBackupFolderAsync();
+                var (frequency, keep) = (Settings.BackupFrequency, Settings.BackupKeep);
+                // Away from the window: the backup folder can be a slow one, on the network.
+                var made = await Task.Run(() => _store.AutoBackupIfDueAsync(frequency, keep));
+                if (made is not null) Log.Info("backup: a due one made while open");
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Error("hourly backup", e);
+        }
+        finally
+        {
+            _looking = false;
+        }
+        if (!_closed && Settings.CheckUpdates) await LookForUpdateAsync();
     }
 
     /// <summary>Ctrl+Shift shortcuts, so the terminal and Remote Desktop keep every Ctrl+letter.</summary>
@@ -713,6 +764,7 @@ public sealed partial class MainWindow : Window
         _closed = true;
         CloseSheets();
         _vpnTimer?.Stop();
+        _hourly?.Stop();
         var disconnectVpns = _store.IsOpen && _store.Status == VaultStatus.Unlocked && Settings.VpnDisconnectOnQuit;
         _watcher?.Dispose();
         _vpn?.BeginQuit();

@@ -1,8 +1,9 @@
 // The terminal page. Messages with the app (window.chrome.webview):
-//   app → page: init {fontSize, scrollback, theme, texts}, data {b: base64}, text {s}, paste {text}, focus,
-//               fontSize {size}, find
+//   app → page: init {fontSize, scrollback, theme, texts}, data {b: base64, c: connection}, text {s}, paste {text},
+//               focus, fontSize {size}, theme {theme}, find
 //   page → app: loaded, ready {cols, rows}, input {data}, resize {cols, rows}, copy {text}, paste, link {url},
-//               font {step: 1, -1 or 0}
+//               font {step: 1, -1 or 0}, shown {n: bytes taken in, c: connection}, visible {on}
+// The app receives no more from the server while too much of what it sent here isn't "shown" yet.
 // Copy and paste work like in Windows Terminal: Ctrl+C copies when text is selected (otherwise it
 // goes to the server), Ctrl+V pastes, Ctrl+Shift+C / Ctrl+Shift+V too; right click copies the
 // selection, or pastes when nothing is selected.
@@ -88,7 +89,8 @@ function showTexts() {
   document.getElementById('find-close').title = texts.close || ''
 }
 
-function paintFind(theme) {
+function paint(theme) {
+  document.body.style.background = theme.background
   findBox.style.background = theme.background
   findBox.style.color = theme.foreground
   findBox.style.borderColor = 'rgba(128, 128, 128, 0.5)'
@@ -96,10 +98,9 @@ function paintFind(theme) {
 }
 
 function start(opts) {
-  document.body.style.background = opts.theme.background
   texts = opts.texts || {}
   showTexts()
-  paintFind(opts.theme)
+  paint(opts.theme)
   term = new Terminal({
     fontFamily: "'Cascadia Mono', 'Cascadia Code', Consolas, 'Courier New', monospace",
     fontSize: opts.fontSize || 13,
@@ -190,7 +191,10 @@ host.addEventListener('message', (e) => {
       if (!term) start(m)
       break
     case 'data':
-      if (term) term.write(bytes(m.b))
+      if (term) {
+        const b = bytes(m.b)
+        term.write(b, () => post({ t: 'shown', n: b.length, c: m.c }))
+      }
       break
     case 'text':
       if (term) term.write(m.s)
@@ -209,10 +213,21 @@ host.addEventListener('message', (e) => {
         try { fit.fit() } catch { /* hidden */ }
       }
       break
+    case 'theme':
+      if (term && m.theme) {
+        term.options.theme = m.theme
+        paint(m.theme)
+      }
+      break
     case 'find':
       openFind()
       break
   }
 })
+
+// Minimized, a page is given little time: the app then lets more output wait here.
+const visible = () => post({ t: 'visible', on: document.visibilityState === 'visible' })
+document.addEventListener('visibilitychange', visible)
+visible()
 
 post({ t: 'loaded' })

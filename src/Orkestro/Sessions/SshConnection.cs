@@ -1,6 +1,8 @@
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Channels;
+using Orkestro.Core.Net;
 using Orkestro.Services;
 using Renci.SshNet;
 using Renci.SshNet.Common;
@@ -18,7 +20,8 @@ public sealed class ConnectionClosedException() : Exception("closed while connec
 
 /// <summary>
 /// One SSH shell (SSH.NET): what comes from the server goes to <see cref="Data"/> on a
-/// background thread; keys typed in the terminal go to <see cref="Write"/>.
+/// background thread; keys typed in the terminal go to <see cref="Write"/>. Whoever takes the data tells
+/// <see cref="Output"/> how much of it is shown: no more is received while too much isn't.
 /// </summary>
 public sealed class SshConnection : IDisposable
 {
@@ -27,6 +30,12 @@ public sealed class SshConnection : IDisposable
     private readonly object _lock = new();
     private volatile bool _disposed;
     private int _closed;
+
+    /// <summary>What goes to the server, in its order, away from the window (see <see cref="Write"/>).</summary>
+    private readonly Channel<Action<ShellStream>> _toServer =
+        Channel.CreateUnbounded<Action<ShellStream>>(new UnboundedChannelOptions { SingleReader = true });
+
+    public OutputLimit Output { get; } = new();
 
     public event Action<byte[]>? Data;
 
@@ -86,6 +95,9 @@ public sealed class SshConnection : IDisposable
             {
                 if (!_disposed)
                 {
+                    // SSH.NET raises this on the thread that receives everything of this connection, after the bytes are
+                    // in the stream: while it waits here, nothing more is read from the network.
+                    stream.DataReceived += (_, e) => Output.Arrived(e.Data.Length);
                     _client = client;
                     _stream = stream;
                     return;
@@ -95,6 +107,7 @@ public sealed class SshConnection : IDisposable
             throw new ConnectionClosedException();
         });
         _ = Task.Run(ReadLoopAsync);
+        _ = Task.Run(WriteLoopAsync);
     }
 
     private async Task ReadLoopAsync()
@@ -116,30 +129,50 @@ public sealed class SshConnection : IDisposable
         }
     }
 
+    /// <summary>
+    /// Keys and pasted text, sent away from the window (1.17): a long paste waits for the server, the server for its
+    /// output to be taken, and that for the window to show it.
+    /// </summary>
     public void Write(string text)
     {
-        if (_disposed || _stream is not { } stream) return;
-        try
+        if (_disposed || _stream is null) return;
+        _toServer.Writer.TryWrite(stream =>
         {
             var bytes = Encoding.UTF8.GetBytes(text);
             stream.Write(bytes, 0, bytes.Length);
             stream.Flush();
-        }
-        catch (Exception e)
-        {
-            OnClosed(e);
-        }
+        });
     }
 
     public void Resize(int cols, int rows)
     {
+        if (_disposed || _stream is null) return;
+        _toServer.Writer.TryWrite(stream =>
+        {
+            try
+            {
+                stream.ChangeWindowSize((uint)cols, (uint)rows, 0, 0);
+            }
+            catch (Exception)
+            {
+                // the session is ending
+            }
+        });
+    }
+
+    private async Task WriteLoopAsync()
+    {
         try
         {
-            _stream?.ChangeWindowSize((uint)cols, (uint)rows, 0, 0);
+            await foreach (var send in _toServer.Reader.ReadAllAsync())
+            {
+                if (_disposed || _stream is not { } stream) break;
+                send(stream);
+            }
         }
-        catch (Exception)
+        catch (Exception e)
         {
-            // the session is ending
+            OnClosed(_disposed ? null : e);
         }
     }
 
@@ -162,6 +195,9 @@ public sealed class SshConnection : IDisposable
             _disposed = true;
             (client, stream) = (_client, _stream);
         }
+        _toServer.Writer.TryComplete();
+        // Before the goodbye: SSH.NET waits for its receiving thread to end.
+        Output.Release();
         if (client is not null) Afterwork.Run("ssh close", () => End(client, stream));
     }
 

@@ -132,7 +132,11 @@
             <TextBlock x:Name="EmptyTreeText" Grid.Row="2" Margin="16,12" TextWrapping="Wrap" Visibility="Collapsed"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" IsHitTestVisible="False" />
 
-            <InfoBar x:Name="StatusBar" Grid.Row="3" Margin="6" IsOpen="False" />
+            <StackPanel Grid.Row="3">
+                <!-- A new version found while Orkestro stays open (1.17): it waits here, over no session. -->
+                <InfoBar x:Name="UpdateBar" Margin="6,6,6,0" IsOpen="False" Visibility="Collapsed" Closed="UpdateBar_Closed" />
+                <InfoBar x:Name="StatusBar" Margin="6" IsOpen="False" />
+            </StackPanel>
         </Grid>
 
         <!-- The sidebar's edge against the sessions' area (owner, 0.35): the brush of the line under the tabs

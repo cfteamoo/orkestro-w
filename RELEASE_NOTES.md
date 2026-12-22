@@ -1,5 +1,15 @@
 # Release notes
 
+## 1.17-beta2
+
+- **A smaller installer**: Orkestro no longer brings Microsoft's parts for AI, machine learning, search and widgets, which it never used. An update also removes them from the disk.
+- **SSH, output without a pause** (a large file, a fast log): Ctrl+C ends it at once. Everything already received, however much, used to run on. Orkestro now takes no more from the server than the terminal shows. A long paste no longer makes the window stand still.
+- **SSH: a terminal "as in the app"** follows when Orkestro switches between light and dark. Open terminals kept the colours they were opened with.
+- **Backups and new versions no longer wait for a start.** An Orkestro that stays open makes its daily or weekly backup when it is due, and looks for a new version once a day. It tells about one in a notice under the connections, never with a question over a session.
+- **Backups made before an update are kept apart** (the last 3): several betas in a day pushed out the daily ones. "Keep" counts all the others.
+- **Restoring a backup from another computer** keeps this computer's download folder and editor. Where none is chosen here, those of the backup are taken if they exist here.
+- Settings: "General" is highlighted when they open.
+
 ## 1.17-beta1
 
 - **Windows App SDK 2.7.2** (it was 1.8, which Microsoft no longer updates since September 2026): what Orkestro's windows are drawn with. Everything should look and work as before.
