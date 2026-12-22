@@ -54,6 +54,9 @@ public sealed record CertificateInfo(string Host, int Port, string Fingerprint, 
 /// <summary>The server's certificate was not accepted (FTPS).</summary>
 public sealed class CertificateRejectedException() : Exception("certificate rejected");
 
+/// <summary>The server ended the connection, or it broke, and it could not be used again.</summary>
+public sealed class ConnectionLostException(Exception inner) : IOException("the connection to the server is gone", inner);
+
 /// <summary>What a file connection needs to sign in; <paramref name="Parallel"/>: transfers at the same time.</summary>
 public sealed record FileServer(string Host, int Port, string Protocol, string User, string Password, int Parallel = 1);
 
@@ -71,11 +74,14 @@ public static class FileBackends
     public static string Explain(Exception e) => e switch
     {
         CertificateRejectedException => "Files_CertificateRejected",
+        ConnectionLostException => "Tabs_Reset",
         FtpAuthenticationException => "Ssh_AuthFailed",
         AuthenticationException => "Files_TlsFailed",
         SftpPermissionDeniedException => "Files_Denied",
         SftpPathNotFoundException => "Files_NotFound",
         TimeoutException => "Tabs_Timeout",
+        // The library's own "see the inner exception": what is in it says more.
+        FtpException { InnerException: { } inner } => Explain(inner),
         _ => SshConnection.Explain(e),
     };
 }
@@ -231,11 +237,24 @@ internal sealed class FtpFiles : IFileBackend
 {
     private readonly FileServer _server;
     private readonly Func<CertificateInfo, bool>? _checkCertificate;
-    private readonly AsyncFtpClient _ops;
+    /// <summary>One connection to the server, and when it was last used.</summary>
+    private sealed class Line(AsyncFtpClient client)
+    {
+        public AsyncFtpClient Client { get; } = client;
+        public long Used { get; set; } = Environment.TickCount64;
+    }
+
+    /// <summary>
+    /// A connection not used for this long is asked whether it is still there before it is used (1.17): servers end
+    /// idle ones after some minutes, and the library found that out only when a command had failed.
+    /// </summary>
+    internal static TimeSpan AskAfter { get; set; } = TimeSpan.FromSeconds(30);
+
+    private readonly Line _ops;
     private readonly SemaphoreSlim _opsGate = new(1, 1);
     private readonly SemaphoreSlim _dataSlots;
-    private readonly System.Collections.Concurrent.ConcurrentBag<AsyncFtpClient> _idle = [];
-    private readonly List<AsyncFtpClient> _all = [];
+    private readonly System.Collections.Concurrent.ConcurrentBag<Line> _idle = [];
+    private readonly List<Line> _all = [];
     private bool _rejected;
 
     private FtpFiles(FileServer server, Func<CertificateInfo, bool>? checkCertificate)
@@ -243,22 +262,22 @@ internal sealed class FtpFiles : IFileBackend
         _server = server;
         _checkCertificate = checkCertificate;
         _dataSlots = new SemaphoreSlim(Math.Clamp(server.Parallel, 1, 4));
-        _ops = Make();
+        _ops = new Line(Make());
     }
 
     public string Home { get; private set; } = "/";
 
     public bool IsSftp => false;
 
-    public bool IsConnected => _ops.IsConnected;
+    public bool IsConnected => _ops.Client.IsConnected;
 
     public static async Task<IFileBackend> ConnectAsync(FileServer server, Func<CertificateInfo, bool>? checkCertificate, CancellationToken ct)
     {
         var files = new FtpFiles(server, checkCertificate);
         try
         {
-            await files.OpenAsync(files._ops, ct);
-            var home = await files._ops.GetWorkingDirectory(ct);
+            await files.OpenAsync(files._ops.Client, ct);
+            var home = await files._ops.Client.GetWorkingDirectory(ct);
             files.Home = string.IsNullOrEmpty(home) ? "/" : home;
             return files;
         }
@@ -326,13 +345,50 @@ internal sealed class FtpFiles : IFileBackend
         }
     }
 
-    private async Task<T> OpsAsync<T>(Func<AsyncFtpClient, Task<T>> work, CancellationToken ct)
+    /// <summary>The connection, made again when it is gone.</summary>
+    private async Task ReadyAsync(Line line, CancellationToken ct)
+    {
+        var idle = Environment.TickCount64 - line.Used > AskAfter.TotalMilliseconds;
+        if (!line.Client.IsConnected || (idle && !await line.Client.IsStillConnected(5000, ct))) await OpenAsync(line.Client, ct);
+    }
+
+    /// <summary>
+    /// Work on a connection. One that turns out to be gone is said so (1.17: the library's own errors then were
+    /// "Object reference not set to an instance of an object" and the like); what only <paramref name="reads"/> is
+    /// done once more over a new connection first.
+    /// </summary>
+    private async Task<T> WorkAsync<T>(Line line, Func<AsyncFtpClient, Task<T>> work, bool reads, CancellationToken ct)
+    {
+        await ReadyAsync(line, ct);
+        try
+        {
+            return await work(line.Client);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested && !line.Client.IsConnected)
+        {
+            if (!reads) throw new ConnectionLostException(e);
+        }
+        finally
+        {
+            line.Used = Environment.TickCount64;
+        }
+        await OpenAsync(line.Client, ct);
+        try
+        {
+            return await work(line.Client);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested && !line.Client.IsConnected)
+        {
+            throw new ConnectionLostException(e);
+        }
+    }
+
+    private async Task<T> OpsAsync<T>(Func<AsyncFtpClient, Task<T>> work, CancellationToken ct, bool reads = true)
     {
         await _opsGate.WaitAsync(ct);
         try
         {
-            if (!_ops.IsConnected) await OpenAsync(_ops, ct);
-            return await work(_ops);
+            return await WorkAsync(_ops, work, reads, ct);
         }
         finally
         {
@@ -340,29 +396,33 @@ internal sealed class FtpFiles : IFileBackend
         }
     }
 
-    private Task OpsAsync(Func<AsyncFtpClient, Task> work, CancellationToken ct) => OpsAsync(async c =>
+    /// <summary>A change on the server: never done twice by itself (the first time may have gone through).</summary>
+    private Task ChangeAsync(Func<AsyncFtpClient, Task> work, CancellationToken ct) => OpsAsync(async c =>
     {
         await work(c);
         return true;
-    }, ct);
+    }, ct, reads: false);
 
     private async Task DataAsync(Func<AsyncFtpClient, Task> work, CancellationToken ct)
     {
         await _dataSlots.WaitAsync(ct);
-        AsyncFtpClient? client = null;
+        Line? line = null;
         try
         {
-            if (!_idle.TryTake(out client))
+            if (!_idle.TryTake(out line))
             {
-                client = Make();
-                lock (_all) _all.Add(client);
+                line = new Line(Make());
+                lock (_all) _all.Add(line);
             }
-            if (!client.IsConnected) await OpenAsync(client, ct);
-            await work(client);
+            await WorkAsync(line, async c =>
+            {
+                await work(c);
+                return true;
+            }, reads: false, ct);
         }
         finally
         {
-            if (client is not null) _idle.Add(client);
+            if (line is not null) _idle.Add(line);
             _dataSlots.Release();
         }
     }
@@ -395,25 +455,25 @@ internal sealed class FtpFiles : IFileBackend
         if (status == FtpStatus.Failed) throw new IOException($"upload failed: {remote}");
     }, ct);
 
-    public Task CreateFolderAsync(string path, CancellationToken ct) => OpsAsync(c => c.CreateDirectory(path, ct), ct);
+    public Task CreateFolderAsync(string path, CancellationToken ct) => ChangeAsync(c => c.CreateDirectory(path, ct), ct);
 
-    public Task RenameAsync(string from, string to, CancellationToken ct) => OpsAsync(c => c.Rename(from, to, ct), ct);
+    public Task RenameAsync(string from, string to, CancellationToken ct) => ChangeAsync(c => c.Rename(from, to, ct), ct);
 
-    public Task DeleteFileAsync(string path, CancellationToken ct) => OpsAsync(c => c.DeleteFile(path, ct), ct);
+    public Task DeleteFileAsync(string path, CancellationToken ct) => ChangeAsync(c => c.DeleteFile(path, ct), ct);
 
-    public Task DeleteFolderAsync(string path, CancellationToken ct) => OpsAsync(c => c.DeleteDirectory(path, ct), ct);
+    public Task DeleteFolderAsync(string path, CancellationToken ct) => ChangeAsync(c => c.DeleteDirectory(path, ct), ct);
 
-    public Task ChangeModeAsync(string path, int mode, CancellationToken ct) => OpsAsync(c => c.SetFilePermissions(path, FileFormat.ChmodNumber(mode), ct), ct);
+    public Task ChangeModeAsync(string path, int mode, CancellationToken ct) => ChangeAsync(c => c.SetFilePermissions(path, FileFormat.ChmodNumber(mode), ct), ct);
 
     public void Dispose()
     {
-        List<AsyncFtpClient> all;
+        List<Line> all;
         lock (_all) all = [_ops, .. _all];
         foreach (var c in all)
         {
             try
             {
-                c.Dispose();
+                c.Client.Dispose();
             }
             catch (Exception)
             {

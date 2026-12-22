@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.17-beta1
+
+- **Windows App SDK 2.7.2** (it was 1.8, which Microsoft no longer updates since September 2026): what Orkestro's windows are drawn with. Everything should look and work as before.
+- **FTP: a connection the server has ended is made again by itself.** Servers end idle connections after some minutes; then the next folder opened showed "Object reference not set to an instance of an object". If the server can't be reached, the tab says so in plain words.
+- **An empty connection list tells the right way to add the first one**: a right-click in it, or the ☰ menu → Add. It spoke of a "+" button that the toolbar doesn't have out of the box.
+
 ## 1.16-beta1
 
 **Fixed**

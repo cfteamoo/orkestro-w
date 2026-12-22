@@ -208,7 +208,7 @@
   <data name="Tree_DeleteInside_one" xml:space="preserve"><value>Внутри ещё {0} элемент — он тоже удалится.</value></data>
   <data name="Tree_Duplicate" xml:space="preserve"><value>Дублировать</value></data>
   <data name="Tree_Edit" xml:space="preserve"><value>Редактировать…</value></data>
-  <data name="Tree_Empty" xml:space="preserve"><value>Подключений пока нет. Добавьте первое кнопкой + выше.</value></data>
+  <data name="Tree_Empty" xml:space="preserve"><value>Подключений пока нет. Чтобы добавить первое, нажмите здесь правой кнопкой мыши или откройте меню ☰ и выберите «Добавить».</value></data>
   <data name="Tree_ExportFolder" xml:space="preserve"><value>Экспорт в файл Orkestro…</value></data>
   <data name="Tree_ImportHere" xml:space="preserve"><value>Импорт в эту папку…</value></data>
   <data name="Tree_NewFolderName" xml:space="preserve"><value>Новая папка</value></data>
