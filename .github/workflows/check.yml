@@ -1,0 +1,43 @@
+name: Check 1.16
+on:
+  push:
+    branches: [check-1.16]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ssh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Server
+        run: |
+          sudo apt-get install -y openssh-server >/dev/null
+          sudo useradd -m -s /bin/bash tester && echo 'tester:Made-Up-1' | sudo chpasswd
+          sudo mkdir -p /run/sshd
+          sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=yes -o UsePAM=yes -o MaxStartups=50 -E /tmp/sshd.log
+      - run: dotnet run --project check/ssh/ssh.csproj -c Release
+  app:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 51047939583 --repo $env:GITHUB_REPOSITORY --dir dl
+          $setup = Get-ChildItem dl -Recurse -Filter *-setup.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/restart=0' -Wait
+          Get-ChildItem "$env:LOCALAPPDATA\Programs\Orkestro\Orkestro.exe"
+      - name: Drive it
+        shell: powershell
+        run: ./check/drive.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: shots
