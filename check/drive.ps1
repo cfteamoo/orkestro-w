@@ -143,6 +143,7 @@ Check 'closing asks: open in the editor' (Seen 'Открыто в редакто
 Click 'Отмена'
 Check 'the tab stays' (Seen 'server.conf')
 Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+Click 'Переподключить'; Start-Sleep 3
 DoubleClick 'big.bin'; Start-Sleep 2
 Close-Tab; Shot '11-question-transfer'
 Check 'closing asks: a transfer under way' (Seen 'Идут передачи: 1')
