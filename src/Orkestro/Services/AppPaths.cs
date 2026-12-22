@@ -57,13 +57,14 @@ public static class AppPaths
         if (ChosenBackupFolder is not { } chosen) return DefaultBackupFolder;
         try
         {
-            return await Task.Run(() => Reachable(chosen)).WaitAsync(TimeSpan.FromSeconds(5)) ? chosen : DefaultBackupFolder;
+            if (await Task.Run(() => Reachable(chosen)).WaitAsync(TimeSpan.FromSeconds(5))) return chosen;
+            Log.Info("backups: the chosen folder can't be reached, the default one is used");
         }
         catch (TimeoutException)
         {
-            Log.Info("backups: the chosen folder does not answer");
-            return DefaultBackupFolder;
+            Log.Info("backups: the chosen folder doesn't answer, the default one is used");
         }
+        return DefaultBackupFolder;
     }
 
     /// <summary>The folder is there, or can be made (its drive is there).</summary>
