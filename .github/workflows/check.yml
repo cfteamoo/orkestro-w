@@ -3,7 +3,7 @@ on:
   push:
     branches: [check-1.16]
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   ssh:
@@ -29,15 +29,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 51047939583 --repo $env:GITHUB_REPOSITORY --dir dl
+          gh run download 51049731240 --repo $env:GITHUB_REPOSITORY --dir dl
           $setup = Get-ChildItem dl -Recurse -Filter *-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/restart=0' -Wait
           Get-ChildItem "$env:LOCALAPPDATA\Programs\Orkestro\Orkestro.exe"
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: pip install pyftpdlib pyasyncore pyasynchat
       - name: Drive it
         shell: powershell
         run: ./check/drive.ps1
-      - uses: actions/upload-artifact@v7
+      - name: Pictures
         if: always()
-        with:
-          name: shots
-          path: shots
+        shell: bash
+        run: |
+          git config user.name check; git config user.email check@example.com
+          git checkout -q --orphan check-1.16-shots; git rm -rqf --cached . ; git add -f shots; git commit -qm shots; git push -qf origin check-1.16-shots

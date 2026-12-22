@@ -26,9 +26,10 @@ Console.WriteLine($"     the goodbye itself took {w.ElapsedMilliseconds} ms");
 await Task.Delay(1000);
 Check($"no shell left ({Shells()})", Shells() == 0);
 
+var warm = New(new StringBuilder()); w.Restart(); await Connect(warm); took = w.ElapsedMilliseconds; warm.Dispose(); Console.WriteLine($"     now connected in {took} ms");
 // Closed at every moment of connecting.
 var closed = 0; var before = 0;
-foreach (var at in Enumerable.Range(0, 24).Select(i => (int)(took * i / 16.0)))
+foreach (var at in Enumerable.Range(0, 32).Select(i => (int)(took * i / 28.0)))
 {
     var c = New(new StringBuilder());
     var t = Connect(c);
@@ -39,7 +40,7 @@ foreach (var at in Enumerable.Range(0, 24).Select(i => (int)(took * i / 16.0)))
 }
 Afterwork.Finish(TimeSpan.FromSeconds(10));
 await Task.Delay(1500);
-Check($"closed while connecting {before} times of 24 ({closed} said so): no shell left ({Shells()})", closed > 0 && Shells() == 0);
+Check($"closed while connecting {before} times of 32 ({closed} said so): no shell left ({Shells()})", closed > 0 && Shells() == 0);
 return bad;
 
 namespace Orkestro.Services

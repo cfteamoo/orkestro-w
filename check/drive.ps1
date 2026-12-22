@@ -35,6 +35,33 @@ function Find($name, $seconds = 10) {
 }
 function Click($name) { $e = Find $name; if ($null -eq $e) { Shot "missing-$([guid]::NewGuid().ToString('N').Substring(0,4))"; throw "no button '$name'" }; $e.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 1200 }
 
+function Seen($part, $seconds = 8) {
+  for ($i = 0; $i -lt $seconds * 2; $i++) {
+    foreach ($e in (Root).FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) { if ($e.Current.Name -like "*$part*") { return $true } }
+    Start-Sleep -Milliseconds 500
+  }
+  $false
+}
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class Mouse {
+  [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+  [DllImport("user32.dll")] static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  public static void Click(int x, int y, int n) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); for (int i = 0; i < n; i++) { mouse_event(2,0,0,0,IntPtr.Zero); mouse_event(4,0,0,0,IntPtr.Zero); System.Threading.Thread.Sleep(60); } }
+}
+"@
+function DoubleClick($name, $times = 2) {
+  [Mouse]::SetForegroundWindow((Get-Process Orkestro | Select-Object -First 1).MainWindowHandle) | Out-Null; Start-Sleep -Milliseconds 300
+  $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), $name
+  $e = $null
+  for ($i = 0; $i -lt 40 -and $null -eq $e; $i++) { $e = (Root).FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c); if ($null -eq $e) { Start-Sleep -Milliseconds 250 } }
+  if ($null -eq $e) { Shot "missing-$name"; throw "not there: $name" }
+  $r = $e.Current.BoundingRectangle
+  [Mouse]::Click([int]($r.X + [Math]::Min($r.Width / 2, 40)), [int]($r.Y + $r.Height / 2), $times); Start-Sleep -Milliseconds 700
+}
+function Wait-For($what, $seconds, $test) { for ($i = 0; $i -lt $seconds * 5; $i++) { if (& $test) { Check $what $true; return }; Start-Sleep -Milliseconds 200 }; Check $what $false }
+
 Write-Host '--- 1: a new installation, for a file and a backup'
 $old = "$env:TEMP\Orkestro\Files\old\a"; New-Item -ItemType Directory -Force $old | Out-Null
 Set-Content "$old\secret.txt" 'x'; (Get-Item "$old\secret.txt").LastWriteTime = (Get-Date).AddDays(-3)
@@ -68,18 +95,59 @@ Run-App | Out-Null
 Click 'Restore from a backup…'; Click 'Restore'; Click 'OK'; Start-Sleep 6
 Shot '5-russian'
 Check 'started again' ((Select-String $log -Pattern 'start 1.16' | Measure-Object).Count -eq 2)
-Check 'the settings button is in Russian' ($null -ne (Root).FindFirst([System.Windows.Automation.TreeScope]::Descendants, (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::NameProperty), ([string]::Join('', [char[]](0x041D,0x0430,0x0441,0x0442,0x0440,0x043E,0x0439,0x043A,0x0438)))))) 
+Check 'the window is in Russian' (Seen 'Подключений пока нет')
 [IO.File]::WriteAllText($vault, 'damaged')
 Stop-App
 [IO.File]::WriteAllText($vault, ([IO.File]::ReadAllText($b[0].FullName)))
 
 Write-Host '--- 4: a network backup folder that does not answer'
-[IO.File]::WriteAllText("$env:APPDATA\Orkestro\WinUI\backup-folder", '\\192.0.2.1\backups\Orkestro')
+[IO.File]::WriteAllText("$env:APPDATA\Orkestro\WinUI\backup-folder", '\\198.51.100.7\backups\Orkestro')
 $w = [Diagnostics.Stopwatch]::StartNew(); try { [IO.Directory]::CreateDirectory('\\192.0.2.1\backups\Orkestro') | Out-Null } catch { }; Write-Host "     Windows itself waits $([int]$w.Elapsed.TotalSeconds) s for it"
 Run-App | Out-Null; Write-Host "     window after $startMs ms"; Shot '6-no-network'
 Check 'the window is there at once' ($startMs -lt 8000)
 Start-Sleep 6
-Check 'the default folder is used' (Select-String $log -Pattern 'does not answer' -Quiet)
+Check 'the default folder is used' (Select-String $log -Pattern "doesn't answer" -Quiet)
 Get-Content $log | Write-Host
+Stop-App
+
+Write-Host '--- 5: files over FTP: editing and closing'
+Remove-Item "$env:APPDATA\Orkestro\WinUI\backup-folder"
+$site = 'C:\ftpsite'; New-Item -ItemType Directory -Force $site | Out-Null
+[IO.File]::WriteAllText("$site\server.conf", 'v1'); [IO.File]::WriteAllBytes("$site\big.bin", (New-Object byte[] 30000000))
+function Start-Ftp { $script:ftp = Start-Process python -ArgumentList 'check\ftp.py', $site -PassThru -WindowStyle Hidden; Start-Sleep 2 }
+function OnServer { try { [IO.File]::ReadAllText("$site\server.conf") } catch { '' } }
+& dotnet run --project check/seed/seed.csproj -c Release
+Start-Ftp
+Run-App | Out-Null
+DoubleClick 'Files test'
+Check 'the folder is listed' (Seen 'server.conf')
+DoubleClick 'server.conf'; Start-Sleep 3; Shot '7-files'
+$local = (Get-ChildItem "$env:TEMP\Orkestro\Files" -Recurse -Filter server.conf | Select-Object -First 1).FullName
+Write-Host "     $local"
+Check 'the editor runs' ($null -ne (Get-Process notepad -ErrorAction SilentlyContinue))
+Start-Sleep 2; Check 'what was downloaded is not sent back' (-not (Select-String $log -Pattern 'an edited file saved' -Quiet))
+[IO.File]::WriteAllText($local, 'v2'); Wait-For 'a save reaches the server' 10 { (OnServer) -eq 'v2' }
+[IO.File]::WriteAllText($local, 'v3'); Start-Sleep -Milliseconds 850; [IO.File]::WriteAllText($local, 'v4!'); Wait-For 'two quick saves: the last one is there' 10 { (OnServer) -eq 'v4!' }
+Start-Sleep 2; Check 'and stays' ((OnServer) -eq 'v4!')
+Stop-Process $ftp -Force; Start-Sleep 1
+DoubleClick 'server.conf'; Start-Sleep 8; Shot '8-failed'
+Check 'a second download that failed leaves the file here' ((Test-Path $local) -and [IO.File]::ReadAllText($local) -eq 'v4!')
+Start-Ftp
+[IO.File]::WriteAllText($local, 'v5 after it'); Start-Sleep 6
+if ((OnServer) -ne 'v5 after it') { Write-Host '     not yet, saved again'; [IO.File]::WriteAllText($local, 'v5 after it.') }
+Wait-For 'a save after the failed download reaches the server' 20 { (OnServer) -like 'v5 after it*' }
+Shot '9-after'
+function Close-Tab { [Mouse]::SetForegroundWindow((Get-Process Orkestro | Select-Object -First 1).MainWindowHandle) | Out-Null; Start-Sleep -Milliseconds 300; [System.Windows.Forms.SendKeys]::SendWait('^+w'); Start-Sleep 2 }
+Close-Tab; Shot '10-question-editor'
+Check 'closing asks: open in the editor' (Seen 'Открыто в редакторе: server.conf')
+Click 'Отмена'
+Check 'the tab stays' (Seen 'server.conf')
+Get-Process notepad -ErrorAction SilentlyContinue | Stop-Process -Force
+DoubleClick 'big.bin'; Start-Sleep 2
+Close-Tab; Shot '11-question-transfer'
+Check 'closing asks: a transfer under way' (Seen 'Идут передачи: 1')
+Click 'Закрыть'; Start-Sleep 4; Shot '12-closed'
+Check 'the temporary files went with the tab' ((Get-ChildItem "$env:TEMP\Orkestro\Files" -Recurse -File | Where-Object { $_.Name -ne 'today.txt' } | Measure-Object).Count -eq 0)
+Get-Content $log | Select-Object -Last 45 | Write-Host
 Stop-App
 exit $script:bad

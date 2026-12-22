@@ -1,0 +1,10 @@
+using Orkestro.Core.Model;
+using Orkestro.Core.Vault;
+var docs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Orkestro");
+var app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Orkestro");
+var s = new VaultStore(new VaultPaths(Path.Combine(docs, "Connections.orkestro"), Path.Combine(app, "vault.key"), Path.Combine(docs, "Backups"), Path.Combine(app, "WinUI", "last-version")));
+Console.WriteLine(await s.OpenAsync());
+var n = Node.NewConnection(NodeKind.Ftp, "Files test", null, 1);
+n.Host = "127.0.0.1"; n.Port = 2121; n.Username = "tester"; n.Set("encryption", "none"); n.Password = s.Encrypt("Made-Up-1");
+s.File.AddNode(n); s.File.Settings.Language = "ru"; s.File.Settings.FilesDoubleClick = "edit";
+await s.SaveAsync();
