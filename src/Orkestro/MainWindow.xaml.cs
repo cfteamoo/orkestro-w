@@ -296,7 +296,7 @@ public sealed partial class MainWindow : Window
             if (_store.IsOpen && _store.Status == VaultStatus.Unlocked) ToggleSearch(true);
         };
         var close = new KeyboardAccelerator { Key = Windows.System.VirtualKey.W, Modifiers = mods };
-        close.Invoked += (_, a) =>
+        close.Invoked += (sender, a) =>
         {
             a.Handled = true;
             if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) _ = UserClosesTabAsync(c);
