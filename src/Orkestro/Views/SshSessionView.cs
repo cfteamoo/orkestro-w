@@ -377,6 +377,7 @@ public sealed partial class SshSessionView : Grid, ITabContent
 
     private void Flush()
     {
+        if (_closing) return;
         byte[] bytes;
         lock (_gate)
         {
@@ -421,10 +422,6 @@ public sealed partial class SshSessionView : Grid, ITabContent
         if (selected && _pageReady) DispatcherQueue.TryEnqueue(FocusTerminal);
     }
 
-    /// <summary>
-    /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
-    /// click was needed), then the page focuses the terminal.
-    /// </summary>
     /// <summary>The terminal's text size, changed for every terminal (Ctrl+= / Ctrl+- / Ctrl+0, ☰ → View).</summary>
     public void SetFontSize(int size)
     {
@@ -440,6 +437,10 @@ public sealed partial class SshSessionView : Grid, ITabContent
     /// <summary>Is the keyboard in this terminal?</summary>
     public bool HasKeyboard => _web.FocusState != FocusState.Unfocused;
 
+    /// <summary>
+    /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
+    /// click was needed), then the page focuses the terminal.
+    /// </summary>
     private void FocusTerminal()
     {
         if (_closing) return;

@@ -174,7 +174,6 @@ public static class DocSearch
     /// </summary>
     public static IReadOnlyList<string> Roots(IEnumerable<string> folders)
     {
-        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         var full = new List<string>();
         foreach (var f in folders)
         {
@@ -194,7 +193,7 @@ public static class DocSearch
         var roots = new List<string>();
         foreach (var path in full)
         {
-            if (roots.Any(r => string.Equals(r, path, cmp) || path.StartsWith(Path.EndsInDirectorySeparator(r) ? r : r + Path.DirectorySeparatorChar, cmp))) continue;
+            if (roots.Any(r => Inside(path, r))) continue;
             roots.Add(path);
         }
         return roots;
@@ -207,8 +206,70 @@ public static class DocSearch
     /// </summary>
     public static int Threads => Math.Clamp(Environment.ProcessorCount * 4, 8, 64);
 
-    /// <summary>A folder to list or a file to read, for the threads of a search.</summary>
-    private readonly record struct Job(string Root, string Path, long Size, DateTime ModifiedUtc, bool IsFolder);
+    /// <summary>
+    /// A folder to list or a file to read, for the threads of a search. A folder: its real path (without links on
+    /// the way) and how many folders are above it, from the chosen one.
+    /// </summary>
+    private readonly record struct Job(string Root, string Path, long Size, DateTime ModifiedUtc, string? Real = null, int Depth = 0)
+    {
+        public bool IsFolder => Real is not null;
+    }
+
+    /// <summary>Deeper than any real folder: only a drive mounted inside itself gets here.</summary>
+    private const int MaxDepth = 64;
+
+    /// <summary>
+    /// Where a folder marked as a link really is. A symbolic link or a junction leads elsewhere: null when it is
+    /// broken, leads to itself, or back up to a chosen folder (or above one). OneDrive's folders are marked the same
+    /// way but lead nowhere: they are where they are.
+    /// </summary>
+    private static string? Follow(string path, string real, IEnumerable<string> realRoots)
+    {
+        try
+        {
+            if (new DirectoryInfo(path).LinkTarget is null) return real;
+            var target = RealPath(path);
+            return realRoots.Any(r => Inside(r, target)) ? null : target;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static string RealOrSame(string path)
+    {
+        try
+        {
+            return RealPath(path);
+        }
+        catch (Exception)
+        {
+            return path;
+        }
+    }
+
+    /// <summary>The folder's path without links on the way to it.</summary>
+    private static string RealPath(string path, int links = 0)
+    {
+        var real = Path.GetPathRoot(path) ?? "";
+        foreach (var part in path[real.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        {
+            real = Path.Combine(real, part);
+            var folder = new DirectoryInfo(real);
+            if (folder.LinkTarget is null || folder.ResolveLinkTarget(returnFinalTarget: true) is not { } target) continue;
+            if (links >= 40) throw new IOException("too many links");
+            real = RealPath(Path.TrimEndingDirectorySeparator(target.FullName), links + 1);
+        }
+        return Path.TrimEndingDirectorySeparator(real);
+    }
+
+    private static StringComparison PathComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    /// <summary>Is it this folder, or one inside it?</summary>
+    private static bool Inside(string path, string folder) =>
+        string.Equals(path, folder, PathComparison)
+        || path.StartsWith(Path.EndsInDirectorySeparator(folder) ? folder : folder + Path.DirectorySeparatorChar, PathComparison);
 
     /// <summary>
     /// Finds the documentation of a connection: <paramref name="password"/> (exact; null or empty: none saved)
@@ -241,6 +302,10 @@ public static class DocSearch
         var permits = new SemaphoreSlim(0);
         long pending = 0;
         var threads = Threads;
+        // Each folder once, by its real path (1.16): links that lead round in a circle gave the same files again and
+        // again, and two of them a search without an end (1.14).
+        var realRoots = roots.Select(RealOrSame).ToList();
+        var listed = new ConcurrentDictionary<string, bool>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
         void Add(Job job)
         {
@@ -252,6 +317,7 @@ public static class DocSearch
 
         void List(Job folder)
         {
+            if (!listed.TryAdd(folder.Real!, true)) return;
             var options = new EnumerationOptions
             {
                 RecurseSubdirectories = false,
@@ -260,18 +326,30 @@ public static class DocSearch
                 ReturnSpecialDirectories = false,
                 BufferSize = 64 * 1024,
             };
+            var links = new List<Job>();
             var entries = new FileSystemEnumerable<Job?>(folder.Path, (ref FileSystemEntry e) =>
             {
                 // Size and attributes come with the entry: no question to the disk per file.
                 var hidden = e.FileName.StartsWith('.') || (e.Attributes & FileAttributes.Hidden) != 0;
-                if (e.IsDirectory) return hidden ? null : new Job(folder.Root, e.ToFullPath(), 0, default, true);
+                if (e.IsDirectory)
+                {
+                    if (hidden || folder.Depth >= MaxDepth) return null;
+                    var sub = new Job(folder.Root, e.ToFullPath(), 0, default, Path.Combine(folder.Real!, e.FileName.ToString()), folder.Depth + 1);
+                    if ((e.Attributes & FileAttributes.ReparsePoint) == 0) return sub;
+                    links.Add(sub);
+                    return null;
+                }
                 if (hidden || !TypeOk(e.FileName) || (e.Attributes & NotHere) != 0) return null;
                 if (e.Length < 1 || e.Length > MaxSize) return null;
-                return new Job(folder.Root, e.ToFullPath(), e.Length, e.LastWriteTimeUtc.UtcDateTime, false);
+                return new Job(folder.Root, e.ToFullPath(), e.Length, e.LastWriteTimeUtc.UtcDateTime);
             }, options);
             foreach (var job in entries)
             {
                 if (job is { } j) Add(j);
+            }
+            foreach (var link in links)
+            {
+                if (Follow(link.Path, link.Real!, realRoots) is { } real) Add(link with { Real = real });
             }
         }
 
@@ -337,7 +415,7 @@ public static class DocSearch
 
         if (roots.Count > 0)
         {
-            foreach (var root in roots) Add(new Job(root, root, 0, default, true));
+            for (var i = 0; i < roots.Count; i++) Add(new Job(roots[i], roots[i], 0, default, realRoots[i]));
             var workers = new Thread[threads];
             for (var i = 0; i < threads; i++)
             {

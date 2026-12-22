@@ -193,28 +193,46 @@ public sealed partial class MainWindow : Window
         if (_started) return;
         _started = true;
         UpdateDragRegion();
+        // Files of earlier tabs still open in a program when their tab closed, old mstsc files and installers (1.16).
+        Afterwork.Run("old temporary files", () =>
+        {
+            var before = DateTime.UtcNow.AddDays(-1);
+            var gone = new[] { AppPaths.TempFiles, AppPaths.TempMstsc, AppPaths.TempUpdate }.Sum(f => Orkestro.Core.Files.TempFiles.CleanOld(f, before));
+            if (gone > 0) Log.Info($"old temporary files deleted: {gone}");
+        });
+        await OpenVaultAsync();
+    }
 
+    /// <summary>Open the connections file: at the start, and once a backup took the place of one that didn't open.</summary>
+    private async Task OpenVaultAsync()
+    {
         VaultStatus status;
         try
         {
             // Password files in the default backup folder open the file too (master.key lost while a chosen folder is used).
             _store.OtherBackupDir = AppPaths.DefaultBackupFolder;
             status = await _store.OpenAsync();
+            // The key's copy is lost: the password file may be in the chosen backup folder, which is looked for only now
+            // (a network folder can take a while to answer).
+            if (status == VaultStatus.Locked && _store.Remembered is RememberedKeyState.Missing or RememberedKeyState.DidNotFit
+                && await RefreshBackupFolderAsync()) status = await _store.OpenAsync();
         }
         catch (VaultFormatException e)
         {
-            ShowError(L.T("Vault_OpenFailed"), L.F(e.Key, e.Args));
+            // A newer version's file is not damaged: that version opens it, a backup would only lose what is new in it.
+            ShowError(L.T("Vault_OpenFailed"), L.F(e.Key, e.Args), restore: e.Key != "Vault_NewerSchema");
             return;
         }
         catch (VaultException e)
         {
-            ShowError(L.T("Vault_OpenFailed"), L.T(e.Key));
+            ShowError(L.T("Vault_OpenFailed"), L.T(e.Key), restore: true);
             return;
         }
         catch (Exception e)
         {
+            // Not read at all (another program holds it, no right to it): nothing says the file itself is damaged.
             Log.Error("open", e);
-            ShowError(L.T("Vault_OpenFailed"), e.Message);
+            ShowError(L.T("Vault_OpenFailed"), e.Message, restore: false);
             return;
         }
 
@@ -281,7 +299,7 @@ public sealed partial class MainWindow : Window
         close.Invoked += (_, a) =>
         {
             a.Handled = true;
-            if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) CloseTab(c);
+            if (Tabs.SelectedItem is TabViewItem { Tag: ITabContent c }) _ = UserClosesTabAsync(c);
         };
         var sidebar = new KeyboardAccelerator { Key = Windows.System.VirtualKey.S, Modifiers = mods };
         sidebar.Invoked += (_, a) =>
@@ -303,8 +321,9 @@ public sealed partial class MainWindow : Window
         Root.KeyboardAcceleratorPlacementMode = KeyboardAcceleratorPlacementMode.Hidden;
     }
 
-    private void ShowError(string title, string text)
+    private void ShowError(string title, string text, bool restore)
     {
+        ErrorRestoreButton.Visibility = restore ? Visibility.Visible : Visibility.Collapsed;
         ErrorTitle.Text = title;
         ErrorText.Text = text;
         ErrorOverlay.Visibility = Visibility.Visible;
@@ -330,6 +349,7 @@ public sealed partial class MainWindow : Window
         LockRemember.Content = L.T("Master_Remember");
         LockPassword.PlaceholderText = L.T("Lock_Password");
         UnlockButton.Content = L.T("Lock_Unlock");
+        ErrorRestoreButton.Content = L.T("Recover_Button");
         ErrorFolderButton.Content = L.T("Settings_OpenFolder");
     }
 
@@ -651,7 +671,7 @@ public sealed partial class MainWindow : Window
     /// </summary>
     private async void AppWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
     {
-        if (_closeAgreed || OpenConnections() == 0) return;
+        if (_closeAgreed || (OpenConnections() == 0 && UnfinishedFiles() is null)) return;
         args.Cancel = true;
         if (_closeAsking) return;
         if (!await ConfirmCloseAsync()) return;
@@ -662,18 +682,24 @@ public sealed partial class MainWindow : Window
     /// <summary>Tabs whose session is on (connecting or connected).</summary>
     private int OpenConnections() => Tabs.TabItems.OfType<TabViewItem>().Count(t => t.Tag is ITabContent { IsLive: true });
 
-    /// <summary>"Close N open connections?": true when there are none or the answer is Close.</summary>
+    /// <summary>
+    /// "Close N open connections?", with the file transfers and edits that would be lost (1.16): true when there is
+    /// nothing to ask about or the answer is Close.
+    /// </summary>
     private async Task<bool> ConfirmCloseAsync()
     {
         var open = OpenConnections();
-        if (open == 0) return true;
+        var unfinished = UnfinishedFiles();
+        if (open == 0 && unfinished is null) return true;
         if (_closeAsking) return false;
         _closeAsking = true;
         try
         {
             if (AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Minimized } p) p.Restore();
-            var ok = await Dialogs.ConfirmAsync(L.P("Quit_Question", open), L.T("Quit_Detail"), L.T("Quit_Button"), yesIsDefault: true);
-            Log.Info($"closing with {open} open connection(s): {(ok ? "agreed" : "cancelled")}");
+            var detail = string.Join("\n\n", new[] { open > 0 ? L.T("Quit_Detail") : null, unfinished }.OfType<string>());
+            // Something would be lost: Close is not what Enter does then.
+            var ok = await Dialogs.ConfirmAsync(open > 0 ? L.P("Quit_Question", open) : L.T("Quit_Plain"), detail, L.T("Quit_Button"), yesIsDefault: unfinished is null);
+            Log.Info($"closing with {open} open connection(s){(unfinished is null ? "" : ", files unfinished")}: {(ok ? "agreed" : "cancelled")}");
             return ok;
         }
         finally
@@ -694,6 +720,8 @@ public sealed partial class MainWindow : Window
         {
             if (tab.Tag is ITabContent content) content.Close();
         }
+        // The servers are told goodbye while their VPN is still there.
+        Afterwork.Finish(TimeSpan.FromSeconds(1.5));
         _vpn?.Quit(disconnectVpns);
         WindowPlacement.Save(AppWindow);
         Log.Info("closed");

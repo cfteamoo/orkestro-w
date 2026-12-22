@@ -274,12 +274,21 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         {
             return;
         }
+        _scrubBackups = true;
         await ScrubBackupsAsync();
     }
 
-    /// <summary>RDM's passwords out of the backups too. A backup that can't be read or written stays as it is.</summary>
-    private async Task ScrubBackupsAsync()
+    /// <summary>The file had RDM's passwords when it was opened: its backups are cleaned of them.</summary>
+    private bool _scrubBackups;
+
+    /// <summary>
+    /// RDM's passwords out of the backups too, if the file had them. A backup that can't be read or written stays as
+    /// it is. Again once the backup folder is known (<see cref="UseBackupDir"/>: a chosen one is looked for after the
+    /// file is open).
+    /// </summary>
+    public async Task ScrubBackupsAsync()
     {
+        if (!_scrubBackups) return;
         foreach (var dir in new[] { Paths.BackupDir, OtherBackupDir }.OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
         {
             if (!Directory.Exists(dir)) continue;
@@ -599,11 +608,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         keys.AddRange(await OldKeysAsync());
         var (backups, skipped) = await PrepareBackupsAsync(keys, newKey, kdf);
         var next = Rekeyed(backups, oldKey, newKey, kdf);
-        CommitBackups(backups);
-        await WriteAsync(next.Serialize());
-        _file = next;
-        _key = newKey;
-        NoteUnreadable();
+        skipped += await WriteRekeyedAsync(next, newKey, backups);
         await TryRememberAsync(newKey, remember);
         if (skipped == 0)
         {
@@ -639,11 +644,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         if (await ReadKeyFileAsync() is { } prev) await RetireKeyAsync(prev);
         // The key first: whatever happens next, what is already re-encrypted can be opened.
         await WriteAtomicAsync(Paths.KeyFile, Convert.ToBase64String(newKey));
-        CommitBackups(backups);
-        await WriteAsync(next.Serialize());
-        _file = next;
-        _key = newKey;
-        NoteUnreadable();
+        await WriteRekeyedAsync(next, newKey, backups);
         // The copy of the password's key opens nothing now: everything is re-encrypted with the new key.
         DeleteIfExists(Paths.MasterKeyFile);
         DeleteIfExists(Paths.RememberOffFile);
@@ -652,7 +653,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
 
     /// <summary>
     /// Change the master password; the current one is checked first. The number of backups left as they were (a
-    /// password in them that doesn't open).
+    /// password in them that doesn't open, or a file that could not be replaced): the old password opens them.
     /// </summary>
     public async Task<int> ChangeMasterPasswordAsync(string current, string password)
     {
@@ -665,11 +666,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         var newKey = await VaultCrypto.DeriveKeyAsync(password, newKdf);
         var (backups, skipped) = await PrepareBackupsAsync([oldKey], newKey, newKdf);
         var next = Rekeyed(backups, oldKey, newKey, newKdf);
-        CommitBackups(backups);
-        await WriteAsync(next.Serialize());
-        _file = next;
-        _key = newKey;
-        NoteUnreadable();
+        skipped += await WriteRekeyedAsync(next, newKey, backups);
         // A remembered copy follows the new password.
         if (IsRemembered) await TryRememberAsync(newKey, true);
         return skipped;
@@ -731,9 +728,52 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         }
     }
 
-    private static void CommitBackups(IEnumerable<string> tmps)
+    /// <summary>
+    /// The connections file re-encrypted with <paramref name="newKey"/> is written, and only then the backups
+    /// prepared for it take their places (1.16). The other way round a write that was refused (the file changed
+    /// meanwhile) or failed left the file with the old password and its backups with the new one. Now nothing has
+    /// changed then. The number of backups that could not be replaced (they stay as they were).
+    /// </summary>
+    private async Task<int> WriteRekeyedAsync(VaultFile next, byte[] newKey, List<string> backups)
     {
-        foreach (var tmp in tmps) System.IO.File.Move(tmp, tmp[..^".tmp".Length], overwrite: true);
+        try
+        {
+            await WriteAsync(next.Serialize());
+        }
+        catch (Exception)
+        {
+            foreach (var t in backups) DeleteIfExists(t);
+            throw;
+        }
+        _file = next;
+        _key = newKey;
+        NoteUnreadable();
+        var left = 0;
+        foreach (var tmp in backups)
+        {
+            if (await TryReplaceAsync(tmp, tmp[..^".tmp".Length])) continue;
+            DeleteIfExists(tmp);
+            left++;
+        }
+        return left;
+    }
+
+    /// <summary>Move over a file; a moment's hold on it (the antivirus, a sync program) is waited out.</summary>
+    private static async Task<bool> TryReplaceAsync(string from, string to)
+    {
+        for (var i = 0; ; i++)
+        {
+            try
+            {
+                System.IO.File.Move(from, to, overwrite: true);
+                return true;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (i == 4) return false;
+                await Task.Delay(200);
+            }
+        }
     }
 
     // ---- backups ----
@@ -791,7 +831,6 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         return dest;
     }
 
-    /// <summary>Backups, newest first.</summary>
     /// <summary>Backups are listed and made in <paramref name="dir"/> from now on (nothing is moved).</summary>
     public void UseBackupDir(string dir) => Paths = Paths with { BackupDir = dir };
 
@@ -1059,6 +1098,48 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         _file = VaultFile.Parse(text);
         NoteUnreadable();
         return Status;
+    }
+
+    /// <summary>
+    /// The connections file can't be opened (damaged): a backup takes its place as it is, with its own password, and
+    /// <see cref="OpenAsync"/> then opens it as any file (this computer's copy of the key, a default password, or the
+    /// lock screen asks). The file that was there is kept next to it under another name, never deleted; its name, or
+    /// null when there was none. A backup that is damaged too, or whose key this computer doesn't have, is refused
+    /// and nothing has changed.
+    /// </summary>
+    public async Task<string?> PutBackupInPlaceAsync(string path)
+    {
+        RequireWritable();
+        var text = await System.IO.File.ReadAllTextAsync(path);
+        var file = VaultFile.Parse(text);
+        if (file.Kdf is null)
+        {
+            var keys = await OldKeysAsync();
+            if (await ReadKeyFileAsync() is { } k) keys.Add(k);
+            if (!keys.Any(x => VaultCrypto.CheckKey(file.Sentinel, x))) throw new VaultException("Backup_OtherKey");
+        }
+        string? kept = null;
+        await _writing.WaitAsync();
+        try
+        {
+            if (System.IO.File.Exists(Paths.Vault))
+            {
+                var stamp = DateTime.Now.ToString("yyyy'-'MM'-'dd'-'HH'-'mm'-'ss", CultureInfo.InvariantCulture);
+                var aside = Path.Combine(Path.GetDirectoryName(Paths.Vault)!, $"Connections-damaged-{stamp}.orkestro");
+                if (System.IO.File.Exists(aside)) aside = FreeName(aside);
+                System.IO.File.Copy(Paths.Vault, aside);
+                kept = Path.GetFileName(aside);
+            }
+            await WriteAtomicAsync(Paths.Vault, text);
+            _file = null;
+            _key = null;
+            _diskText = null;
+        }
+        finally
+        {
+            _writing.Release();
+        }
+        return kept;
     }
 
     private async Task<byte[]> BackupKeyAsync(VaultFile file, byte[] current, string? password, string? besideDir = null)
@@ -1407,7 +1488,6 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
         return _key;
     }
 
-    /// <summary>The file with every secret (and the trust list) re-encrypted from one key to another.</summary>
     /// <summary>
     /// The file with every secret re-encrypted from <paramref name="oldKey"/> to <paramref name="newKey"/>. A secret
     /// that doesn't open with the old key is left as it is (perhaps an older password still opens it), and its

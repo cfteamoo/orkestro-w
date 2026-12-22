@@ -298,7 +298,7 @@ public sealed partial class MainWindow
         {
             // On a thread of its own (1.2): only the progress comes to the window.
             path = await Task.Run(() => UpdateDownload.DownloadAsync(DownloadHttp, AppPaths.Repository, release,
-                Path.Combine(Path.GetTempPath(), "Orkestro", "Update"), progress, cancel.Token));
+                AppPaths.TempUpdate, progress, cancel.Token));
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {

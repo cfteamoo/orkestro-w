@@ -66,7 +66,9 @@ public partial class App : Application
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(AppPaths.OwnLocalData, "WebView2"));
         // The language is in the connections file's settings, which can be read before it is unlocked.
         var settings = VaultFile.TryReadSettings(AppPaths.VaultFile);
-        Strings.Language = settings?.Language ?? "en";
+        // A file that can't be read doesn't tell it: then Windows' language, so its error is in words the user reads.
+        var unknown = File.Exists(AppPaths.VaultFile) && System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" ? "ru" : "en";
+        Strings.Language = settings?.Language ?? unknown;
         // The selection look's brushes for the menus and drop-down lists. Here, not in the constructor:
         // there the application's resources are not to be had yet ("Catastrophic failure", 0.35).
         try

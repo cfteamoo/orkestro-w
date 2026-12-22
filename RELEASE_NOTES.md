@@ -1,5 +1,26 @@
 # Release notes
 
+## 1.16-beta1
+
+**Fixed**
+
+- **Remote Desktop: "Reconnect" uses the password as it is saved now.** After the password was changed in the connection, a tab already open still signed in with the old one.
+- **FTP/SFTP, Edit: every save reaches the server.** After opening the same file a second time with a download that failed, later saves were silently not sent. Two quick saves no longer go to the server at the same time: one after another, and the last one always arrives.
+- **Closing a file tab asks first** when transfers are under way, an edit is not on the server yet, or a file is still open in the editor. The same for closing Orkestro, locking and restarting for another language.
+- **Open Documentation no longer searches without an end** when a folder has links that lead round in a circle: each folder is searched once.
+- **A VPN no longer stays connected** when its tab is closed right after the VPN came up.
+- **An SSH tab closed while it was connecting** no longer leaves its session open until Orkestro closes.
+- **Changing the master password:** when the connections file can't be written, its backups keep the old password too. Before, they already had the new one.
+- **One damaged password no longer keeps the whole connections file from opening.**
+
+**More reliable**
+
+- **"Restore from a backup…"** on the screen shown when the connections file can't be opened. The file that doesn't open is kept next to the restored one.
+- **Files opened from servers are deleted from the temporary folder** when their tab closes. One changed here and not sent, or still in use, stays and goes at a start a day later.
+- **A network backup folder that doesn't answer no longer holds up the start.** It is looked for in the background for up to 5 seconds; until it is back, backups go to the default folder.
+- **Closing an SSH tab no longer makes the window stand still** for up to a second.
+- SSH.NET 2026.0.1: fixes for rare connection failures.
+
 ## 1.15
 
 - **A connection's right-click menu in the tree, in a new order** (as in Orkestro X 1.1): Copy user name, Copy password and the new **Copy address**; then Connect, Connect as… and the rest of connecting (Connect with mstsc for RDP; Connect (new session) and Open SFTP for SSH); Rename and Duplicate; Delete; and last Open Documentation (when turned on) and Edit…. The same for every kind of connection.

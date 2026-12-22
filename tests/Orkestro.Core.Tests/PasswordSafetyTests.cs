@@ -96,6 +96,51 @@ public class PasswordSafetyTests
         Assert.True(File.Exists(t.Paths.KeyFile + ".old"));
     }
 
+    /// <summary>1.16: one password whose nonce had another length kept the whole file from opening.</summary>
+    [Theory]
+    [InlineData("AAAA")]
+    [InlineData("")]
+    [InlineData("not base64!")]
+    public async Task A_damaged_password_does_not_stop_the_file_from_opening(string iv)
+    {
+        using var t = new TestFiles();
+        var store = await OpenAsync(t);
+        var password = store.File.Find("c-office")!.Password!;
+        store.File.Find("c-office")!.Password = password with { Iv = iv };
+        File.WriteAllText(t.Paths.Vault, store.File.Serialize());
+
+        var reopened = new VaultStore(t.Paths);
+        Assert.Equal(VaultStatus.Unlocked, await reopened.OpenAsync());
+        Assert.Equal(new[] { "c-office" }, reopened.UnreadablePasswordIds);
+        await reopened.SaveAsync();
+    }
+
+    /// <summary>1.16: a refused write left the backups with the new password and the file with the old one.</summary>
+    [Fact]
+    public async Task A_password_change_that_is_refused_changes_no_backup()
+    {
+        using var t = new TestFiles();
+        var store = await OpenAsync(t);
+        await store.EnsurePasswordAsync();
+        await store.SetOwnPasswordAsync("First-1");
+        var backup = await store.BackupAsync("manual");
+        var before = File.ReadAllText(backup);
+        // Another program writes the file meanwhile.
+        File.WriteAllText(t.Paths.Vault, File.ReadAllText(t.Paths.Vault) + "\n");
+
+        await Assert.ThrowsAsync<VaultChangedOnDiskException>(() => store.ChangeMasterPasswordAsync("First-1", "Second-2"));
+        Assert.Equal(before, File.ReadAllText(backup));
+        Assert.Empty(Directory.GetFiles(t.Paths.BackupDir, "*.tmp"));
+        Assert.True(await store.CheckPasswordAsync("First-1"));
+
+        // Read again, the change goes through, for the file and its backup.
+        await store.ReloadAsync();
+        Assert.Equal(0, await store.ChangeMasterPasswordAsync("First-1", "Second-2"));
+        var changed = VaultFile.Parse(File.ReadAllText(backup));
+        Assert.True(VaultCrypto.CheckKey(changed.Sentinel, VaultCrypto.DeriveKey("Second-2", changed.Kdf!)));
+        Assert.True(await store.CheckPasswordAsync("Second-2"));
+    }
+
     [Fact]
     public async Task Keep_counts_every_backup_together()
     {

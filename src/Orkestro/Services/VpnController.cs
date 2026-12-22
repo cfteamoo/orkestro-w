@@ -19,11 +19,16 @@ public sealed class VpnController
     private readonly Dictionary<object, string> _sessions = [];
     private readonly HashSet<string> _used = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>VPNs that came up for a tab closed meanwhile, until another tab (or the panel) takes them over.</summary>
+    private readonly HashSet<string> _unclaimed = new(StringComparer.OrdinalIgnoreCase);
+
     public VpnController(MainWindow window)
     {
         this.window = window;
         _engine = new VpnEngine(new WindowsVpnOps());
         _engine.SwitchedOff += other => _used.Remove(other);
+        // At once, not when its tab goes on: the program closed meanwhile disconnects it too.
+        _engine.BroughtUp += name => _used.Add(name);
     }
 
     /// <summary>A VPN came up or went down because of the program.</summary>
@@ -55,14 +60,28 @@ public sealed class VpnController
                 if (_sessions.TryGetValue(session, out var before) && !Same(before, name)) Release(session);
                 _sessions[session] = name;
                 _used.Add(name);
+                _unclaimed.Remove(name);
                 Log.Info($"vpn held by {_sessions.Values.Count(v => Same(v, name))} tab(s)");
                 Changed?.Invoke();
                 return new VpnResult(null, outcome.Fresh, false);
             case VpnOutcomeKind.Cancelled:
+                if (outcome.Fresh) _unclaimed.Add(name);
+                ReleaseUnclaimed(name);
                 return new VpnResult(L.T("Vpn_Canceled"), false, true);
             default:
                 return new VpnResult(Text(outcome, name), false, false);
         }
+    }
+
+    /// <summary>
+    /// A VPN that came up for a tab closed before it was taken (1.16): it goes down as after its last tab, unless a
+    /// tab holds it or one more waits for it (that one takes it, or comes here in its turn).
+    /// </summary>
+    private void ReleaseUnclaimed(string name)
+    {
+        if (!_unclaimed.Contains(name) || _engine.IsWanted(name) || _sessions.Values.Any(v => Same(v, name))) return;
+        _unclaimed.Remove(name);
+        AfterLast(name);
     }
 
     /// <summary>
@@ -82,6 +101,7 @@ public sealed class VpnController
         {
             case VpnOutcomeKind.Ready:
                 _used.Add(name);
+                _unclaimed.Remove(name);
                 return new VpnResult(null, outcome.Fresh, false);
             case VpnOutcomeKind.Cancelled:
                 return new VpnResult(L.T("Vpn_Canceled"), false, true);
@@ -99,6 +119,7 @@ public sealed class VpnController
         Log.Info("vpn panel: connecting");
         var outcome = await _engine.EnsureAsync(name, request, null, new VpnSwitch(false, false, new HashSet<string>()));
         Changed?.Invoke();
+        if (outcome.Kind == VpnOutcomeKind.Ready) _unclaimed.Remove(name); // the user's now
         return outcome.Kind switch
         {
             VpnOutcomeKind.Ready => new VpnResult(null, outcome.Fresh, false),
@@ -129,6 +150,12 @@ public sealed class VpnController
             Log.Info($"vpn release: {left} tab(s) still hold it");
             return;
         }
+        AfterLast(name);
+    }
+
+    /// <summary>No tab holds the VPN any more: down, if Settings → VPN says so.</summary>
+    private void AfterLast(string name)
+    {
         // The program is closing: Quit disconnects (a disconnect begun here, in the background, ended with the program).
         if (_quitting) return;
         if (!window.Store.IsOpen || !window.Settings.VpnDisconnectAfterLast)
@@ -231,21 +258,21 @@ public sealed class VpnController
         public Task<bool> OnlineAsync() => Task.Run(WindowsVpn.Online);
 
         /// <summary>Until the route to the server goes through the VPN (10 seconds at most: then on anyway).</summary>
-        public async Task WaitRouteAsync(string host, string name)
+        public async Task WaitRouteAsync(string host, string name, CancellationToken cancel)
         {
             var until = DateTime.UtcNow + TimeSpan.FromSeconds(10);
             while (DateTime.UtcNow < until)
             {
                 try
                 {
-                    var addresses = IPAddress.TryParse(host, out var ip) ? new[] { ip } : await Dns.GetHostAddressesAsync(host);
+                    var addresses = IPAddress.TryParse(host, out var ip) ? new[] { ip } : await Dns.GetHostAddressesAsync(host, cancel);
                     if (addresses.Length > 0 && await Task.Run(() => WindowsVpn.RouteInterface(addresses[0])) is { } via && Same(via, name)) return;
                 }
-                catch (Exception)
+                catch (Exception) when (!cancel.IsCancellationRequested)
                 {
                     // the name does not resolve yet (its DNS may come with the VPN)
                 }
-                await Task.Delay(500);
+                await Task.Delay(500, cancel);
             }
             Orkestro.Services.Log.Info("vpn: route not seen in 10 s, going on");
         }

@@ -76,7 +76,9 @@ public static class VaultCrypto
         {
             throw new CryptographicException("damaged field", e);
         }
-        if (tag.Length != TagLength) throw new CryptographicException("damaged field");
+        // A nonce of another length is damage too (1.16): AesGcm answers it with an ArgumentException, which stopped
+        // the whole file from opening for one damaged password.
+        if (iv.Length != IvLength || tag.Length != TagLength) throw new CryptographicException("damaged field");
         var pt = new byte[ct.Length];
         using var aes = new AesGcm(key, TagLength);
         aes.Decrypt(iv, ct, tag, pt);

@@ -36,6 +36,21 @@ public sealed class DocSearchTests : IDisposable
         return path;
     }
 
+    /// <summary>A link to a folder: a junction on Windows (a symbolic link needs a right there that not every user has).</summary>
+    private static void Link(string path, string target)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(path, target);
+            return;
+        }
+        var start = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{path}\" \"{target}\"") { UseShellExecute = false, RedirectStandardOutput = true };
+        using var p = System.Diagnostics.Process.Start(start)!;
+        p.StandardOutput.ReadToEnd();
+        p.WaitForExit();
+        Assert.Equal(0, p.ExitCode);
+    }
+
     private DocSearchResult Find(string? password, string address, IReadOnlyList<string>? types = null, params string[] folders) =>
         DocSearch.Search(folders.Length > 0 ? folders : [_root], types ?? TxtMd, password, address);
 
@@ -230,6 +245,38 @@ public sealed class DocSearchTests : IDisposable
         var r = Find(null, "srv-deep7");
         Assert.Single(r.Files);
         Assert.EndsWith(Path.Combine("level11", "side0", "note.txt"), r.Files[0].Path);
+    }
+
+    /// <summary>1.16: links back to a folder above gave each file many times, and two of them a search without an end.</summary>
+    [Fact]
+    public void Folders_linked_in_a_circle_are_walked_once()
+    {
+        Write("a/b/srv.txt", "host srv-loop");
+        Link(Path.Combine(_root, "a", "up"), _root);
+        Link(Path.Combine(_root, "a", "up2"), _root);
+        Link(Path.Combine(_root, "a", "b", "self"), Path.Combine(_root, "a"));
+        Link(Path.Combine(_root, "broken"), Path.Combine(_root, "not there"));
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var r = DocSearch.Search([_root], ["txt"], null, "srv-loop", limit.Token);
+        Assert.Single(r.Files);
+    }
+
+    /// <summary>A link to a folder elsewhere is still followed, once however many links lead there.</summary>
+    [Fact]
+    public void A_link_to_a_folder_elsewhere_is_followed_once()
+    {
+        var inside = Path.Combine(_root, "docs");
+        var elsewhere = Path.Combine(_root, "elsewhere");
+        Directory.CreateDirectory(inside);
+        Write("elsewhere/deep/srv.txt", "host srv-far");
+        Write("elsewhere/note.txt", "host srv-far");
+        Link(Path.Combine(inside, "one"), elsewhere);
+        Link(Path.Combine(inside, "two"), Path.Combine(elsewhere, "deep"));
+        Link(Path.Combine(elsewhere, "back"), inside);
+        Assert.Equal(2, DocSearch.Search([inside], ["txt"], null, "srv-far").Files.Count);
+        // The chosen folder is itself a link: the links in it lead back to it all the same.
+        Link(Path.Combine(_root, "chosen"), elsewhere);
+        Assert.Equal(2, DocSearch.Search([Path.Combine(_root, "chosen")], ["txt"], null, "srv-far").Files.Count);
     }
 
     [Fact]

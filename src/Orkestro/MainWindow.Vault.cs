@@ -150,6 +150,13 @@ public sealed partial class MainWindow
         LockPassword.Focus(FocusState.Programmatic);
     }
 
+    /// <summary>☰ → Lock: file transfers and edits that would be lost are asked about first (1.16).</summary>
+    private async Task UserLocksAsync()
+    {
+        if (UnfinishedFiles() is { } unfinished && !await Dialogs.ConfirmAsync(L.T("Menu_Lock"), unfinished, L.T("Menu_Lock"))) return;
+        LockNow();
+    }
+
     /// <summary>Lock: every session closes, the tree empties until the master password is entered again.</summary>
     public void LockNow()
     {
@@ -227,10 +234,11 @@ public sealed partial class MainWindow
     /// </summary>
     public async Task GatherBackupsAsync()
     {
-        var dir = RefreshBackupFolder();
-        if (AppPaths.SamePath(dir, AppPaths.DefaultBackupFolder)) return;
+        await RefreshBackupFolderAsync();
+        if (AppPaths.SamePath(_store.Paths.BackupDir, AppPaths.DefaultBackupFolder)) return;
         try
         {
+            await _store.ScrubBackupsAsync(); // the chosen folder's too: it was not known yet when the file was opened
             var moved = await _store.GatherBackupsAsync(AppPaths.DefaultBackupFolder);
             if (moved > 0) Log.Info($"backups: {moved} came back from the default folder");
         }
@@ -256,14 +264,17 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// The backup folder again: the chosen one may be reachable again, or not any more (then the default one). Before
-    /// backups are made or listed.
+    /// backups are made or listed. True when another folder is used now.
     /// </summary>
-    public string RefreshBackupFolder()
+    public async Task<bool> RefreshBackupFolderAsync()
     {
-        var dir = AppPaths.BackupFolder;
-        if (!AppPaths.SamePath(dir, _store.Paths.BackupDir)) Log.Info($"backups: folder {(AppPaths.SamePath(dir, AppPaths.DefaultBackupFolder) ? "the default one" : "the chosen one")}");
+        var before = _store.Paths.BackupDir;
+        var dir = await AppPaths.BackupFolderAsync();
+        // Changed in the settings meanwhile: that choice is the newer one.
+        if (_store.Paths.BackupDir != before || AppPaths.SamePath(dir, before)) return false;
+        Log.Info($"backups: folder {(AppPaths.SamePath(dir, AppPaths.DefaultBackupFolder) ? "the default one" : "the chosen one")}");
         _store.UseBackupDir(dir);
-        return dir;
+        return true;
     }
 
     /// <summary>
@@ -335,6 +346,68 @@ public sealed partial class MainWindow
             await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), e.Message);
         }
         return false;
+    }
+
+    // ---- the connections file can't be opened: a backup in its place (1.16) ----
+
+    private async void ErrorRestoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        ErrorRestoreButton.IsEnabled = false;
+        try
+        {
+            await RecoverAsync();
+        }
+        catch (VaultException ex)
+        {
+            await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), L.T(ex.Key));
+        }
+        catch (VaultFormatException ex)
+        {
+            await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), L.F(ex.Key, ex.Args));
+        }
+        catch (Exception ex)
+        {
+            Log.Error("recover", ex);
+            await Dialogs.MessageAsync(L.T("Backup_RestoreFailed"), ex.Message);
+        }
+        finally
+        {
+            ErrorRestoreButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>
+    /// A backup is chosen (the newest one is chosen already), or a file from elsewhere; it takes the file's place, the
+    /// file that doesn't open is kept next to it, and the program starts with the backup as it would have with the file.
+    /// </summary>
+    private async Task RecoverAsync()
+    {
+        await RefreshBackupFolderAsync();
+        var backups = (await _store.ListBackupsAsync()).Where(b => b.Access is BackupAccess.Key or BackupAccess.Master).ToList();
+        if (await RecoverDialog.ChooseAsync(backups) is not { } choice) return;
+        var path = choice.FromFile ? await PickBackupFileAsync() : Path.Combine(_store.Paths.BackupDir, choice.Name);
+        if (path is null) return;
+        var kept = await _store.PutBackupInPlaceAsync(path);
+        Log.Info($"recover: a backup in place of the file that does not open ({(choice.FromFile ? "from elsewhere" : "from the list")})");
+        await Dialogs.MessageAsync(L.T("Backup_Restored"), kept is null ? "" : L.F("Recover_Kept", kept));
+        // The texts on the screen are made already: another language needs a new start.
+        if (VaultFile.TryReadLanguage(AppPaths.VaultFile) is { } language && language != Orkestro.Core.Localization.Strings.Language)
+        {
+            App.Restart();
+            return;
+        }
+        ErrorOverlay.Visibility = Visibility.Collapsed;
+        SetSidebarEnabled(true);
+        await OpenVaultAsync();
+    }
+
+    /// <summary>A connections file or backup from anywhere (null: cancelled).</summary>
+    public async Task<string?> PickBackupFileAsync()
+    {
+        var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder };
+        picker.FileTypeFilter.Add(".orkestro");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, Hwnd);
+        return (await picker.PickSingleFileAsync())?.Path;
     }
 
     // ---- remembered server keys ----

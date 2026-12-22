@@ -149,15 +149,17 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _window.CloseTab(this);
             return;
         }
-        // The saved sign-in; without a saved password it is asked for once the server is seen to answer.
-        // "Connect as…": never the saved one, always asked for (or the one typed for the tab it came from).
-        if (SignIn is { IsTyped: true } typed) _credentials = (typed.User, typed.Domain, typed.Password);
-        else if (SignIn is null && _window.DecryptPassword(node) is { } password) _credentials = (node.Username, node.Domain, password);
+        // "Connect as…": never the saved sign-in, always asked for (or the one typed for the tab it came from).
+        if (SignIn is { IsTyped: true } typed) _signIn.Type(new RdpSignIn(typed.User, typed.Domain, typed.Password), null);
         await ConnectAsync(node);
     }
 
-    /// <summary>The sign-in of this tab: the saved one, or the one typed for it.</summary>
-    private (string User, string Domain, string Password)? _credentials;
+    /// <summary>The sign-in of this tab: the saved one, read again at every connection, or the one typed for it.</summary>
+    private readonly TabSignIn _signIn = new();
+
+    /// <summary>The connection's saved sign-in as it is now; null without a saved password, and for "Connect as…" (never the saved one).</summary>
+    private RdpSignIn? Saved(Node node) =>
+        SignIn is null && _window.DecryptPassword(node) is { } password ? new RdpSignIn(node.Username, node.Domain, password) : null;
 
     /// <summary>Counts the attempts: an attempt that was followed by another (Reconnect) stops quietly.</summary>
     private int _attempt;
@@ -183,7 +185,10 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             ShowStatus(L.T("Vpn_Failed"), busy: false, details: vpn.Error, canReconnect: true);
             return;
         }
-        if (_credentials is null)
+        // The saved sign-in as it is now (1.16): one changed since the tab was opened counts. Without a saved
+        // password it is asked for once the server is seen to answer.
+        if (SignIn is null) _signIn.Read(Saved(node));
+        if (_signIn.Current is null)
         {
             ShowStatus(L.F("Session_ConnectingTo", node.Host), busy: true);
             var unreachable = await AddressCheck.RunAsync(node.Host, node.Port, vpn.Fresh);
@@ -203,7 +208,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 else ShowStatus(L.T("Session_Ended"), busy: false, canReconnect: true);
                 return;
             }
-            _credentials = c.Value;
+            _signIn.Type(new RdpSignIn(c.Value.User, c.Value.Domain, c.Value.Password), Saved(node));
             if (SignIn is { } typed)
             {
                 typed.Set(c.Value.User, c.Value.Domain, c.Value.Password);
@@ -287,9 +292,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _ => 2,
         };
         var depth = node.GetInt("colorDepth") ?? s.RdpColorDepth;
-        var (typedUser, typedDomain, password) = _credentials ?? (node.Username, node.Domain, "");
+        var signIn = _signIn.Current ?? new RdpSignIn(node.Username, node.Domain, "");
         // A domain in the user name wins over the Domain box (".\user" → "user" of ".").
-        var (user, domain) = SignInName.ForRdp(typedUser, typedDomain);
+        var (user, domain) = SignInName.ForRdp(signIn.User, signIn.Domain);
         _sentSize = (w, h);
         try
         {
@@ -298,7 +303,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
                 node.Port,
                 user,
                 domain,
-                password,
+                signIn.Password,
                 w,
                 h,
                 depth is 15 or 16 or 24 or 32 ? depth : 32,
@@ -423,10 +428,14 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     /// <summary>The end on the screen is a wrong password: its main button is "Enter password…".</summary>
     private bool _wrongPassword;
 
-    /// <summary>A double click in the tree after the end: the end screen's main button.</summary>
+    /// <summary>
+    /// A double click in the tree after the end: the end screen's main button. After a wrong password that was
+    /// corrected in the connection meanwhile it simply connects.
+    /// </summary>
     public void Resume()
     {
-        if (_wrongPassword) _ = EnterPasswordAsync();
+        var corrected = _window.FindNode(NodeId) is { } node && _signIn.IsChanged(Saved(node));
+        if (_wrongPassword && !corrected) _ = EnterPasswordAsync();
         else Reconnect();
     }
 
@@ -713,9 +722,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private async Task EnterPasswordAsync()
     {
         if (_window.FindNode(NodeId) is not { } node) return;
-        var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, _credentials?.User ?? node.Username, _credentials?.Domain ?? node.Domain);
+        var c = await Dialogs.CredentialsAsync(node.Host, withDomain: true, _signIn.Current?.User ?? node.Username, _signIn.Current?.Domain ?? node.Domain);
         if (c is null || _closing) return;
-        _credentials = c.Value;
+        _signIn.Type(new RdpSignIn(c.Value.User, c.Value.Domain, c.Value.Password), Saved(node));
         if (SignIn is { } typed)
         {
             typed.Set(c.Value.User, c.Value.Domain, c.Value.Password);

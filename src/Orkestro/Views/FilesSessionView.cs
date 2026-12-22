@@ -48,6 +48,15 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     private readonly Queue<TaskCompletionSource> _waiting = new();
     private int _running;
     private readonly Dictionary<string, Edited> _edited = new(StringComparer.Ordinal);
+
+    /// <summary>Files being fetched to be edited: "Edit" again meanwhile does nothing (a second copy would be one nobody watches).</summary>
+    private readonly HashSet<string> _fetching = new(StringComparer.Ordinal);
+
+    /// <summary>The files here in the temporary folder, as they came: one changed since is not deleted with the tab.</summary>
+    private readonly Dictionary<string, FileStamp?> _came = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Folders handed over to Explorer (dragged out), and when: it copies from them for a while.</summary>
+    private readonly List<(string Folder, DateTime At)> _draggedOut = [];
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _transferTimer;
 
     private readonly Button _backButton;
@@ -256,6 +265,8 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         _life.Cancel();
         _transferTimer.Stop();
         foreach (var t in _transfers) t.Cancel.Cancel();
+        // Before the edited files are let go of: which of the temporary files are still needed.
+        var keep = FilesToKeep();
         foreach (var e in _edited.Values) e.Watcher.Dispose();
         _edited.Clear();
         _window.Vpn.Cancel(this);
@@ -263,8 +274,45 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         var files = _files;
         _files = null;
         // An FTP or SFTP server can take a moment to say goodbye: not on the window's thread.
-        if (files is not null) _ = Task.Run(files.Dispose);
+        if (files is not null) Afterwork.Run("files close", files.Dispose);
+        if (_temp is { } temp) Afterwork.Run("files temporary folder", () => TempFiles.Clean(temp, keep));
         Log.Info("files closed");
+    }
+
+    /// <summary>
+    /// The temporary files that stay when the tab closes (the next start takes them, a day later): an edit the server
+    /// doesn't have, a file still open in the editor, one changed here after it was opened, and what Explorer may
+    /// still be copying. Everything else goes with the tab (1.16): there may be passwords in it.
+    /// </summary>
+    private Func<FileInfo, bool> FilesToKeep()
+    {
+        var edited = _edited.Values.Where(e => e.File.Unsent || e.MayBeOpen()).Select(e => e.File.Local).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var watched = _edited.Values.Select(e => e.File.Local).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var came = _came.Where(c => !watched.Contains(c.Key)).ToDictionary(c => c.Key, c => c.Value, StringComparer.OrdinalIgnoreCase);
+        var dragged = _draggedOut.Where(d => DateTime.UtcNow - d.At < TimeSpan.FromMinutes(10)).Select(d => d.Folder + Path.DirectorySeparatorChar).ToList();
+        return file => edited.Contains(file.FullName)
+            || (came.TryGetValue(file.FullName, out var stamp) && FileStamp.Of(file.FullName) != stamp)
+            || dragged.Any(d => file.FullName.StartsWith(d, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// What closing this tab would cut short or lose, in words, to be asked about first (1.16); null: nothing.
+    /// </summary>
+    public string? Unfinished()
+    {
+        static string Names(IEnumerable<Edited> files)
+        {
+            var names = files.Select(e => RemotePath.Name(e.Remote)).ToList();
+            return string.Join(", ", names.Take(5)) + (names.Count > 5 ? "…" : "");
+        }
+        var lines = new List<string>();
+        var transfers = _transfers.Count(t => !t.OfEdited && t.State is TransferState.Queued or TransferState.Running);
+        if (transfers > 0) lines.Add(L.F("Files_CloseTransfers", transfers));
+        var unsent = _edited.Values.Where(e => e.File.Unsent).ToList();
+        if (unsent.Count > 0) lines.Add(L.F("Files_CloseUnsent", Names(unsent)));
+        var open = _edited.Values.Where(e => !e.File.Unsent && e.MayBeOpen()).ToList();
+        if (open.Count > 0) lines.Add(L.F("Files_CloseEditing", Names(open)));
+        return lines.Count > 0 ? string.Join("\n\n", lines) : null;
     }
 
     // ---- connecting ----
@@ -914,42 +962,90 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
     }
 
-    /// <summary>In the editor of Settings (Notepad out of the box); every save is sent back to the server.</summary>
+    /// <summary>
+    /// In the editor of Settings (Notepad out of the box); every save is sent back to the server. A file already being
+    /// edited comes from the server again, unless this computer has a save the server doesn't have: that one opens.
+    /// </summary>
     private async Task EditAsync(RemoteEntry entry)
     {
         if (_files is null) return;
-        if (_edited.TryGetValue(entry.Path, out var old)) old.Paused = true; // our own download is no save
-        var local = await DownloadToTempAsync(entry);
-        if (local is null) return;
-        if (!_edited.TryGetValue(entry.Path, out var edited))
+        if (_edited.TryGetValue(entry.Path, out var edited) && edited.File.Unsent)
         {
-            edited = new Edited(entry.Path, local, new FileSystemWatcher(Path.GetDirectoryName(local)!, Path.GetFileName(local))
-            {
-                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
-            });
-            var timer = DispatcherQueue.CreateTimer();
-            timer.Interval = TimeSpan.FromMilliseconds(800);
-            timer.IsRepeating = false;
-            timer.Tick += (_, _) => UploadEdited(edited);
-            edited.Timer = timer;
-            void Changed(object? s, FileSystemEventArgs a) => DispatcherQueue.TryEnqueue(() =>
-            {
-                if (!edited.Paused && DateTime.UtcNow > edited.QuietUntil && !_closing) timer.Start();
-            });
-            edited.Watcher.Changed += Changed;
-            edited.Watcher.Created += Changed;
-            edited.Watcher.Renamed += (s, a) => Changed(s, a);
-            edited.Watcher.EnableRaisingEvents = true;
-            _edited[entry.Path] = edited;
+            SendEdited(edited);
+            await StartEditorAsync(edited);
+            return;
         }
-        // What the download itself wrote is not a save: changes count from a moment later.
-        edited.QuietUntil = DateTime.UtcNow.AddSeconds(1.5);
-        edited.Paused = false;
+        if (!_fetching.Add(entry.Path)) return;
+        try
+        {
+            // Into a folder of its own: until it is here, the copy being edited stays as it is (1.16; a download that
+            // failed took it away, and its later saves were not sent any more).
+            if (await DownloadToTempAsync(entry) is not { } local || _closing) return;
+            if (edited is null)
+            {
+                edited = Watch(entry.Path, local);
+            }
+            else if (edited.File.Unsent)
+            {
+                Log.Info("files: saved while the server's copy was on its way, the save stays");
+            }
+            else
+            {
+                try
+                {
+                    File.Move(local, edited.File.Local, overwrite: true);
+                    edited.File.Downloaded();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    // Its editor holds it: nothing has changed.
+                    Log.Error("files edit again", e);
+                    await Dialogs.MessageAsync(L.T("Files_Failed"), e.Message);
+                    return;
+                }
+            }
+        }
+        finally
+        {
+            _fetching.Remove(entry.Path);
+        }
+        await StartEditorAsync(edited);
+    }
+
+    /// <summary>Its saves go back to the server from now on.</summary>
+    private Edited Watch(string remote, string local)
+    {
+        var watcher = new FileSystemWatcher(Path.GetDirectoryName(local)!, Path.GetFileName(local))
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+        };
+        var edited = new Edited(remote, new EditedFile(local), watcher);
+        // A moment after the last write: some editors write a file in several steps. What a download itself wrote is no
+        // save: the file is then as it came (EditedFile).
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(800);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) => SendEdited(edited);
+        void Changed(object? s, FileSystemEventArgs a) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_closing) timer.Start();
+        });
+        watcher.Changed += Changed;
+        watcher.Created += Changed;
+        watcher.Renamed += (s, a) => Changed(s, a);
+        watcher.EnableRaisingEvents = true;
+        _edited[remote] = edited;
+        return edited;
+    }
+
+    private async Task StartEditorAsync(Edited edited)
+    {
         try
         {
             // Settings → FTP/SFTP → the editor; Notepad when none is chosen (or it is gone).
             var editor = _window.Settings.FilesEditor;
-            Process.Start(new ProcessStartInfo(editor.Length > 0 && File.Exists(editor) ? editor : "notepad.exe") { ArgumentList = { local }, UseShellExecute = false });
+            if (editor.Length == 0 || !File.Exists(editor)) editor = "notepad.exe";
+            edited.Started(editor, Process.Start(new ProcessStartInfo(editor) { ArgumentList = { edited.File.Local }, UseShellExecute = false }));
         }
         catch (Exception e)
         {
@@ -958,18 +1054,22 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
     }
 
-    private void UploadEdited(Edited edited)
+    private void SendEdited(Edited edited)
     {
-        if (_closing || edited.Paused || !File.Exists(edited.Local)) return;
-        Log.Info("files: an edited file saved, sent back");
-        var t = AddTransfer(RemotePath.Name(edited.Remote), upload: true);
-        _ = RunAsync(t, async (files, ct) =>
+        if (_closing) return;
+        _ = edited.File.SendAsync(async () =>
         {
-            t.Total = new FileInfo(edited.Local).Length;
-            // Notepad may still hold the file a moment: read it the way it allows.
-            await using var stream = await OpenSharedAsync(edited.Local, ct);
-            await files.UploadAsync(stream, edited.Remote, n => t.Done = n, ct);
-        }, after: () => RefreshIfShown(RemotePath.Parent(edited.Remote)));
+            if (_closing) return false;
+            Log.Info("files: an edited file saved, sent back");
+            var t = AddTransfer(RemotePath.Name(edited.Remote), upload: true, ofEdited: true);
+            return await RunAsync(t, async (files, ct) =>
+            {
+                t.Total = new FileInfo(edited.File.Local).Length;
+                // Notepad may still hold the file a moment: read it the way it allows.
+                await using var stream = await OpenSharedAsync(edited.File.Local, ct);
+                await files.UploadAsync(stream, edited.Remote, n => t.Done = n, ct);
+            }, after: () => RefreshIfShown(RemotePath.Parent(edited.Remote)));
+        });
     }
 
     private static async Task<FileStream> OpenSharedAsync(string path, CancellationToken ct)
@@ -1077,14 +1177,19 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         }
     }
 
-    /// <summary>Into this tab's temporary folder (one folder per server file, so names never clash).</summary>
+    /// <summary>A new folder in this tab's temporary one (one for each file, so names never clash).</summary>
+    private string NewTempFolder()
+    {
+        _temp ??= Path.Combine(AppPaths.TempFiles, Guid.NewGuid().ToString("N")[..12]);
+        var folder = Path.Combine(_temp, Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(folder);
+        return folder;
+    }
+
+    /// <summary>Into this tab's temporary folder.</summary>
     private async Task<string?> DownloadToTempAsync(RemoteEntry entry)
     {
-        _temp ??= Path.Combine(Path.GetTempPath(), "Orkestro", "Files", Guid.NewGuid().ToString("N")[..12]);
-        var folder = _edited.TryGetValue(entry.Path, out var edited)
-            ? Path.GetDirectoryName(edited.Local)!
-            : Path.Combine(_temp, Guid.NewGuid().ToString("N")[..8]);
-        Directory.CreateDirectory(folder);
+        var folder = NewTempFolder();
         var local = Path.Combine(folder, LocalNames.Safe(entry.Name));
         var t = AddTransfer(entry.Name, upload: false);
         var ok = await RunAsync(t, async (files, ct) =>
@@ -1092,7 +1197,9 @@ public sealed partial class FilesSessionView : Grid, ITabContent
             t.Total = entry.Size;
             await DownloadFileAsync(files, entry.Path, local, n => t.Done = n, ct);
         });
-        return ok ? local : null;
+        if (!ok) return null;
+        _came[local] = FileStamp.Of(local);
+        return local;
     }
 
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
@@ -1210,9 +1317,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
             {
                 try
                 {
-                    _temp ??= Path.Combine(Path.GetTempPath(), "Orkestro", "Files", Guid.NewGuid().ToString("N")[..12]);
-                    var folder = Path.Combine(_temp, Guid.NewGuid().ToString("N")[..8]);
-                    Directory.CreateDirectory(folder);
+                    var folder = NewTempFolder();
                     var items = new List<IStorageItem>();
                     foreach (var entry in entries)
                     {
@@ -1221,6 +1326,7 @@ public sealed partial class FilesSessionView : Grid, ITabContent
                         items.Add(entry.IsDirectory ? await StorageFolder.GetFolderFromPathAsync(local) : await StorageFile.GetFileFromPathAsync(local));
                     }
                     request.SetData(items);
+                    _draggedOut.Add((folder, DateTime.UtcNow));
                     Log.Info($"files dragged out: {items.Count}");
                 }
                 catch (Exception ex)
@@ -1278,6 +1384,8 @@ public sealed partial class FilesSessionView : Grid, ITabContent
     {
         public required string Name { get; init; }
         public bool Upload { get; init; }
+        /// <summary>A save of a file being edited here.</summary>
+        public bool OfEdited { get; init; }
         public long Total { get; set; } = -1;
         private long _done;
         public long Done
@@ -1296,19 +1404,53 @@ public sealed partial class FilesSessionView : Grid, ITabContent
         public HyperlinkButton CancelLink { get; } = new() { FontSize = 12, Padding = new Thickness(4, 0, 4, 0) };
     }
 
-    private sealed class Edited(string remote, string local, FileSystemWatcher watcher)
+    /// <summary>A server's file being edited here, the editor it is open in, and what watches for its saves.</summary>
+    private sealed class Edited(string remote, EditedFile file, FileSystemWatcher watcher)
     {
+        private Process? _editor;
+        private DateTime _started;
+        private string _program = "";
+
         public string Remote { get; } = remote;
-        public string Local { get; } = local;
+        public EditedFile File { get; } = file;
         public FileSystemWatcher Watcher { get; } = watcher;
-        public Microsoft.UI.Dispatching.DispatcherQueueTimer? Timer { get; set; }
-        public bool Paused { get; set; }
-        public DateTime QuietUntil { get; set; }
+
+        public void Started(string program, Process? editor)
+        {
+            _editor?.Dispose();
+            (_editor, _started, _program) = (editor, DateTime.UtcNow, Path.GetFileNameWithoutExtension(program));
+        }
+
+        /// <summary>
+        /// The editor may still have the file. One that ended after a while is done with it; one that ended at once
+        /// handed the file over to a copy already running (Notepad, Notepad++), so any copy running may have it.
+        /// </summary>
+        public bool MayBeOpen()
+        {
+            if (_program.Length == 0) return false;
+            try
+            {
+                if (_editor is { } own)
+                {
+                    if (!own.HasExited) return true;
+                    if (own.ExitTime.ToUniversalTime() - _started > TimeSpan.FromSeconds(5)) return false;
+                }
+                using var self = Process.GetCurrentProcess();
+                var others = Process.GetProcessesByName(_program);
+                var any = others.Any(p => p.SessionId == self.SessionId);
+                foreach (var p in others) p.Dispose();
+                return any;
+            }
+            catch (Exception)
+            {
+                return true; // it can't be told: as if it were
+            }
+        }
     }
 
-    private Transfer AddTransfer(string name, bool upload)
+    private Transfer AddTransfer(string name, bool upload, bool ofEdited = false)
     {
-        var t = new Transfer { Name = name, Upload = upload };
+        var t = new Transfer { Name = name, Upload = upload, OfEdited = ofEdited };
         t.Row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         t.Row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         t.Row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });

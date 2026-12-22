@@ -18,8 +18,8 @@ public interface IVpnOps
     /// <summary>Does the computer have a network at all (a way out: a default route)?</summary>
     Task<bool> OnlineAsync();
 
-    /// <summary>Until the route to the server goes through the VPN (a short time at most).</summary>
-    Task WaitRouteAsync(string host, string name);
+    /// <summary>Until the route to the server goes through the VPN (a short time at most), or the request is cancelled.</summary>
+    Task WaitRouteAsync(string host, string name, CancellationToken cancel);
 
     /// <summary>Ask before taking the other companies' VPNs down for this one.</summary>
     Task<bool> ConfirmSwitchAsync(IReadOnlyList<string> others, string name);
@@ -34,7 +34,7 @@ public enum VpnOutcomeKind
     NotFound,
     /// <summary>No network: the VPN was not started.</summary>
     Offline,
-    /// <summary>The request was cancelled: its tab closed or connects again.</summary>
+    /// <summary>The request was cancelled: its tab closed or connects again (Fresh: the VPN had just come up for it, and nobody holds it).</summary>
     Cancelled,
     /// <summary>Windows refused to connect it (Code: Windows' error).</summary>
     DialError,
@@ -69,7 +69,7 @@ public sealed class VpnEngine(IVpnOps ops)
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly object _lock = new();
-    private readonly Dictionary<object, CancellationTokenSource> _requests = [];
+    private readonly Dictionary<object, (CancellationTokenSource Cancel, string Name)> _requests = [];
     private readonly Dictionary<string, (long At, VpnOutcome Outcome)> _failed = new(StringComparer.OrdinalIgnoreCase);
     private long _clock;
 
@@ -87,12 +87,21 @@ public sealed class VpnEngine(IVpnOps ops)
     /// <summary>A VPN of another company was taken down for this one.</summary>
     public event Action<string>? SwitchedOff;
 
+    /// <summary>A VPN came up for a session's request (not one brought up by hand).</summary>
+    public event Action<string>? BroughtUp;
+
+    /// <summary>Is there a request for this VPN, waiting or under way?</summary>
+    public bool IsWanted(string name)
+    {
+        lock (_lock) return _requests.Values.Any(r => Same(r.Name, name));
+    }
+
     /// <summary>The session's request (waiting or dialling) is not needed any more: its tab closed or connects again.</summary>
     public void Cancel(object session)
     {
         lock (_lock)
         {
-            if (_requests.Remove(session, out var cts)) cts.Cancel();
+            if (_requests.Remove(session, out var request)) request.Cancel.Cancel();
         }
     }
 
@@ -105,8 +114,8 @@ public sealed class VpnEngine(IVpnOps ops)
         {
             asked = ++_clock;
             // A new request of the same session (Reconnect) replaces its earlier one.
-            if (_requests.Remove(session, out var earlier)) earlier.Cancel();
-            _requests[session] = cts;
+            if (_requests.Remove(session, out var earlier)) earlier.Cancel.Cancel();
+            _requests[session] = (cts, name);
         }
         var token = cts.Token;
         try
@@ -156,8 +165,26 @@ public sealed class VpnEngine(IVpnOps ops)
                 if (outcome.Kind != VpnOutcomeKind.Ready) return Fail(name, outcome);
                 lock (_lock) _failed.Remove(name);
                 fresh = true;
+                if (host is not null) BroughtUp?.Invoke(name);
             }
-            if (host is not null) await ops.WaitRouteAsync(host, name);
+            if (host is not null)
+            {
+                try
+                {
+                    await ops.WaitRouteAsync(host, name, token);
+                }
+                catch (Exception) when (token.IsCancellationRequested)
+                {
+                    // answered below
+                }
+            }
+            // Its tab closed (or connects again) while the route was waited for (1.16): answered "up", the VPN was
+            // then held by a tab that was gone, and never taken down after the last one.
+            if (token.IsCancellationRequested)
+            {
+                ops.Log("vpn: request cancelled, the vpn is up");
+                return VpnOutcome.Cancelled with { Fresh = fresh };
+            }
             return fresh ? VpnOutcome.Ready with { Fresh = true } : VpnOutcome.Ready;
         }
         catch (Exception e)
@@ -176,7 +203,7 @@ public sealed class VpnEngine(IVpnOps ops)
     {
         lock (_lock)
         {
-            if (_requests.TryGetValue(session, out var now) && ReferenceEquals(now, cts)) _requests.Remove(session);
+            if (_requests.TryGetValue(session, out var now) && ReferenceEquals(now.Cancel, cts)) _requests.Remove(session);
         }
         cts.Dispose();
     }

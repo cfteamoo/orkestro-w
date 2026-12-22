@@ -458,7 +458,7 @@ public sealed partial class MainWindow
         try
         {
             // A connection file of its own (address, port, user name), opened for editing: the window, not a connection.
-            var folder = Path.Combine(Path.GetTempPath(), "Orkestro", "Mstsc");
+            var folder = AppPaths.TempMstsc;
             Directory.CreateDirectory(folder);
             var file = Path.Combine(folder, Orkestro.Core.Net.MstscFile.FileName(node.Name));
             await File.WriteAllTextAsync(file, Orkestro.Core.Net.MstscFile.Text(host, node.Port, node.Username, node.Domain), System.Text.Encoding.Unicode);
@@ -647,7 +647,7 @@ public sealed partial class MainWindow
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Tab_Close"), "\uE711", "Ctrl+Shift+W", () =>
         {
-            if (session is not null) CloseTab(session);
+            if (session is not null) _ = UserClosesTabAsync(session);
         }, session is not null));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Sub(L.T("Menu_Edit"), "\uE70F",
@@ -673,7 +673,7 @@ public sealed partial class MainWindow
         menu.Items.Add(Item(L.T("Menu_CheckUpdates"), "\uE895", () => _ = CheckUpdatesAsync(manual: true)));
         // With the default password a lock keeps no one out: everyone knows it (owner, 0.44).
         if (_store.IsOpen && _store.HasMasterPassword && unlocked && !_store.UsesDefaultPassword)
-            menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", LockNow));
+            menu.Items.Add(Item(L.T("Menu_Lock"), "\uE72E", () => _ = UserLocksAsync()));
         menu.Items.Add(new MenuFlyoutSeparator());
         menu.Items.Add(Item(L.T("Menu_Exit"), "\uE7E8", "Alt+F4", () => _ = ExitAsync()));
         WithoutIcons(menu.Items);

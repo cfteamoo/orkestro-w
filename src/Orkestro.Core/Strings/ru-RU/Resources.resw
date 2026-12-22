@@ -718,4 +718,15 @@
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>только пароль</value></data>
   <data name="Tree_CopyAddress" xml:space="preserve"><value>Скопировать адрес</value></data>
   <data name="Toast_AddressCopied" xml:space="preserve"><value>Адрес скопирован</value></data>
+  <data name="Recover_Button" xml:space="preserve"><value>Восстановить из бэкапа…</value></data>
+  <data name="Recover_Text" xml:space="preserve"><value>Бэкап займёт место файла подключений, который не открывается. Сам этот файл останется рядом под другим именем.</value></data>
+  <data name="Recover_Kept" xml:space="preserve"><value>Файл, который не открывался, сохранён рядом: {0}</value></data>
+  <data name="Files_CloseTitle" xml:space="preserve"><value>Закрыть вкладку «{0}»?</value></data>
+  <data name="Files_CloseTransfers" xml:space="preserve"><value>Идут передачи: {0}. Они прервутся.</value></data>
+  <data name="Files_CloseUnsent" xml:space="preserve"><value>Изменено, но ещё не на сервере: {0}. Эти правки туда не попадут.</value></data>
+  <data name="Files_CloseEditing" xml:space="preserve"><value>Открыто в редакторе: {0}. Всё, что вы сохраните после закрытия, на сервер не попадёт.</value></data>
+  <data name="Quit_Plain" xml:space="preserve"><value>Закрыть Orkestro?</value></data>
+  <data name="Settings_MasterChangedKept_one" xml:space="preserve"><value>Мастер-пароль сменён. {0} бэкап не удалось перешифровать — он открывается прежним паролем.</value></data>
+  <data name="Settings_MasterChangedKept_few" xml:space="preserve"><value>Мастер-пароль сменён. {0} бэкапа не удалось перешифровать — они открываются прежним паролем.</value></data>
+  <data name="Settings_MasterChangedKept_many" xml:space="preserve"><value>Мастер-пароль сменён. {0} бэкапов не удалось перешифровать — они открываются прежним паролем.</value></data>
 </root>

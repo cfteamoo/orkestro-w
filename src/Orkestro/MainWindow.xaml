@@ -245,7 +245,10 @@
                 <FontIcon Glyph="&#xE783;" FontSize="40" Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
                 <TextBlock x:Name="ErrorTitle" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Style="{StaticResource SubtitleTextBlockStyle}" />
                 <TextBlock x:Name="ErrorText" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
-                <Button x:Name="ErrorFolderButton" HorizontalAlignment="Center" Click="OpenDataFolder_Click" />
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button x:Name="ErrorRestoreButton" Style="{StaticResource AccentButtonStyle}" Click="ErrorRestoreButton_Click" />
+                    <Button x:Name="ErrorFolderButton" Click="OpenDataFolder_Click" />
+                </StackPanel>
             </StackPanel>
         </Grid>
     </Grid>

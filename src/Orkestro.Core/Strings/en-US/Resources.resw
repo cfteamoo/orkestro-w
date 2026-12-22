@@ -705,4 +705,14 @@ The current connections file is saved as a separate copy first; the chosen file 
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>password only</value></data>
   <data name="Tree_CopyAddress" xml:space="preserve"><value>Copy address</value></data>
   <data name="Toast_AddressCopied" xml:space="preserve"><value>Address copied</value></data>
+  <data name="Recover_Button" xml:space="preserve"><value>Restore from a backup…</value></data>
+  <data name="Recover_Text" xml:space="preserve"><value>The backup takes the place of the connections file that doesn’t open. That file is kept next to it under another name.</value></data>
+  <data name="Recover_Kept" xml:space="preserve"><value>The file that didn’t open is kept next to it: {0}</value></data>
+  <data name="Files_CloseTitle" xml:space="preserve"><value>Close the tab “{0}”?</value></data>
+  <data name="Files_CloseTransfers" xml:space="preserve"><value>Transfers under way: {0}. They will be cut off.</value></data>
+  <data name="Files_CloseUnsent" xml:space="preserve"><value>Edited, not on the server yet: {0}. These edits will not get there.</value></data>
+  <data name="Files_CloseEditing" xml:space="preserve"><value>Open in the editor: {0}. What you save from now on will not get to the server.</value></data>
+  <data name="Quit_Plain" xml:space="preserve"><value>Close Orkestro?</value></data>
+  <data name="Settings_MasterChangedKept_one" xml:space="preserve"><value>The master password has been changed. {0} backup couldn’t be re-encrypted: the old password opens it.</value></data>
+  <data name="Settings_MasterChangedKept_other" xml:space="preserve"><value>The master password has been changed. {0} backups couldn’t be re-encrypted: the old password opens them.</value></data>
 </root>

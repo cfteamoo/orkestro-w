@@ -48,12 +48,26 @@ public static class AppPaths
 
     /// <summary>
     /// Where backups are made: the chosen folder, or the default one when none is chosen or the chosen one can't be
-    /// reached now (a drive taken out, a network down), so a backup is never lost (owner, 0.43).
+    /// reached now (a drive taken out, a network down), so a backup is never lost (owner, 0.43). Looked for away from
+    /// the window and not for long (1.16): Windows waits for a network folder that doesn't answer half a minute or
+    /// more, and the program showed no window at its start meanwhile.
     /// </summary>
-    public static string BackupFolder => ChosenBackupFolder is { } chosen && Reachable(chosen) ? chosen : DefaultBackupFolder;
+    public static async Task<string> BackupFolderAsync()
+    {
+        if (ChosenBackupFolder is not { } chosen) return DefaultBackupFolder;
+        try
+        {
+            return await Task.Run(() => Reachable(chosen)).WaitAsync(TimeSpan.FromSeconds(5)) ? chosen : DefaultBackupFolder;
+        }
+        catch (TimeoutException)
+        {
+            Log.Info("backups: the chosen folder does not answer");
+            return DefaultBackupFolder;
+        }
+    }
 
     /// <summary>The folder is there, or can be made (its drive is there).</summary>
-    public static bool Reachable(string dir)
+    private static bool Reachable(string dir)
     {
         try
         {
@@ -92,10 +106,20 @@ public static class AppPaths
     public static string OwnLocalData =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Orkestro", "WinUI");
 
+    /// <summary>%TEMP%\Orkestro: files opened from servers, connection files for mstsc, the installer of an update.</summary>
+    public static string TempFolder => Path.Combine(Path.GetTempPath(), "Orkestro");
+
+    public static string TempFiles => Path.Combine(TempFolder, "Files");
+
+    public static string TempMstsc => Path.Combine(TempFolder, "Mstsc");
+
+    public static string TempUpdate => Path.Combine(TempFolder, "Update");
+
+    /// <summary>The backups are in the default folder until a chosen one is found (<see cref="BackupFolderAsync"/>).</summary>
     public static VaultPaths Vault => new(
         VaultFile,
         Path.Combine(SharedAppData, "vault.key"),
-        BackupFolder,
+        DefaultBackupFolder,
         Path.Combine(OwnAppData, "last-version"));
 
     /// <summary>

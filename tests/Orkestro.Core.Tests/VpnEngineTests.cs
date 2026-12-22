@@ -48,10 +48,15 @@ internal sealed class FakeVpn : IVpnOps
 
     public int RouteWaits;
 
-    public Task WaitRouteAsync(string host, string name)
+    /// <summary>Set: the route takes until the request is cancelled.</summary>
+    public TaskCompletionSource? RouteAwaited;
+
+    public Task WaitRouteAsync(string host, string name, CancellationToken cancel)
     {
         Interlocked.Increment(ref RouteWaits);
-        return Task.CompletedTask;
+        if (RouteAwaited is null) return Task.CompletedTask;
+        RouteAwaited.TrySetResult();
+        return Task.Delay(Timeout.Infinite, cancel);
     }
 
     public Task<bool> ConfirmSwitchAsync(IReadOnlyList<string> others, string name) => Task.FromResult(true);
@@ -179,6 +184,46 @@ public class VpnEngineTests
         Assert.Equal(VpnOutcomeKind.Ready, (await engine.EnsureAsync("Office Net", "tab-2", "10.0.0.5", NoSwitch).WaitAsync(Limit)).Kind);
     }
 
+    /// <summary>1.16: the tab closed right after its VPN came up was answered "up" and held it for good.</summary>
+    [Fact]
+    public async Task A_tab_closed_while_the_route_is_awaited_does_not_get_the_vpn()
+    {
+        var vpn = new FakeVpn { RouteAwaited = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var engine = Engine(vpn);
+        var up = new List<string>();
+        engine.BroughtUp += up.Add;
+        vpn.Dial.SetResult((WindowsVpn.DialResult.Ok, 0));
+        var request = engine.EnsureAsync("Office Net", "tab-1", "10.0.0.5", NoSwitch);
+        await vpn.RouteAwaited.Task.WaitAsync(Limit);
+        Assert.Equal(new[] { "Office Net" }, up);
+        Assert.True(engine.IsWanted("office net"));
+        engine.Cancel("tab-1");
+        var r = await request.WaitAsync(Limit);
+        Assert.Equal(VpnOutcomeKind.Cancelled, r.Kind);
+        Assert.True(r.Fresh); // nobody holds it: the caller takes it down
+        Assert.False(engine.IsWanted("Office Net"));
+    }
+
+    /// <summary>Another tab waits for the same VPN: it is still wanted when the first one closes.</summary>
+    [Fact]
+    public async Task A_vpn_another_tab_waits_for_is_still_wanted()
+    {
+        var vpn = new FakeVpn { RouteAwaited = new(TaskCreationOptions.RunContinuationsAsynchronously) };
+        var engine = Engine(vpn);
+        vpn.Dial.SetResult((WindowsVpn.DialResult.Ok, 0));
+        var first = engine.EnsureAsync("Office Net", "tab-1", "10.0.0.5", NoSwitch);
+        await vpn.RouteAwaited.Task.WaitAsync(Limit);
+        var second = engine.EnsureAsync("Office Net", "tab-2", "10.0.0.5", NoSwitch);
+        vpn.RouteAwaited = null;
+        engine.Cancel("tab-1");
+        Assert.True(engine.IsWanted("Office Net"));
+        Assert.Equal(VpnOutcomeKind.Cancelled, (await first.WaitAsync(Limit)).Kind);
+        var r = await second.WaitAsync(Limit);
+        Assert.Equal(VpnOutcomeKind.Ready, r.Kind);
+        Assert.False(r.Fresh);
+        Assert.False(engine.IsWanted("Office Net"));
+    }
+
     /// <summary>Reconnect: a new request of the same tab replaces the one still under way.</summary>
     [Fact]
     public async Task Reconnect_replaces_the_earlier_request()
@@ -260,7 +305,7 @@ public class VpnEngineTests
         public Task? OpenSignIn(string name) => null;
         public Task HangUpAsync(string name) => Task.CompletedTask;
         public Task<bool> OnlineAsync() => Task.FromResult(true);
-        public Task WaitRouteAsync(string host, string name) => Task.CompletedTask;
+        public Task WaitRouteAsync(string host, string name, CancellationToken cancel) => Task.CompletedTask;
         public Task<bool> ConfirmSwitchAsync(IReadOnlyList<string> others, string name) => Task.FromResult(true);
         public void Log(string line) { }
     }

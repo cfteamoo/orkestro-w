@@ -195,7 +195,8 @@ public sealed partial class SettingsView : Grid
         {
             S.Language = v;
             if (!await _window.SaveAsync()) return;
-            if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart"), L.T("Settings_RestartNow"))) App.Restart();
+            var unfinished = _window.UnfinishedFiles() is { } files ? "\n\n" + files : "";
+            if (await Dialogs.ConfirmAsync(L.T("Settings_Language"), L.T("Settings_LanguageRestart") + unfinished, L.T("Settings_RestartNow"))) App.Restart();
         });
         Combo(L.T("Settings_Theme"), "", new[] { ("system", L.T("Theme_System")), ("light", L.T("Theme_Light")), ("dark", L.T("Theme_Dark")) }, S.Theme, async v =>
         {
@@ -1030,7 +1031,8 @@ public sealed partial class SettingsView : Grid
             S.BackupKeep = int.Parse(v, CultureInfo.InvariantCulture);
             await _window.SaveAsync();
         });
-        var folder = _window.RefreshBackupFolder();
+        var folder = _window.Store.Paths.BackupDir;
+        _ = CheckBackupFolderAsync();
         var chosen = AppPaths.ChosenBackupFolder;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         buttons.Children.Add(MakeButton(L.T("Backup_Now"), true, BackupNowAsync));
@@ -1123,7 +1125,9 @@ public sealed partial class SettingsView : Grid
         if (!ok || current is null) return;
         var pw = await Dialogs.NewPasswordAsync(L.T("Settings_MasterChange"), L.T("Settings_NewPassword"), L.T("Common_Save"), 4, "Settings_TooShort");
         if (pw is null) return;
-        await RunAsync(() => _window.Store.ChangeMasterPasswordAsync(current, pw), L.T("Settings_MasterChanged"));
+        var kept = 0;
+        await RunAsync(async () => kept = await _window.Store.ChangeMasterPasswordAsync(current, pw), null,
+            () => Dialogs.MessageAsync(L.T("Settings_Security"), kept == 0 ? L.T("Settings_MasterChanged") : L.P("Settings_MasterChangedKept", kept)));
     }
 
     private async Task RunAsync(Func<Task> action, string? done, Func<Task>? then = null)
@@ -1200,6 +1204,17 @@ public sealed partial class SettingsView : Grid
         Build();
     }
 
+    /// <summary>
+    /// The chosen folder may be back, or gone: looked for away from the window, and the page is built again when
+    /// another folder is used now.
+    /// </summary>
+    private async Task CheckBackupFolderAsync()
+    {
+        var shown = _window.Store.Paths.BackupDir;
+        await _window.RefreshBackupFolderAsync();
+        if (!AppPaths.SamePath(shown, _window.Store.Paths.BackupDir) && _section == Section.Backups && IsLoaded) Build();
+    }
+
     private async Task BackupNowAsync()
     {
         try
@@ -1245,13 +1260,7 @@ public sealed partial class SettingsView : Grid
         }
         foreach (var b in list)
         {
-            var kind = b.Kind switch
-            {
-                BackupKind.Auto => L.T("Backup_KindAuto"),
-                BackupKind.Restore => L.T("Backup_KindRestore"),
-                BackupKind.Update => L.F("Backup_KindUpdate", b.Version ?? ""),
-                _ => L.T("Backup_KindManual"),
-            };
+            var kind = KindText(b);
             var access = b.Access switch
             {
                 BackupAccess.Master => " · " + L.T("Backup_WithMaster"),
@@ -1275,16 +1284,22 @@ public sealed partial class SettingsView : Grid
 
     private async Task RestoreFromFileAsync()
     {
-        var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.ComputerFolder };
-        picker.FileTypeFilter.Add(".orkestro");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, _window.Hwnd);
-        if (await picker.PickSingleFileAsync() is not { } file) return;
-        if (!await Dialogs.ConfirmAsync(L.T("Backup_Restore"), L.F("Backup_RestoreFileConfirm", file.Name), L.T("Backup_Restore"))) return;
-        await _window.RestoreBackupFileAsync(file.Path);
+        if (await _window.PickBackupFileAsync() is not { } path) return;
+        if (!await Dialogs.ConfirmAsync(L.T("Backup_Restore"), L.F("Backup_RestoreFileConfirm", Path.GetFileName(path)), L.T("Backup_Restore"))) return;
+        await _window.RestoreBackupFileAsync(path);
         Build();
     }
 
-    private static string SizeText(long bytes) =>
+    /// <summary>What a backup was made for.</summary>
+    internal static string KindText(BackupInfo b) => b.Kind switch
+    {
+        BackupKind.Auto => L.T("Backup_KindAuto"),
+        BackupKind.Restore => L.T("Backup_KindRestore"),
+        BackupKind.Update => L.F("Backup_KindUpdate", b.Version ?? ""),
+        _ => L.T("Backup_KindManual"),
+    };
+
+    internal static string SizeText(long bytes) =>
         bytes < 1024 ? L.F("Size_Bytes", bytes) : L.F("Size_Kilobytes", Math.Round(bytes / 1024.0, 1));
 
     // ---- building blocks ----

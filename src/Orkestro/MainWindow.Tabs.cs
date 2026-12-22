@@ -393,9 +393,40 @@ public sealed partial class MainWindow
         if (content is SshSessionView && node is not null) menu.Items.Add(Drawn(L.T("Tree_OpenSftp"), ConnectionIcons.Sftp, () => OpenSftp(node.Id, content.SignIn)));
         menu.Items.Add(new MenuFlyoutSeparator());
         if (content is RdpSessionView info) Add(L.T("Tab_Info"), "\uE946", () => _ = info.ShowInfoAsync());
-        Add(L.T("Tab_Close"), "\uE711", () => CloseTab(content));
+        Add(L.T("Tab_Close"), "\uE711", () => _ = UserClosesTabAsync(content));
         WithoutIcons(menu.Items);
         return Menus.Prepare(menu);
+    }
+
+    /// <summary>
+    /// The user closes a tab. A file tab with transfers under way, or with edits that are not on the server or may
+    /// still be made, asks first (1.16): they were lost without a word.
+    /// </summary>
+    private async Task UserClosesTabAsync(ITabContent content)
+    {
+        if (content is FilesSessionView files && files.Unfinished() is { } unfinished)
+        {
+            if (_askingToCloseTab) return;
+            _askingToCloseTab = true;
+            try
+            {
+                if (!await Dialogs.ConfirmAsync(L.F("Files_CloseTitle", FindNode(content.NodeId)?.Name ?? ""), unfinished, L.T("Common_Close"))) return;
+            }
+            finally
+            {
+                _askingToCloseTab = false;
+            }
+        }
+        CloseTab(content);
+    }
+
+    private bool _askingToCloseTab;
+
+    /// <summary>What closing every tab would cut short or lose (the file tabs'); null: nothing.</summary>
+    public string? UnfinishedFiles()
+    {
+        var all = Tabs.TabItems.OfType<TabViewItem>().Select(t => (t.Tag as FilesSessionView)?.Unfinished()).OfType<string>().ToList();
+        return all.Count > 0 ? string.Join("\n\n", all) : null;
     }
 
     public void CloseTab(ITabContent content)
@@ -466,7 +497,7 @@ public sealed partial class MainWindow
 
     private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
     {
-        if (args.Tab.Tag is ITabContent c) CloseTab(c);
+        if (args.Tab.Tag is ITabContent c) _ = UserClosesTabAsync(c);
         else Tabs.TabItems.Remove(args.Tab);
     }
 
