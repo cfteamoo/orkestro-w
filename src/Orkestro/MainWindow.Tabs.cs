@@ -42,6 +42,8 @@ public sealed partial class MainWindow
                 Log.Info("tree: double click on a server whose session has ended, its end screen's button");
                 ended.Resume();
             }
+            // Its tab may be the shown one already, and the double click left the keyboard in the list.
+            else if (existing.Tag is SshSessionView terminal) terminal.SetSelected(true);
             return;
         }
         var signIn = asOther ? new TypedSignIn() : null;
