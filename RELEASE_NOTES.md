@@ -1,5 +1,45 @@
 # Release notes
 
+## 1.17
+
+Everything since 1.15 (there was no 1.16 for everyone).
+
+**New**
+
+- **A connection's window: a button in the address field copies the address**, as those of the user name and the password do.
+- **The list of connections: a row's icon opens "Edit…"**, connections and folders alike: a click on the selected row's (under the pointer it turns into an "i"), a double click on any other. A double click on the icon used to connect; the name works as before. Afterwards the keyboard and the selection go back to the tab on the screen.
+- **RDP: tabs wait for the VPN or the network**, up to 10 minutes, and connect as soon as it is back. They used to give up after 5 attempts. Orkestro does not dial the VPN for them by itself: press Reconnect on one tab, or connect the VPN in any other way, and the others follow. The time the computer sleeps does not count.
+- **Backups and new versions no longer wait for a start.** An Orkestro that stays open makes its daily or weekly backup when it is due, and looks for a new version once a day. It tells about one in a notice under the connections, never with a question over a session.
+- **A smaller installer**: Orkestro no longer brings Microsoft's parts for AI, machine learning, search and widgets, which it never used. An update also removes them from the disk.
+
+**Fixed**
+
+- **RDP: a refused sign-in is not repeated.** A tab bringing a dropped session back tried the same password up to 5 times even when it had been changed meanwhile, which could lock the account. The attempts now end at the first refusal, and the tab offers "Enter password…".
+- **SSH: type at once.** The keyboard is in the terminal as soon as a session opens, a new session of the same connection too; often a click into it was needed first. The same after the window was minimized, and after a click on the terminal's own tab.
+- **No more white flash when an SSH tab is closed.**
+- **SSH, output without a pause** (a large file, a fast log): Ctrl+C ends it within about a second. Everything already received, however much, used to run on. Orkestro now takes no more from the server than the terminal shows. A long paste no longer makes the window stand still.
+- **SSH: a terminal "as in the app"** follows when Orkestro switches between light and dark. Open terminals kept the colours they were opened with.
+- **FTP: a connection the server has ended is made again by itself.** Servers end idle connections after some minutes; then the next folder opened showed "Object reference not set to an instance of an object". If the server can't be reached, the tab says so in plain words.
+- **Remote Desktop: "Reconnect" uses the password as it is saved now.** After the password was changed in the connection, a tab already open still signed in with the old one.
+- **FTP/SFTP, Edit: every save reaches the server.** After opening the same file a second time with a download that failed, later saves were silently not sent. Two quick saves no longer go to the server at the same time: one after another, and the last one always arrives.
+- **Closing a file tab asks first** when transfers are under way, an edit is not on the server yet, or a file is still open in the editor. The same for closing Orkestro, locking and restarting for another language.
+- **Open Documentation no longer searches without an end** when a folder has links that lead round in a circle: each folder is searched once.
+- **A VPN no longer stays connected** when its tab is closed right after the VPN came up.
+- **An SSH tab closed while it was connecting** no longer leaves its session open until Orkestro closes.
+- **Changing the master password:** when the connections file can't be written, its backups keep the old password too. Before, they already had the new one.
+- **One damaged password no longer keeps the whole connections file from opening.**
+
+**More reliable**
+
+- **"Restore from a backup…"** on the screen shown when the connections file can't be opened. The file that doesn't open is kept next to the restored one.
+- **Files opened from servers are deleted from the temporary folder** when their tab closes. One changed here and not sent, or still in use, stays and goes at a start a day later.
+- **A network backup folder that doesn't answer no longer holds up the start.** It is looked for in the background for up to 5 seconds; until it is back, backups go to the default folder.
+- **Closing an SSH tab no longer makes the window stand still** for up to a second.
+- SSH.NET 2026.0.1: fixes for rare connection failures.
+- **Backups made before an update are kept apart** (the last 3): several betas in a day pushed out the daily ones. "Keep" counts all the others.
+- **Restoring a backup from another computer** keeps this computer's download folder and editor. Where none is chosen here, those of the backup are taken if they exist here.
+- **Windows App SDK 2.7.2** (it was 1.8, which Microsoft no longer updates since September 2026): what Orkestro's windows are drawn with.
+
 ## 1.17-beta5
 
 - **RDP: a refused sign-in is not repeated.** A tab bringing a dropped session back tried the same password up to 5 times even when it had been changed meanwhile, which could lock the account. The attempts now end at the first refusal, and the tab offers "Enter password…".

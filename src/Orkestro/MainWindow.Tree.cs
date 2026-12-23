@@ -893,7 +893,17 @@ public sealed partial class MainWindow
     /// <summary>"Copy Address" (1.15): the address, with ":port" when the port is not the usual one.</summary>
     private void CopyAddress(string id)
     {
-        if (FindNode(id) is not { } node || node.AddressToCopy is not { Length: > 0 } address) return;
+        if (FindNode(id) is { } node) CopyAddressText(node.AddressToCopy);
+    }
+
+    /// <summary>An address to the clipboard, with a note.</summary>
+    public void CopyAddressText(string? address)
+    {
+        if (string.IsNullOrEmpty(address))
+        {
+            ShowStatus(L.T("Toast_NoAddress"), InfoBarSeverity.Warning);
+            return;
+        }
         var package = new DataPackage();
         package.SetText(address);
         Clipboard.SetContent(package);

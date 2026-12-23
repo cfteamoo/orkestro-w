@@ -193,7 +193,8 @@ internal sealed class ConnectionSheet : Sheet
         Row(rows, L.T("Editor_Name"), "", _name);
         _host = new TextBox { Text = _node.Host, PlaceholderText = "server.example.test" };
         _host.TextChanged += (_, _) => UpdateHeader();
-        Row(rows, L.T("Editor_Host"), "", _host);
+        // As it is in the field now, without the port: that has its own row (as Orkestro X; the list's menu adds an unusual one).
+        Row(rows, L.T("Editor_Host"), "", FormLook.FieldWithButtons(_host, IconButton("\uE8C8", L.T("Tree_CopyAddress"), () => _w.CopyAddressText(_host.Text.Trim()))));
         var ftp = _node.Kind == NodeKind.Ftp;
         if (ftp)
         {

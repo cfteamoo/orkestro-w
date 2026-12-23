@@ -706,6 +706,7 @@ The current connections file is saved as a separate copy first; the chosen file 
   <data name="Docs_Address" xml:space="preserve"><value>address</value></data>
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>password only</value></data>
   <data name="Tree_CopyAddress" xml:space="preserve"><value>Copy address</value></data>
+  <data name="Toast_NoAddress" xml:space="preserve"><value>No address is set</value></data>
   <data name="Toast_AddressCopied" xml:space="preserve"><value>Address copied</value></data>
   <data name="Recover_Button" xml:space="preserve"><value>Restore from a backup…</value></data>
   <data name="Recover_Text" xml:space="preserve"><value>The backup takes the place of the connections file that doesn’t open. That file is kept next to it under another name.</value></data>

@@ -719,6 +719,7 @@
   <data name="Docs_Address" xml:space="preserve"><value>адрес</value></data>
   <data name="Docs_PasswordOnly" xml:space="preserve"><value>только пароль</value></data>
   <data name="Tree_CopyAddress" xml:space="preserve"><value>Скопировать адрес</value></data>
+  <data name="Toast_NoAddress" xml:space="preserve"><value>Адрес не указан</value></data>
   <data name="Toast_AddressCopied" xml:space="preserve"><value>Адрес скопирован</value></data>
   <data name="Recover_Button" xml:space="preserve"><value>Восстановить из бэкапа…</value></data>
   <data name="Recover_Text" xml:space="preserve"><value>Бэкап займёт место файла подключений, который не открывается. Сам этот файл останется рядом под другим именем.</value></data>
