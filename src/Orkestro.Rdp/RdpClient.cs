@@ -199,8 +199,9 @@ public sealed class RdpClient : IDisposable
         // The control's own reconnection is off (owner, 0.55): it showed Microsoft's window and did not keep to the
         // documented manual mode (0.53). A dropped session comes as a disconnect and the tab brings it back itself.
         adv.EnableAutoReconnect = false;
-        // A line that went silent (the server lost its power, the way broke behind the router) is noticed in about half
-        // a minute (1.17): with nothing sent, nothing told of it, and the tab stood still. 10 s is the client's least.
+        // For servers that send no heartbeat of their own (old ones). A newer server sends one every couple of seconds, and
+        // the client drops a line gone silent after some 20 s by itself: measured with Server 2025, the same with and
+        // without this. 10 s is the client's least. Not checked with an old server.
         adv.keepAliveInterval = 10000;
         adv.SmartSizing = o.Fit;
         adv.BitmapPersistence = 1;

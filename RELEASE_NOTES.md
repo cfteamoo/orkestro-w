@@ -4,7 +4,6 @@
 
 - **RDP: a refused sign-in is not repeated.** A tab bringing a dropped session back tried the same password up to 5 times even when it had been changed meanwhile, which could lock the account. The attempts now end at the first refusal, and the tab offers "Enter password…".
 - **RDP: tabs wait for the VPN or the network**, up to 10 minutes, and connect as soon as it is back. They used to give up after 5 attempts. Orkestro does not dial the VPN for them by itself: press Reconnect on one tab, or connect the VPN in any other way, and the others follow. The time the computer sleeps does not count.
-- **RDP: a connection that went silent is noticed** (the server lost its power, the way to it broke behind the router, while the network and the VPN look connected). The tab stood still; now it brings the session back.
 - **The list of connections: a row's icon opens "Edit…"**, connections and folders alike: a click on the selected row's (under the pointer it turns into an "i"), a double click on any other. A double click on the icon used to connect; the name works as before. Afterwards the keyboard and the selection go back to the tab on the screen.
 
 ## 1.17-beta4
