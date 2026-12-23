@@ -191,7 +191,7 @@ internal sealed class ConnectionSheet : Sheet
         }
         _name.PlaceholderText = L.T("Editor_NamePlaceholder");
         Row(rows, L.T("Editor_Name"), "", _name);
-        _host = new TextBox { Text = _node.Host, PlaceholderText = "server.example.test" };
+        _host = new TextBox { Text = _node.Host, PlaceholderText = "server.example.test", IsSpellCheckEnabled = false };
         _host.TextChanged += (_, _) => UpdateHeader();
         // As it is in the field now, without the port: that has its own row (as Orkestro X; the list's menu adds an unusual one).
         Row(rows, L.T("Editor_Host"), "", FormLook.FieldWithButtons(_host, IconButton("\uE8C8", L.T("Tree_CopyAddress"), () => _w.CopyAddressText(_host.Text.Trim()))));
@@ -234,18 +234,18 @@ internal sealed class ConnectionSheet : Sheet
         Row(rows, L.T("Editor_Port"), "", _port);
         if (ftp)
         {
-            _startDir = new TextBox { Text = _node.Get("startDir") ?? "", PlaceholderText = L.T("Editor_StartDirPlaceholder") };
+            _startDir = new TextBox { Text = _node.Get("startDir") ?? "", PlaceholderText = L.T("Editor_StartDirPlaceholder"), IsSpellCheckEnabled = false };
             Row(rows, L.T("Editor_StartDir"), "", _startDir);
         }
 
         // Sign-in.
         var login = Page(L.T("EditorTab_SignIn"));
         rows = Card(login);
-        _user = new TextBox { Text = _node.Username };
+        _user = new TextBox { Text = _node.Username, IsSpellCheckEnabled = false };
         Row(rows, L.T("Editor_Username"), ftp ? L.T("Editor_AnonymousHint") : "", FormLook.FieldWithButtons(_user, IconButton("", L.T("Tree_CopyUsername"), () => _w.CopyUsernameText(_user.Text.Trim()))));
         if (_node.Kind == NodeKind.Rdp)
         {
-            _domain = new TextBox { Text = _node.Domain };
+            _domain = new TextBox { Text = _node.Domain, IsSpellCheckEnabled = false };
             Row(rows, L.T("Editor_Domain"), L.T("Editor_DomainHint"), _domain);
         }
         _password = new PasswordBox { PasswordRevealMode = PasswordRevealMode.Hidden }; // our own "show" button only

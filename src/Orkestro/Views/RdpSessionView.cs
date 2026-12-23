@@ -37,6 +37,21 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     private bool _started;
     private bool _selected = true;
     private bool _connected;
+
+    /// <summary>
+    /// Connected, its picture not there yet (1.18): the window stays off the screen and the tab goes on saying
+    /// "Connecting…". For up to half a second there was nothing in it to show, and black squares with parts of another
+    /// server's desktop were seen in that moment.
+    /// </summary>
+    private bool _waitsForPicture;
+    private readonly DispatcherQueueTimer _pictureTimer;
+    private double _connectedClock;
+
+    /// <summary>The first picture follows the sign-in at once: this much more, for all of it to be drawn.</summary>
+    private const int PictureAfterSignIn = 250;
+
+    /// <summary>Never longer: a server that asks for the sign-in on its own screen tells of none until then.</summary>
+    private const int PictureAtMost = 2000;
     private bool _closing;
     private bool _fixedSize;
     private (int W, int H) _sentSize;
@@ -77,6 +92,10 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         {
             if (SendSize(force: true) || ++_scaleSends >= 20) _scaleTimer.Stop();
         };
+
+        _pictureTimer = DispatcherQueue.CreateTimer();
+        _pictureTimer.IsRepeating = false;
+        _pictureTimer.Tick += (_, _) => ShowPicture();
 
         _resizeTimer = DispatcherQueue.CreateTimer();
         _resizeTimer.Interval = TimeSpan.FromMilliseconds(500);
@@ -232,6 +251,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         // connected, the new control's window came on the screen at once, empty and white, over the
         // "connecting" page.
         _connected = false;
+        NoPictureYet();
         HideNow();
         _shown = false;
         _loginDone = false;
@@ -503,6 +523,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     {
         if (_closing) return;
         _loginDone = true;
+        if (_waitsForPicture) StartPictureTimer(PictureAfterSignIn);
         _scaleSends = 0;
         _scaleTimer.Stop();
         if (_client?.ScaleWithConnection == true)
@@ -539,9 +560,40 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _connected = true;
         _everConnected = true;
         SetLive(true); // back from bringing it back (grey meanwhile)
-        _overlay.Visibility = Visibility.Collapsed;
+        _waitsForPicture = true;
+        _connectedClock = AwakeClock.Now;
+        StartPictureTimer(PictureAtMost);
+        // Nothing to press any more ("Reconnect", "Cancel" of bringing it back): it is here.
+        if (_window.FindNode(NodeId) is { } node) ShowStatus(L.F("Session_ConnectingTo", node.Host), busy: true);
+        UpdateNative();
+    }
+
+    private void StartPictureTimer(int milliseconds)
+    {
+        _pictureTimer.Stop();
+        _pictureTimer.Interval = TimeSpan.FromMilliseconds(milliseconds);
+        _pictureTimer.Start();
+    }
+
+    private void NoPictureYet()
+    {
+        _pictureTimer.Stop();
+        _waitsForPicture = false;
+    }
+
+    /// <summary>The session's window comes on the screen, with its picture.</summary>
+    private void ShowPicture()
+    {
+        if (_closing || !_connected || !_waitsForPicture) return;
+        NoPictureYet();
+        Log.Info($"rdp picture shown {(AwakeClock.Now - _connectedClock) * 1000:0} ms after connecting{(_loginDone ? "" : ", no sign-in yet")}");
         UpdateNative();
         if (_selected) _client?.Focus();
+        // Under the window once it is on the screen: gone before it, the tab was empty for a frame.
+        Frames.After(2, () =>
+        {
+            if (_connected && !_waitsForPicture) _overlay.Visibility = Visibility.Collapsed;
+        });
     }
 
     // ---- Bringing a dropped session back (owner, 0.53; 0.55: by connecting anew; 1.17: waiting for its VPN) ----
@@ -749,6 +801,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             // An attempt failed (the next one comes from the timer), or the end is already on the screen.
             Log.Info($"rdp disconnected {reason}, extended {extended}, while bringing the session back");
             _connected = false;
+            NoPictureYet();
             UpdateNative();
             if (!_returning) _reconnectOver = false;
             else if (RdpEnds.IsFinal(reason, extended))
@@ -761,6 +814,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         }
         var wasConnected = _connected;
         _connected = false;
+        NoPictureYet();
         _loginDone = false;
         _scaleTimer.Stop();
         _snapshot.Source = null;
@@ -934,7 +988,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     {
         _selected = selected;
         UpdateNative();
-        if (selected && _connected) DispatcherQueue.TryEnqueue(() => _client?.Focus());
+        if (selected && _connected && !_waitsForPicture) DispatcherQueue.TryEnqueue(() => _client?.Focus());
     }
 
     public void UpdateNative()
@@ -985,7 +1039,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
         if (_selected && _window.NativeAllowed)
         {
-            if (bounds is null) return;
+            if (bounds is null || _waitsForPicture) return;
             _hideTimer.Stop();
             if (_hiding % 2 == 1) _hiding++; // leaving the screen is called off
             _client.OnScreen = true;
