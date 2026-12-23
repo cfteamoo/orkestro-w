@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.17-beta4
+
+- **SSH: type at once.** The keyboard is in the terminal as soon as a session opens, a new session of the same connection too; often a click into it was needed first. The same after the window was minimized, and after a click on the terminal's own tab.
+
 ## 1.17-beta3
 
 - **No more white flash when an SSH tab is closed.** The closed terminal left the window before the next tab was drawn, and the light grey WinUI keeps under a terminal showed for a moment. It now leaves once the next tab is on the screen.

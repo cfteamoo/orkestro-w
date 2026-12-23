@@ -154,7 +154,7 @@
         <TabView x:Name="Tabs" Grid.Row="0" Grid.Column="1" Margin="-3,0,0,0"
                  TabWidthMode="Equal" CloseButtonOverlayMode="Always" IsAddTabButtonVisible="False"
                  CanReorderTabs="True" CanDragTabs="True" AllowDropTabs="True"
-                 TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged">
+                 TabCloseRequested="Tabs_TabCloseRequested" SelectionChanged="Tabs_SelectionChanged" Tapped="Tabs_Tapped">
             <!-- Its first 2 px (WinUI's empty header column, over the sidebar left of its edge) are not drawn: the
                  line under the tabs starts at the sidebar's edge instead of sticking out 2 px over the sidebar. -->
             <TabView.Clip>

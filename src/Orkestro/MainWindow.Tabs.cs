@@ -501,6 +501,17 @@ public sealed partial class MainWindow
         UpdateTaskbarProgress();
     }
 
+    /// <summary>
+    /// The shown terminal's own tab clicked: the keyboard goes back to the terminal, as when another tab is chosen
+    /// (1.17-beta4; it stayed on the tab).
+    /// </summary>
+    private void Tabs_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        var at = e.OriginalSource as DependencyObject;
+        while (at is not null and not TabViewItem) at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at);
+        if (at is TabViewItem { Tag: SshSessionView terminal } && ReferenceEquals(at, Tabs.SelectedItem)) terminal.SetSelected(true);
+    }
+
     private void Tabs_TabCloseRequested(TabView sender, TabViewTabCloseRequestedEventArgs args)
     {
         if (args.Tab.Tag is ITabContent c) _ = UserClosesTabAsync(c);

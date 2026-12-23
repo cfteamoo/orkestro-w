@@ -196,6 +196,8 @@ public sealed partial class SshSessionView : Grid, ITabContent
             case "visible":
                 _pageVisible = Json.Bool(m, "on", true);
                 if (_conn is not null) _conn.Output.Visible = _pageVisible;
+                // The window is back from being minimized: WebView2 got WinUI's focus while its page was still hidden.
+                if (_pageVisible && HasKeyboard) FocusTerminal();
                 break;
             case "resize":
                 _cols = Json.Int(m, "cols", _cols);
@@ -488,11 +490,16 @@ public sealed partial class SshSessionView : Grid, ITabContent
     /// <summary>
     /// The keyboard goes to the terminal at once: WebView2 itself takes the focus first (otherwise a
     /// click was needed), then the page focuses the terminal.
+    /// WebView2 hands the keyboard to its page only at the moment it gets WinUI's focus. Focused before there was a
+    /// page (as a new tab was, up to 1.17-beta3), it had WinUI's focus and no keyboard, and focusing it again did
+    /// nothing: a click was needed. So not before the page is there; and when WinUI's focus is already on it
+    /// without the keyboard (a click while it loads, a minimized window shown again), the focus leaves and comes back.
     /// </summary>
     private void FocusTerminal()
     {
-        if (_closing) return;
-        _web.Focus(FocusState.Programmatic);
+        if (_closing || !_pageReady) return;
+        if (HasKeyboard && !KeyboardFocus.InWebPage()) _window.FocusSelectedTab();
+        if (!HasKeyboard) _web.Focus(FocusState.Programmatic);
         Post(new JsonObject { ["t"] = "focus" });
     }
 
