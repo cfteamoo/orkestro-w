@@ -1,5 +1,10 @@
 # Release notes
 
+## 1.18
+
+- **RDP: a session shows once its picture is there.** Its window used to come up as soon as the server answered, up to half a second before there was anything to show in it; black squares with parts of another server's desktop were seen in that moment. The tab now goes on saying "Connecting…" until the sign-in is done, 2 seconds at most.
+- A connection's window: Windows no longer underlines addresses, user names and folders in red as misspelled words.
+
 ## 1.18-beta1
 
 - **RDP: a session shows once its picture is there.** Its window used to come up as soon as the server answered, up to half a second before there was anything to show in it; black squares with parts of another server's desktop were seen in that moment. The tab now goes on saying "Connecting…" until the sign-in is done, 2 seconds at most.
