@@ -36,6 +36,9 @@ public sealed class VpnController
 
     public Task<List<VpnInfo>> ListAsync() => Task.Run(WindowsVpn.List);
 
+    /// <summary>The VPN a connection needs (its folder's or its own); null: none.</summary>
+    public string? NameFor(Node node) => window.Store.IsOpen ? VpnPlan.Resolve(window.Store.File, node) : null;
+
     /// <summary>
     /// Bring up the VPN a session's connection needs. <paramref name="step"/> gets the VPN's name
     /// when there is one (for the session's "VPN …" line). Error null: done (or no VPN needed);

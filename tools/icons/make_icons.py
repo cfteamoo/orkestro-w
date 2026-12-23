@@ -142,9 +142,16 @@ plus = Icon(); plus.line([(cx - 2.75, cy), (cx + 2.75, cy)]); plus.line([(cx, cy
 newfolder.outline = (united(folder).difference(Point(cx, cy).buffer(R + 1.5, 16))
                      .union(Point(cx, cy).buffer(R, 16)).difference(united(plus)))
 
+# Info: the selected row's icon under the pointer in the list (a click opens Edit); as tall as the other icons
+info = Icon()
+info.outline = (Point(12, 12).buffer(10.5, 24).difference(Point(12, 12).buffer(9.0, 24))
+                .union(Point(12, 7.4).buffer(1.15, 8)))
+stem = Icon(); stem.line([(12, 11.0), (12, 17.0)])
+info.outline = info.outline.union(united(stem))
+
 # Private-use code points; Views/ConnectionIcons.cs uses the same.
 GLYPHS = [("ssh", 0xE001, ssh), ("ftp", 0xE002, ftp), ("sftp", 0xE003, sftp), ("collapse", 0xE004, fold), ("vpn", 0xE005, vpn),
-          ("folder", 0xE006, folder), ("rdp", 0xE007, rdp), ("newfolder", 0xE008, newfolder)]
+          ("folder", 0xE006, folder), ("rdp", 0xE007, rdp), ("newfolder", 0xE008, newfolder), ("info", 0xE009, info)]
 EM = 2048
 
 

@@ -174,7 +174,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         _wrongPassword = false;
         _endPending = false;
         _endTicket++;
-        StopReconnecting();
+        StopReturning();
         _reconnectOver = false;
         SetLive(true);
         bool Stale() => _closing || attempt != _attempt;
@@ -446,7 +446,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     public void Reconnect()
     {
         if (_closing || !_started) return;
-        if (_reconnects > 0)
+        if (_returning)
         {
             ReconnectNow();
             return;
@@ -529,8 +529,12 @@ public sealed partial class RdpSessionView : Grid, ITabContent
             _endTicket++;
             Log.Info("rdp connected after a disconnect while connecting: the server sent the connection on");
         }
-        if (_reconnects > 0) Log.Info($"rdp reconnect: connected after attempt {_reconnects}");
-        StopReconnecting();
+        if (_returning)
+        {
+            Log.Info("rdp reconnect: connected");
+            _plan.Connected(AwakeClock.Now);
+        }
+        StopReturning();
         _reconnectOver = false;
         _connected = true;
         _everConnected = true;
@@ -540,70 +544,165 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         if (_selected) _client?.Focus();
     }
 
-    // ---- Bringing a dropped session back (owner, 0.53; 0.55: by connecting anew) ----
+    // ---- Bringing a dropped session back (owner, 0.53; 0.55: by connecting anew; 1.17: waiting for its VPN) ----
 
-    /// <summary>Attempts, as Microsoft's own reconnection window made them on the owner's computer.</summary>
-    private const int ReconnectAttempts = 5;
+    /// <summary>A dropped session is being brought back: attempts, or waiting for the network or its VPN.</summary>
+    private bool _returning;
 
-    /// <summary>Attempts made so far; 0: not bringing a session back.</summary>
-    private int _reconnects;
+    private readonly RdpReturn _plan = new();
+
+    /// <summary>What the tab waits for now (None: an attempt), so that its screen is made only when that changes.</summary>
+    private RdpLack _waitsFor;
 
     /// <summary>Cancelled or given up: the disconnect that follows says nothing of its own.</summary>
     private bool _reconnectOver;
 
-    private DispatcherQueueTimer? _reconnectTimer;
+    /// <summary>
+    /// Every attempt failed: until then (AwakeClock) the tab still looks whether its VPN or the network goes and comes
+    /// back. A VPN whose way is broken stays "connected" for Windows for minutes; turned off and on, the tabs follow.
+    /// </summary>
+    private double? _watchUntil;
+    private bool _watchSawLack;
+
+    private DispatcherQueueTimer? _returnTimer;
+    private bool _returnLooking;
 
     /// <summary>
     /// A session that was up dropped (the network, a VPN turned off): it is brought back on this tab's own screen,
-    /// by connecting anew with the same sign-in (the server puts the user back into the session left open), up to 5
-    /// attempts, one every 5 seconds; "Reconnect" starts the next one at once. The VPN is left as it is.
+    /// by connecting anew with the same sign-in (the server puts the user back into the session left open): the plan
+    /// is RdpReturn's. The VPN is left as it is.
     /// </summary>
-    private void StartReconnecting(int reason)
+    private void StartReturning(string why)
     {
-        Log.Info($"rdp reconnect: the session dropped ({reason}), {ReconnectAttempts} attempts on this tab's screen");
+        Log.Info($"rdp reconnect: {why}, brought back on this tab's screen");
         _scaleTimer.Stop();
-        if (_reconnectTimer is null)
-        {
-            _reconnectTimer = DispatcherQueue.CreateTimer();
-            _reconnectTimer.Interval = TimeSpan.FromSeconds(5);
-            _reconnectTimer.IsRepeating = false;
-            _reconnectTimer.Tick += (_, _) => ReconnectTick();
-        }
-        ReconnectAttempt();
+        _plan.Dropped(AwakeClock.Now);
+        _watchUntil = null;
+        _returning = true;
+        _reconnectOver = false;
+        _waitsFor = RdpLack.None;
+        ShowStatus(L.T("Session_Reconnecting"), busy: true, reconnectNow: ReconnectNow, cancel: CancelReconnect, live: false);
+        NextLook(0.01);
     }
 
-    private void ReconnectAttempt()
+    private void NextLook(double seconds)
     {
-        if (_closing || _window.FindNode(NodeId) is not { } node)
+        if (_returnTimer is null)
         {
-            StopReconnecting();
-            return;
+            _returnTimer = DispatcherQueue.CreateTimer();
+            _returnTimer.IsRepeating = false;
+            _returnTimer.Tick += async (_, _) =>
+            {
+                try
+                {
+                    await LookAsync();
+                }
+                catch (Exception e)
+                {
+                    Log.Error("rdp reconnect", e);
+                    if (_returning || _watchUntil is not null) NextLook(5);
+                }
+            };
         }
-        _reconnects = Math.Min(_reconnects + 1, ReconnectAttempts);
-        Log.Info($"rdp reconnect: attempt {_reconnects} of {ReconnectAttempts}");
-        _reconnectTimer?.Stop();
-        Connect(node); // a new connection, the attempt before it (if any) closed
-        ShowStatus(L.T("Session_Reconnecting"), busy: true, details: L.F("Session_ReconnectAttempt", _reconnects, ReconnectAttempts),
-            reconnectNow: ReconnectNow, cancel: CancelReconnect, live: false);
-        _reconnectTimer?.Start();
+        _returnTimer.Stop();
+        _returnTimer.Interval = TimeSpan.FromSeconds(seconds);
+        _returnTimer.Start();
     }
 
-    /// <summary>Every 5 seconds: an attempt still under way — wait; over and not connected — the next, or the end after the last.</summary>
-    private void ReconnectTick()
+    /// <summary>What is missing to connect, and the VPN's name when it is that.</summary>
+    private async Task<(RdpLack Lack, string Vpn)> LackAsync(Node node)
     {
-        if (_closing || _reconnects == 0) return;
-        if (_client?.State is 1 or 2)
+        if (!await Task.Run(Core.Vpn.WindowsVpn.Online)) return (RdpLack.Network, "");
+        var vpn = _window.Vpn.NameFor(node);
+        if (vpn is null || await Task.Run(() => Core.Vpn.WindowsVpn.State(vpn)) == Core.Vpn.VpnState.Connected) return (RdpLack.None, "");
+        return (RdpLack.Vpn, vpn);
+    }
+
+    /// <summary>One look: an attempt still under way — wait; else what the plan says.</summary>
+    private async Task LookAsync()
+    {
+        if (_closing || _returnLooking || !(_returning || _watchUntil is not null)) return;
+        if (_returning && _client?.State is 1 or 2)
         {
-            _reconnectTimer?.Start();
+            NextLook(1);
             return;
         }
-        if (_reconnects >= ReconnectAttempts)
+        if (_window.FindNode(NodeId) is not { } node)
         {
-            Log.Info("rdp reconnect: every attempt failed");
-            EndReconnecting(L.T("RdpEnd_ReconnectFailed"));
+            StopReturning();
             return;
         }
-        ReconnectAttempt();
+        var attempt = _attempt;
+        RdpLack lack;
+        string vpn;
+        _returnLooking = true;
+        try
+        {
+            (lack, vpn) = await LackAsync(node);
+        }
+        finally
+        {
+            _returnLooking = false;
+        }
+        if (_closing || attempt != _attempt) return;
+        if (_watchUntil is { } until)
+        {
+            Watch(lack, until);
+            return;
+        }
+        if (!_returning) return;
+        var step = _plan.Next(lack, AwakeClock.Now);
+        switch (step.Kind)
+        {
+            case RdpStepKind.Wait:
+                if (_waitsFor != lack)
+                {
+                    _waitsFor = lack;
+                    Log.Info($"rdp reconnect: waits for {(lack == RdpLack.Vpn ? "its VPN" : "a network")}");
+                    ShowStatus(L.T("Session_Reconnecting"), busy: true,
+                        details: lack == RdpLack.Vpn ? L.F("Session_WaitVpn", vpn) : L.T("Session_WaitNetwork"),
+                        reconnectNow: ReconnectNow, cancel: CancelReconnect, live: false);
+                }
+                NextLook(2);
+                break;
+            case RdpStepKind.Pause:
+                NextLook(step.After);
+                break;
+            case RdpStepKind.Attempt:
+                _waitsFor = RdpLack.None;
+                Log.Info($"rdp reconnect: attempt {step.Number} of {RdpReturn.Attempts}");
+                Connect(node); // a new connection, the attempt before it (if any) closed
+                ShowStatus(L.T("Session_Reconnecting"), busy: true, details: L.F("Session_ReconnectAttempt", step.Number, RdpReturn.Attempts),
+                    reconnectNow: ReconnectNow, cancel: CancelReconnect, live: false);
+                NextLook(1);
+                break;
+            default:
+                Log.Info($"rdp reconnect: {(lack == RdpLack.None ? "every attempt failed" : "waited long enough")}");
+                EndReconnecting(L.T("RdpEnd_ReconnectFailed"));
+                if (lack == RdpLack.None)
+                {
+                    _watchUntil = AwakeClock.Now + RdpReturn.Patience;
+                    _watchSawLack = false;
+                    NextLook(2);
+                }
+                break;
+        }
+    }
+
+    private void Watch(RdpLack lack, double until)
+    {
+        if (AwakeClock.Now >= until)
+        {
+            _watchUntil = null;
+            return;
+        }
+        if (lack != RdpLack.None) _watchSawLack = true;
+        else if (_watchSawLack)
+        {
+            StartReturning("the network or the VPN went and came back");
+            return;
+        }
+        NextLook(2);
     }
 
     /// <summary>
@@ -612,9 +711,9 @@ public sealed partial class RdpSessionView : Grid, ITabContent
     /// </summary>
     private void ReconnectNow()
     {
-        if (_reconnects == 0 || _window.FindNode(NodeId) is not { } node) return;
+        if (!_returning || _window.FindNode(NodeId) is not { } node) return;
         Log.Info("rdp reconnect: Reconnect, connecting as from the tab's menu");
-        StopReconnecting();
+        StopReturning();
         // The attempt under way goes now: what it would still report (a disconnect) must not end the new connection.
         _client?.Dispose();
         _client = null;
@@ -623,35 +722,41 @@ public sealed partial class RdpSessionView : Grid, ITabContent
 
     private void CancelReconnect()
     {
-        if (_reconnects == 0) return;
+        if (!_returning) return;
         Log.Info("rdp reconnect: cancelled");
         EndReconnecting("");
     }
 
     private void EndReconnecting(string details)
     {
-        StopReconnecting();
+        StopReturning();
         _reconnectOver = true;
         _client?.Disconnect();
         ShowStatus(L.T("Session_Ended"), busy: false, details: details, canReconnect: true);
     }
 
-    private void StopReconnecting()
+    private void StopReturning()
     {
-        _reconnects = 0;
-        _reconnectTimer?.Stop();
+        _returning = false;
+        _watchUntil = null;
+        _returnTimer?.Stop();
     }
 
     private void OnDisconnected(int reason, int extended, string text)
     {
-        if (_reconnects > 0 || _reconnectOver)
+        if (_returning || _reconnectOver)
         {
             // An attempt failed (the next one comes from the timer), or the end is already on the screen.
-            if (_reconnects > 0) Log.Info($"rdp reconnect: attempt {_reconnects} failed ({reason})");
             Log.Info($"rdp disconnected {reason}, extended {extended}, while bringing the session back");
             _connected = false;
             UpdateNative();
-            if (_reconnects == 0) _reconnectOver = false;
+            if (!_returning) _reconnectOver = false;
+            else if (RdpEnds.IsFinal(reason, extended))
+            {
+                Log.Info("rdp reconnect: refused, no more attempts");
+                StopReturning();
+                ShowEnd(false, reason, extended, text);
+            }
             return;
         }
         var wasConnected = _connected;
@@ -664,7 +769,7 @@ public sealed partial class RdpSessionView : Grid, ITabContent
         Log.Info($"rdp disconnected {reason}, extended {extended}");
         if (wasConnected && RdpEnds.IsDropped(reason, extended))
         {
-            StartReconnecting(reason);
+            StartReturning($"the session dropped ({reason})");
             return;
         }
         if (wasConnected)

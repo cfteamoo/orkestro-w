@@ -656,6 +656,8 @@
   <data name="RdpEnd_ReconnectFailed" xml:space="preserve"><value>Не удалось восстановить подключение к удалённому компьютеру. Проверьте сеть или VPN.</value></data>
   <data name="Session_EnterPassword" xml:space="preserve"><value>Ввести пароль…</value></data>
   <data name="Session_Reconnecting" xml:space="preserve"><value>Восстановление соединения…</value></data>
+  <data name="Session_WaitVpn" xml:space="preserve"><value>VPN «{0}» отключён. Подключусь, когда он появится.</value></data>
+  <data name="Session_WaitNetwork" xml:space="preserve"><value>Нет сети. Подключусь, когда она появится.</value></data>
   <data name="Session_ReconnectAttempt" xml:space="preserve"><value>Подключение прервано. Попытка {0} из {1}.</value></data>
   <data name="Updates_Install" xml:space="preserve"><value>Обновить</value></data>
   <data name="Updates_WillClose" xml:space="preserve"><value>Orkestro скачает установщик, закроется и запустит его. Открытые подключения будут закрыты.</value></data>

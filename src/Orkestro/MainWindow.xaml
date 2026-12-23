@@ -76,7 +76,10 @@
                                       DoubleTapped="TreeItem_DoubleTapped" RightTapped="TreeItem_RightTapped" Loaded="TreeItem_Loaded">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <!-- A connected server: a pale green inside the icon (TreeItem.IsLive). -->
-                                <Grid Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center">
+                                <Grid x:Name="RowIcon" Width="{x:Bind IconSize, Mode=OneWay}" Height="{x:Bind IconSize, Mode=OneWay}" VerticalAlignment="Center"
+                                      Background="Transparent" ToolTipService.ToolTip="{x:Bind IconTip, Mode=OneWay}"
+                                      PointerMoved="RowIcon_PointerMoved" PointerExited="RowIcon_PointerExited" PointerCanceled="RowIcon_PointerExited"
+                                      PointerCaptureLost="RowIcon_PointerExited" PointerPressed="RowIcon_PointerPressed" Tapped="RowIcon_Tapped">
                                     <Border Background="{x:Bind LiveTint, Mode=OneWay}" Margin="{x:Bind TintMargin, Mode=OneWay}" CornerRadius="2" />
                                     <!-- Orkestro's own icon font (Views/ConnectionIcons.cs). -->
                                     <FontIcon Glyph="{x:Bind OwnGlyph, Mode=OneWay}" FontFamily="{x:Bind OwnFont}" FontSize="{x:Bind IconSize, Mode=OneWay}" Foreground="{x:Bind IconBrush, Mode=OneWay}" />

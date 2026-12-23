@@ -157,6 +157,7 @@ public sealed partial class MainWindow : Window
         };
         // A press on a tab goes to the log: when a tab cannot be dragged, the log shows whether the
         // press reached the tab at all (the part of the strip that moves the window takes presses for itself).
+        ConnectionTree.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(ConnectionTree_PointerPressed), true);
         Tabs.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(TabStrip_PointerPressed), true);
         Tabs.LayoutUpdated += (_, _) => QueueTitleBarRegion();
         // The Remote Desktop windows are separate windows: they follow this one when it moves.

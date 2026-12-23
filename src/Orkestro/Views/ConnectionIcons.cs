@@ -39,6 +39,9 @@ public static class ConnectionIcons
     /// <summary>"New folder": the folder with a round plus in its corner, as Windows 11's.</summary>
     public const string NewFolder = "\uE008";
 
+    /// <summary>An "i" in a circle: the selected row's icon under the pointer, a click opens Edit (as Orkestro X 1.2).</summary>
+    public const string Info = "\uE009";
+
     private static FontFamily? _family;
 
     public static FontFamily Family => _family ??= new FontFamily(FontUri);

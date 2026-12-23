@@ -55,4 +55,14 @@ public static class RdpEnds
     /// </summary>
     public static bool IsDropped(int reason, int extended) =>
         extended == 0 && reason is not (1 or 2 or 3 or 2055 or 2567);
+
+    /// <summary>
+    /// While a session is brought back: an answer after which no attempt follows (1.17). The server refused the
+    /// sign-in (wrong password, no such user, the account disabled, restricted, locked out or expired, its password
+    /// expired or to be changed, a wrong PIN): the same password again and again would lock the account. Or somebody
+    /// ended the session on purpose: an administrator, the idle limit, a sign-in from another computer.
+    /// </summary>
+    public static bool IsFinal(int reason, int extended) =>
+        extended is 1 or 2 or 3 or 5
+        || reason is 2055 or 2567 or 2823 or 3079 or 3335 or 3591 or 3847 or 4615 or 7175;
 }

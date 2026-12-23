@@ -38,7 +38,23 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     private bool _isSftp;
 
     /// <summary>Its glyph in Orkestro's own icon font (Views.ConnectionIcons).</summary>
-    public string OwnGlyph => Views.ConnectionIcons.GlyphFor(Kind, _isSftp);
+    public string OwnGlyph => _opensEdit ? Views.ConnectionIcons.Info : Views.ConnectionIcons.GlyphFor(Kind, _isSftp);
+
+    private bool _opensEdit;
+
+    /// <summary>The pointer is on the selected row's icon, where a click opens Edit: the icon says so (an "i").</summary>
+    public bool OpensEdit
+    {
+        get => _opensEdit;
+        set
+        {
+            if (_opensEdit == value) return;
+            _opensEdit = value;
+            foreach (var name in new[] { nameof(OwnGlyph), nameof(LiveTint), nameof(IconTip) }) PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
+    public string? IconTip => _opensEdit ? L.T("Tree_Edit") : null;
 
     public Microsoft.UI.Xaml.Media.FontFamily OwnFont => Views.ConnectionIcons.Family;
 
@@ -96,7 +112,7 @@ public sealed partial class TreeItem : INotifyPropertyChanged
     private static readonly Microsoft.UI.Xaml.Media.SolidColorBrush NoTint = new(Microsoft.UI.Colors.Transparent);
 
     /// <summary>The pale green inside the icon of a connected server.</summary>
-    public Microsoft.UI.Xaml.Media.Brush LiveTint => _isLive ? LiveFill : NoTint;
+    public Microsoft.UI.Xaml.Media.Brush LiveTint => _isLive && !_opensEdit ? LiveFill : NoTint;
 
     /// <summary>
     /// Where the inside of the icon is (tools/icons/make_icons.py, a 24 grid): the screen of the monitor, the

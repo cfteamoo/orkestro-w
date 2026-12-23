@@ -57,7 +57,7 @@ public partial class App : Application
             return;
         }
 
-        Log.Info($"start {AppPaths.Version}");
+        Log.Info($"start {AppPaths.Version}, Windows {Environment.OSVersion.Version}");
         // Orkestro's own icons (SSH, FTP, SFTP, collapse all folders) come from this font: without it they are empty.
         if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "Assets", "OrkestroIcons.ttf"))) Log.Info("icon font Assets\\OrkestroIcons.ttf missing");
         Orkestro.Rdp.RdpClient.Trace = message => Log.Info($"rdp {message}");

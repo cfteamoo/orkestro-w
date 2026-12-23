@@ -175,14 +175,82 @@ public sealed partial class MainWindow
     {
         if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;
         e.Handled = true;
-        if (item.IsFolder) item.IsExpanded = !item.IsExpanded;
+        if (OnRowIcon(e.OriginalSource)) EditFromIcon(item);
+        else if (item.IsFolder) item.IsExpanded = !item.IsExpanded;
         else OpenConnection(item.Id);
     }
 
-    /// <summary>As in Orkestro Classic: a click on a connected server shows its tab.</summary>
+    // ---- a row's icon opens Edit (1.17, as Orkestro X 1.2): the selected row's by a click, any other's by a double click ----
+
+    /// <summary>The last press was on this row's icon; was the row selected before it?</summary>
+    private (string Id, bool WasSelected)? _iconPress;
+
+    private static bool OnRowIcon(object source)
+    {
+        for (var at = source as DependencyObject; at is not null and not TreeViewItem; at = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(at))
+            if (at is FrameworkElement { Name: "RowIcon" }) return true;
+        return false;
+    }
+
+    /// <summary>Before the row takes the press (it selects itself then).</summary>
+    private void RowIcon_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is TreeItem item)
+            _iconPress = (item.Id, ReferenceEquals(ConnectionTree.SelectedItem, item));
+    }
+
+    /// <summary>A press anywhere else in the list.</summary>
+    private void ConnectionTree_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (!OnRowIcon(e.OriginalSource)) _iconPress = null;
+    }
+
+    private void RowIcon_Tapped(object sender, TappedRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;
+        if (_iconPress is { WasSelected: true } press && press.Id == item.Id) EditFromIcon(item);
+    }
+
+    private void RowIcon_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is TreeItem item)
+            item.OpensEdit = !item.IsRenaming && ReferenceEquals(ConnectionTree.SelectedItem, item);
+    }
+
+    private void RowIcon_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is TreeItem item) item.OpensEdit = false;
+    }
+
+    /// <summary>
+    /// Edit, and after it back to the tab on the screen: the keyboard, and the list on its connection (the row was only
+    /// looked at). Without a tab the row stays selected.
+    /// </summary>
+    private async void EditFromIcon(TreeItem item)
+    {
+        if (_sheet is not null || item.IsRenaming) return;
+        item.OpensEdit = false;
+        try
+        {
+            await EditAsync(item.Id);
+        }
+        catch (Exception e)
+        {
+            Log.Error("edit from the icon", e);
+        }
+        if (_closed || Tabs.SelectedItem is not TabViewItem { Tag: ITabContent content }) return;
+        RevealSelectedTab();
+        // Once the window over it has gone and given the focus back.
+        Frames.After(2, () =>
+        {
+            if (!_closed && _sheet is null && _overlays == 0 && Tabs.SelectedItem is TabViewItem { Tag: ITabContent now } && ReferenceEquals(now, content)) content.SetSelected(true);
+        });
+    }
+
+    /// <summary>As in Orkestro Classic: a click on a connected server shows its tab (not one on its icon, 1.17).</summary>
     private void ConnectionTree_ItemInvoked(TreeView sender, TreeViewItemInvokedEventArgs args)
     {
-        if (args.InvokedItem is TreeItem { IsLive: true } item && FindTab(item.Id) is { } tab && !ReferenceEquals(tab, Tabs.SelectedItem))
+        if (args.InvokedItem is TreeItem { IsLive: true } item && _iconPress?.Id != item.Id && FindTab(item.Id) is { } tab && !ReferenceEquals(tab, Tabs.SelectedItem))
             Tabs.SelectedItem = tab;
     }
 

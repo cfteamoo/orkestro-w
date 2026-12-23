@@ -646,6 +646,8 @@ The two computers couldn't connect in the amount of time allotted. Try connectin
   <data name="RdpEnd_ReconnectFailed" xml:space="preserve"><value>The connection to the remote computer could not be restored. Check the network or the VPN.</value></data>
   <data name="Session_EnterPassword" xml:space="preserve"><value>Enter password…</value></data>
   <data name="Session_Reconnecting" xml:space="preserve"><value>Reconnecting…</value></data>
+  <data name="Session_WaitVpn" xml:space="preserve"><value>VPN “{0}” is off. This tab will connect as soon as it is back.</value></data>
+  <data name="Session_WaitNetwork" xml:space="preserve"><value>No network. This tab will connect as soon as there is one.</value></data>
   <data name="Session_ReconnectAttempt" xml:space="preserve"><value>The connection was lost. Attempt {0} of {1}.</value></data>
   <data name="Updates_Install" xml:space="preserve"><value>Update</value></data>
   <data name="Updates_WillClose" xml:space="preserve"><value>Orkestro will download the installer, close and start it. Open connections will be closed.</value></data>
