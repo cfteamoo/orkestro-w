@@ -1,0 +1,88 @@
+name: Check 1.18-beta1
+on:
+  push:
+    branches: [check-1.17]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { which: old, script: drive6.ps1 6 10, os: windows-latest }
+          - { which: new, script: drive6.ps1 6 10, os: windows-latest }
+          - { which: upgrade, script: drive6.ps1 0 10, os: windows-2022 }
+          - { which: rdp, script: drive5.ps1 rdp, os: windows-latest }
+          - { which: typing, script: drive4.ps1, os: windows-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: pip install pyftpdlib pyasyncore pyasynchat asyncssh pydivert
+      - name: Install the build
+        timeout-minutes: 6
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $log = "$env:LOCALAPPDATA\Orkestro\WinUI\orkestro.log"
+          $d = "$env:LOCALAPPDATA\Programs\Orkestro"
+          function Files($to) { New-Item -ItemType Directory -Force shots | Out-Null; Get-ChildItem $d -Recurse -File | ForEach-Object { "$($_.FullName.Substring($d.Length))|$($_.Length)" } | Sort-Object | Set-Content "shots/$to.txt"; "installed: $([int]((Get-ChildItem $d -Recurse -File | Measure-Object Length -Sum).Sum / 1MB)) MB, $((Get-ChildItem $d -Recurse -File).Count) files" }
+          $quiet = '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/restart=0'
+          if ($false) {
+            foreach ($v in 'v1.0', 'v1.16-beta1', 'v1.17-beta1') {
+              gh release download $v --repo $env:GITHUB_REPOSITORY --dir "dl$v"
+              $p = Start-Process (Get-ChildItem "dl$v" -Recurse -Filter *-setup.exe | Select-Object -First 1).FullName -ArgumentList $quiet -PassThru; $p.WaitForExit()
+            }
+            Files 'files-before'
+            Start-Process "$d\Orkestro.exe"; Start-Sleep 8
+            # As the app itself starts the installer.
+            $quiet = '/SILENT','/SUPPRESSMSGBOXES','/NORESTART','/CLOSEAPPLICATIONS','/restart=1','/LANG=ru'
+          }
+          if ('${{ matrix.which }}' -eq 'old') { gh release download v1.17 --repo $env:GITHUB_REPOSITORY --dir dl } else { gh run download 51388247901 --repo $env:GITHUB_REPOSITORY --dir dl }
+          $setup = Get-ChildItem dl -Recurse -Filter *-setup.exe | Select-Object -First 1
+          "installer: $($setup.Length) bytes"
+          # Not -Wait: it waits for the program the installer starts, too.
+          $p = Start-Process $setup.FullName -ArgumentList $quiet -PassThru; $p.WaitForExit()
+          if ($false) {
+            Start-Sleep 8; Get-Content $log | Write-Host
+            if (-not (Select-String $log -Pattern 'start 1.17-beta2' -Quiet)) { throw 'the new version did not start by itself' }
+            Get-Process Orkestro | Stop-Process -Force; Start-Sleep 1
+          }
+          Files 'files'
+      - name: Servers
+        shell: powershell
+        run: |
+          $pw = ConvertTo-SecureString 'Made-Up-1x' -AsPlainText -Force
+          New-LocalUser tester -Password $pw -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember Administrators tester
+          New-LocalUser tester2 -Password (ConvertTo-SecureString 'Made-Up-2x' -AsPlainText -Force) -PasswordNeverExpires | Out-Null
+          Add-LocalGroupMember Administrators tester2
+          Copy-Item check\paint.ps1 C:\paint.ps1
+          Set-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' Paint 'powershell -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\paint.ps1'
+          New-Item 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\OOBE' -Force | Set-ItemProperty -Name DisablePrivacyExperience -Value 1
+          Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server' fDenyTSConnections 0
+          Set-ItemProperty 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' UserAuthentication 1
+          Enable-NetFirewallRule -DisplayGroup 'Remote Desktop' -ErrorAction SilentlyContinue
+          Start-Service TermService -ErrorAction SilentlyContinue
+          if (-not (Get-Service sshd -ErrorAction SilentlyContinue)) { Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0 }
+          Start-Service sshd -ErrorAction Continue
+          Get-Service sshd, TermService | Format-Table Name, Status
+          Start-Sleep 3
+          foreach ($p in 22, 3389) { "port ${p}: $((Test-NetConnection 127.0.0.1 -Port $p -WarningAction SilentlyContinue).TcpTestSucceeded)" }
+      - name: Drive it
+        shell: powershell
+        timeout-minutes: 25
+        run: ./check/${{ matrix.script }}
+      - name: Pictures
+        if: always()
+        shell: bash
+        run: |
+          case ${{ matrix.which }} in route) T=upgrade;; typing|rdp) exit 0;; *) T=${{ matrix.which }};; esac
+          git config user.name check; git config user.email check@example.com
+          cp "$LOCALAPPDATA/Orkestro/WinUI/orkestro.log" shots/orkestro.log.txt || true
+          git checkout -q --orphan pics; git rm -rqf --cached . ; git add -f shots; git commit -qm shots; git push -qf origin pics:check-1.17-$T
