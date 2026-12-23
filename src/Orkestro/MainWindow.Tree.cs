@@ -209,6 +209,7 @@ public sealed partial class MainWindow
     {
         if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;
         if (_iconPress is { WasSelected: true } press && press.Id == item.Id) EditFromIcon(item);
+        else item.OpensEdit = !item.IsRenaming && ReferenceEquals(ConnectionTree.SelectedItem, item); // selected now, the pointer still on it
     }
 
     private void RowIcon_PointerMoved(object sender, PointerRoutedEventArgs e)
