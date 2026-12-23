@@ -1,5 +1,9 @@
 # Release notes
 
+## 1.17-beta3
+
+- **No more white flash when an SSH tab is closed.** The closed terminal left the window before the next tab was drawn, and the light grey WinUI keeps under a terminal showed for a moment. It now leaves once the next tab is on the screen.
+
 ## 1.17-beta2
 
 - **A smaller installer**: Orkestro no longer brings Microsoft's parts for AI, machine learning, search and widgets, which it never used. An update also removes them from the disk.

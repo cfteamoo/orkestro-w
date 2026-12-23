@@ -447,7 +447,11 @@ public sealed partial class MainWindow
         content.SetSelected(false);
         content.LiveChanged -= UpdateLiveTree;
         content.LiveChanged -= UpdateTabTitles;
-        if (content is UIElement view) SessionHost.Children.Remove(view);
+        // A terminal is only transparent for now and leaves the window with its end, below (1.17-beta3). Taken out,
+        // WebView2 drops its picture at once, and the plain light grey WinUI keeps under it showed until WinUI
+        // drew the next tab: a white flash of the whole area, on some closings.
+        var view = content as UIElement;
+        if (view is not null and not SshSessionView) SessionHost.Children.Remove(view);
         UpdateEmptyState();
         UpdateNativeViews();
         UpdateLiveTree();
@@ -455,6 +459,8 @@ public sealed partial class MainWindow
         Log.Info($"tab closed: {content.GetType().Name}{(hadKeyboard ? " (it had the keyboard)" : "")}, {Tabs.TabItems.Count} left");
         Frames.After(3, () =>
         {
+            // Does nothing for a view that is out already.
+            if (view is not null) SessionHost.Children.Remove(view);
             content.Close();
             Log.Info("tab closed: session ended");
         });
