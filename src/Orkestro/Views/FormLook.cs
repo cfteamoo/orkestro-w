@@ -191,6 +191,13 @@ public static class FormLook
         {
             case TextBox t:
                 t.Padding = new Thickness(left, 3, room, 3);
+                // Windows' own "clear" cross, shown while one types, came right over our buttons: none in these fields.
+                t.Loaded += (_, _) =>
+                {
+                    if (Named(t, "DeleteButton") is not Button clear) return;
+                    clear.MinWidth = 0;
+                    clear.Width = 0;
+                };
                 break;
             case PasswordBox p:
                 p.Padding = new Thickness(left, 3, room, 3);

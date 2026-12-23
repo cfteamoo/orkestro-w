@@ -17,6 +17,7 @@ Everything since 1.15 (there was no 1.16 for everyone).
 - **RDP: a refused sign-in is not repeated.** A tab bringing a dropped session back tried the same password up to 5 times even when it had been changed meanwhile, which could lock the account. The attempts now end at the first refusal, and the tab offers "Enter password…".
 - **SSH: type at once.** The keyboard is in the terminal as soon as a session opens, a new session of the same connection too; often a click into it was needed first. The same after the window was minimized, and after a click on the terminal's own tab.
 - **No more white flash when an SSH tab is closed.**
+- A connection's window: Windows' "clear" cross no longer covers the copy button while one types in a field.
 - **SSH, output without a pause** (a large file, a fast log): Ctrl+C ends it within about a second. Everything already received, however much, used to run on. Orkestro now takes no more from the server than the terminal shows. A long paste no longer makes the window stand still.
 - **SSH: a terminal "as in the app"** follows when Orkestro switches between light and dark. Open terminals kept the colours they were opened with.
 - **FTP: a connection the server has ended is made again by itself.** Servers end idle connections after some minutes; then the next folder opened showed "Object reference not set to an instance of an object". If the server can't be reached, the tab says so in plain words.
