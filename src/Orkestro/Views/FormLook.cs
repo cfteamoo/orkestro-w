@@ -192,12 +192,18 @@ public static class FormLook
             case TextBox t:
                 t.Padding = new Thickness(left, 3, room, 3);
                 // Windows' own "clear" cross, shown while one types, came right over our buttons: none in these fields.
-                t.Loaded += (_, _) =>
+                // Its template is there once the field has been laid out: on a page not shown yet, not when it is loaded.
+                void NoClearButton()
                 {
                     if (Named(t, "DeleteButton") is not Button clear) return;
+                    clear.Opacity = 0;
+                    clear.IsHitTestVisible = false;
                     clear.MinWidth = 0;
                     clear.Width = 0;
-                };
+                }
+                t.Loaded += (_, _) => NoClearButton();
+                t.SizeChanged += (_, _) => NoClearButton();
+                t.GotFocus += (_, _) => NoClearButton();
                 break;
             case PasswordBox p:
                 p.Padding = new Thickness(left, 3, room, 3);
