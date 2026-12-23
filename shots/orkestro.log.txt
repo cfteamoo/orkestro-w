@@ -1,0 +1,188 @@
+2026-12-23 17:04:55 [info] start 1.18-beta1, Windows 10.0.26100.0
+2026-12-23 17:04:55 [info] window shown
+2026-12-23 17:04:55 [info] scroll bar of the tree: only while it scrolls
+2026-12-23 17:04:55 [info] tabs fit: on
+2026-12-23 17:04:55 [info] master password: remembered key Opened
+2026-12-23 17:04:56 [info] tree row 22 px: padding 0,0,0,0, margin 4,2,4,2, content 18 px, text 9.1 px (Tight)
+2026-12-23 17:05:01 [info] vpn: none for this connection
+2026-12-23 17:05:01 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:05:01 [info] active look: a session has the keyboard, the window stays active (from another app)
+2026-12-23 17:05:02 [info] rdp created in 804 ms
+2026-12-23 17:05:02 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:05:03 [info] rdp event connecting
+2026-12-23 17:05:03 [info] rdp event connected
+2026-12-23 17:05:03 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:05:05 [info] rdp picture shown 2007 ms after connecting, no sign-in yet
+2026-12-23 17:05:28 [info] rdp event login complete
+2026-12-23 17:06:38 [info] vpn: none for this connection
+2026-12-23 17:06:38 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:06:38 [info] rdp created in 11 ms
+2026-12-23 17:06:38 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:06:38 [info] rdp event connecting
+2026-12-23 17:06:38 [info] rdp event connected
+2026-12-23 17:06:38 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:06:40 [info] rdp picture shown 2004 ms after connecting, no sign-in yet
+2026-12-23 17:06:45 [info] tab press: tab 2 of 2, selected
+2026-12-23 17:06:45 [info] tab closed: RdpSessionView, 1 left
+2026-12-23 17:06:45 [info] rdp end, the window already off the screen
+2026-12-23 17:06:46 [info] tab closed: session ended
+2026-12-23 17:06:47 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:06:47 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:06:47 [info] rdp end, the window already off the screen
+2026-12-23 17:06:47 [info] tab closed: session ended
+2026-12-23 17:06:55 [info] vpn: none for this connection
+2026-12-23 17:06:55 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:06:55 [info] rdp created in 9 ms
+2026-12-23 17:06:55 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:06:55 [info] rdp event connecting
+2026-12-23 17:06:55 [info] rdp event connected
+2026-12-23 17:06:55 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:06:56 [info] rdp event login complete
+2026-12-23 17:06:56 [info] rdp picture shown 859 ms after connecting
+2026-12-23 17:07:00 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:00 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:00 [info] rdp end, the window already off the screen
+2026-12-23 17:07:00 [info] tab closed: session ended
+2026-12-23 17:07:05 [info] vpn: none for this connection
+2026-12-23 17:07:05 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:05 [info] rdp created in 10 ms
+2026-12-23 17:07:05 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:06 [info] rdp event connecting
+2026-12-23 17:07:06 [info] rdp event connected
+2026-12-23 17:07:06 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:07 [info] rdp event login complete
+2026-12-23 17:07:07 [info] rdp picture shown 735 ms after connecting
+2026-12-23 17:07:10 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:10 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:10 [info] rdp end, the window already off the screen
+2026-12-23 17:07:10 [info] tab closed: session ended
+2026-12-23 17:07:16 [info] vpn: none for this connection
+2026-12-23 17:07:16 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:16 [info] rdp created in 9 ms
+2026-12-23 17:07:16 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:16 [info] rdp event connecting
+2026-12-23 17:07:16 [info] rdp event connected
+2026-12-23 17:07:16 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:17 [info] rdp event login complete
+2026-12-23 17:07:17 [info] rdp picture shown 711 ms after connecting
+2026-12-23 17:07:20 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:20 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:20 [info] rdp end, the window already off the screen
+2026-12-23 17:07:20 [info] tab closed: session ended
+2026-12-23 17:07:26 [info] vpn: none for this connection
+2026-12-23 17:07:26 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:26 [info] rdp created in 10 ms
+2026-12-23 17:07:26 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:26 [info] rdp event connecting
+2026-12-23 17:07:26 [info] rdp event connected
+2026-12-23 17:07:26 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:27 [info] rdp event login complete
+2026-12-23 17:07:27 [info] rdp picture shown 789 ms after connecting
+2026-12-23 17:07:30 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:30 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:30 [info] rdp end, the window already off the screen
+2026-12-23 17:07:30 [info] tab closed: session ended
+2026-12-23 17:07:36 [info] vpn: none for this connection
+2026-12-23 17:07:36 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:36 [info] rdp created in 11 ms
+2026-12-23 17:07:36 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:36 [info] rdp event connecting
+2026-12-23 17:07:37 [info] rdp event connected
+2026-12-23 17:07:37 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:37 [info] rdp event login complete
+2026-12-23 17:07:37 [info] rdp picture shown 776 ms after connecting
+2026-12-23 17:07:40 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:40 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:40 [info] rdp end, the window already off the screen
+2026-12-23 17:07:40 [info] tab closed: session ended
+2026-12-23 17:07:46 [info] vpn: none for this connection
+2026-12-23 17:07:46 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:46 [info] rdp created in 9 ms
+2026-12-23 17:07:46 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:46 [info] rdp event connecting
+2026-12-23 17:07:47 [info] rdp event connected
+2026-12-23 17:07:47 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:47 [info] rdp event login complete
+2026-12-23 17:07:48 [info] rdp picture shown 797 ms after connecting
+2026-12-23 17:07:51 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:07:51 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:07:51 [info] rdp end, the window already off the screen
+2026-12-23 17:07:51 [info] tab closed: session ended
+2026-12-23 17:07:56 [info] vpn: none for this connection
+2026-12-23 17:07:56 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:07:56 [info] rdp created in 10 ms
+2026-12-23 17:07:56 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:07:56 [info] rdp event connecting
+2026-12-23 17:07:57 [info] rdp event connected
+2026-12-23 17:07:57 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:07:57 [info] rdp event login complete
+2026-12-23 17:07:58 [info] rdp picture shown 715 ms after connecting
+2026-12-23 17:08:01 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:08:01 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:08:01 [info] rdp end, the window already off the screen
+2026-12-23 17:08:01 [info] tab closed: session ended
+2026-12-23 17:08:06 [info] vpn: none for this connection
+2026-12-23 17:08:07 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:08:07 [info] rdp created in 9 ms
+2026-12-23 17:08:07 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:08:07 [info] rdp event connecting
+2026-12-23 17:08:07 [info] rdp event connected
+2026-12-23 17:08:07 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:08:08 [info] rdp event login complete
+2026-12-23 17:08:08 [info] rdp picture shown 760 ms after connecting
+2026-12-23 17:08:11 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:08:11 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:08:11 [info] rdp end, the window already off the screen
+2026-12-23 17:08:11 [info] tab closed: session ended
+2026-12-23 17:08:17 [info] vpn: none for this connection
+2026-12-23 17:08:17 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:08:17 [info] rdp created in 11 ms
+2026-12-23 17:08:17 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:08:17 [info] rdp event connecting
+2026-12-23 17:08:18 [info] rdp event connected
+2026-12-23 17:08:18 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:08:18 [info] rdp event login complete
+2026-12-23 17:08:18 [info] rdp picture shown 775 ms after connecting
+2026-12-23 17:08:22 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:08:22 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:08:22 [info] rdp end, the window already off the screen
+2026-12-23 17:08:22 [info] tab closed: session ended
+2026-12-23 17:08:27 [info] vpn: none for this connection
+2026-12-23 17:08:27 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:08:27 [info] rdp created in 9 ms
+2026-12-23 17:08:27 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:08:27 [info] rdp event connecting
+2026-12-23 17:08:28 [info] rdp event connected
+2026-12-23 17:08:28 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:08:28 [info] rdp event login complete
+2026-12-23 17:08:29 [info] rdp picture shown 687 ms after connecting
+2026-12-23 17:08:32 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:08:32 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:08:32 [info] rdp end, the window already off the screen
+2026-12-23 17:08:32 [info] tab closed: session ended
+2026-12-23 17:08:34 [info] vpn: none for this connection
+2026-12-23 17:08:34 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:08:34 [info] rdp created in 11 ms
+2026-12-23 17:08:34 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:08:34 [info] rdp event connecting
+2026-12-23 17:08:35 [info] rdp event connected
+2026-12-23 17:08:35 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:08:35 [info] rdp event login complete
+2026-12-23 17:08:35 [info] rdp picture shown 770 ms after connecting
+2026-12-23 17:08:40 [info] vpn: none for this connection
+2026-12-23 17:08:40 [info] rdp create A0C63C30-F08D-4AB4-907C-34905D770C7D
+2026-12-23 17:08:40 [info] rdp created in 10 ms
+2026-12-23 17:08:40 [info] rdp connect 744x688 depth 32 nla True scale 100 (with the connection)
+2026-12-23 17:08:40 [info] rdp event connecting
+2026-12-23 17:08:41 [info] rdp event connected
+2026-12-23 17:08:41 [info] rdp window 744x688, desktop 744x688, selected
+2026-12-23 17:08:43 [info] rdp picture shown 2001 ms after connecting, no sign-in yet
+2026-12-23 17:08:47 [info] tab press: tab 1 of 2
+2026-12-23 17:08:52 [info] tab press: tab 2 of 2
+2026-12-23 17:08:52 [info] tab closed: RdpSessionView, 1 left
+2026-12-23 17:08:52 [info] rdp end, the window already off the screen
+2026-12-23 17:08:52 [info] tab closed: session ended
+2026-12-23 17:08:53 [info] tab press: tab 1 of 1, selected
+2026-12-23 17:08:53 [info] tab closed: RdpSessionView, 0 left
+2026-12-23 17:08:53 [info] rdp end, the window already off the screen
+2026-12-23 17:08:53 [info] tab closed: session ended
