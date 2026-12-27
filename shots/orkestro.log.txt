@@ -1,0 +1,14 @@
+2026-12-27 14:39:13 [info] start 1.19-beta1, Windows 10.0.20348.0
+2026-12-27 14:39:13 [info] window shown
+2026-12-27 14:39:13 [info] scroll bar of the tree: only while it scrolls
+2026-12-27 14:39:13 [info] tabs fit: on
+2026-12-27 14:39:13 [info] master password: remembered key Opened
+2026-12-27 14:39:13 [info] tree row 22 px: padding 0,0,0,0, margin 4,2,4,2, content 18 px, text 9.1 px (Tight)
+2026-12-27 14:39:33 [info] ssh view 744x696
+2026-12-27 14:39:39 [info] ssh terminal 94x45
+2026-12-27 14:39:39 [info] vpn: none for this connection
+2026-12-27 14:39:40 [info] ssh connected
+2026-12-27 14:39:46 [info] ssh view 744x696
+2026-12-27 14:39:47 [info] ssh terminal 94x45
+2026-12-27 14:39:47 [info] vpn: none for this connection
+2026-12-27 14:40:06 [info] ssh connected
