@@ -96,6 +96,8 @@ public sealed partial class SettingsView : Grid
             }
         };
         _nav.SelectedIndex = 0;
+        Loaded += (_, _) => _window.DragLockChanged += DragLockChanged;
+        Unloaded += (_, _) => _window.DragLockChanged -= DragLockChanged;
     }
 
     private AppSettings S => _window.Settings;
@@ -329,6 +331,37 @@ public sealed partial class SettingsView : Grid
         AddRow(_group, row);
     }
 
+    /// <summary>
+    /// "Lock dragging in the list"; while it is lifted for a time (the notice beside a row, 1.19): until when, and "Lock Now".
+    /// </summary>
+    private void LockDragRow()
+    {
+        var control = FormLook.Switch(S.LockTreeDrag, async on =>
+        {
+            if (!_building) await _window.SetDragLockAsync(on);
+        });
+        if (_window.DragAllowedUntil is not { } until)
+        {
+            Row(L.T("Appearance_LockDrag"), L.T("Appearance_LockDragHint"), control);
+            return;
+        }
+        var now = MakeButton(L.T("DragLock_LockNow"), true, () =>
+        {
+            _window.LockDraggingNow();
+            return Task.CompletedTask;
+        });
+        FormLook.Prepare(now, double.NaN);
+        control.Children.Insert(0, now);
+        var status = new TextBlock { Text = L.F("DragLock_Until", until.ToString("t", CultureInfo.CurrentCulture)), Style = FormLook.Styled("OrkDragAllowed"), TextWrapping = TextWrapping.Wrap };
+        FormLook.HintLook(status);
+        RowElement(FormLook.Row(L.T("Appearance_LockDrag"), "", control, status, null));
+    }
+
+    private void DragLockChanged()
+    {
+        if (_section == Section.Appearance && !_building) DispatcherQueue.TryEnqueue(RebuildKeepingPlace);
+    }
+
     /// <summary>The page built again where it was scrolled to (a row shown or taken away).</summary>
     private void RebuildKeepingPlace()
     {
@@ -413,11 +446,7 @@ public sealed partial class SettingsView : Grid
             S.Sort = v;
             if (await _window.SaveAsync()) _window.RebuildTree();
         });
-        Toggle(L.T("Appearance_LockDrag"), L.T("Appearance_LockDragHint"), S.LockTreeDrag, async v =>
-        {
-            S.LockTreeDrag = v;
-            await SaveAndApply();
-        });
+        LockDragRow();
 
         Group(L.T("Appearance_Text"));
         Combo(L.T("Appearance_TextSize"), "", Enumerable.Range(11, 7).Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListFontSize), async v =>
@@ -439,6 +468,11 @@ public sealed partial class SettingsView : Grid
 
         Group(L.T("Appearance_Icons"));
         Hint(L.T("Appearance_IconsHint"));
+        Toggle(L.T("Appearance_IconOpens"), L.T("Appearance_IconOpensHint"), S.IconOpensProperties, async v =>
+        {
+            S.IconOpensProperties = v;
+            await _window.SaveAsync();
+        });
         Combo(L.T("Appearance_IconSize"), "", new[] { 14, 16, 18, 20 }.Select(n => (Num(n), L.F("Appearance_Px", Num(n)))).ToList(), Num(S.ListIconSize), async v =>
         {
             S.ListIconSize = int.Parse(v, CultureInfo.InvariantCulture);
@@ -1016,7 +1050,7 @@ public sealed partial class SettingsView : Grid
     private void BuildBackups()
     {
         Title(L.T("Backup_Title"));
-        Hint(L.F("Backup_Hint", VaultStore.KeepBeforeUpdate));
+        Hint(L.T("Backup_Hint"));
         Toggle(L.T("Backup_Enabled"), "", S.BackupEnabled, async v =>
         {
             S.BackupEnabled = v;

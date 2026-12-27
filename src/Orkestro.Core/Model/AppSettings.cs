@@ -368,6 +368,16 @@ public sealed class AppSettings(JsonObject json)
     }
 
     /// <summary>
+    /// A double click on a row's icon opens its properties (the selected row's: one click). Off: the icon is as the name,
+    /// a double click connects or opens the folder (1.19; the name of the field is Orkestro X's).
+    /// </summary>
+    public bool IconOpensProperties
+    {
+        get => B("iconOpensProperties", true);
+        set => Json["iconOpensProperties"] = value;
+    }
+
+    /// <summary>
     /// Settings → Appearance → Interface (owner, 1.12): "classic", "Optimal" (out of the box: owner, 1.12-beta2), the
     /// sizes of Orkestro Classic's connection and settings windows; or "standard", "Like Windows" (this app's own field).
     /// The menus are always Orkestro Classic's (1.12-beta2: the "Classic menus" setting is gone; its field is kept).

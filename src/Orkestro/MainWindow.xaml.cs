@@ -157,6 +157,7 @@ public sealed partial class MainWindow : Window
         };
         // A press on a tab goes to the log: when a tab cannot be dragged, the log shows whether the
         // press reached the tab at all (the part of the strip that moves the window takes presses for itself).
+        StartDragLock();
         ConnectionTree.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(ConnectionTree_PointerPressed), true);
         Tabs.AddHandler(UIElement.PointerPressedEvent, new Microsoft.UI.Xaml.Input.PointerEventHandler(TabStrip_PointerPressed), true);
         Tabs.LayoutUpdated += (_, _) => QueueTitleBarRegion();
@@ -432,10 +433,7 @@ public sealed partial class MainWindow : Window
             Tabs.TabWidthMode = TabViewWidthMode.Equal;
         }
         QueueTabFit();
-        var drag = !Settings.LockTreeDrag;
-        ConnectionTree.CanDragItems = drag;
-        ConnectionTree.AllowDrop = drag;
-        ConnectionTree.CanReorderItems = drag;
+        ApplyDragLock();
         // Only what a setting changed is made again: making the toolbar and the tree again for
         // every setting made the window flicker.
         var s = Settings;

@@ -17,7 +17,7 @@
   <data name="Backup_Enabled" xml:space="preserve"><value>Делать бэкап</value></data>
   <data name="Backup_Folder" xml:space="preserve"><value>Папка с бэкапами</value></data>
   <data name="Backup_Frequency" xml:space="preserve"><value>Как часто</value></data>
-  <data name="Backup_Hint" xml:space="preserve"><value>Копии файла подключений. Пароли в них зашифрованы, как и в самом файле. Копии перед обновлением хранятся отдельно: последние {0}.</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Копии файла подключений. Пароли в них зашифрованы, как и в самом файле.</value></data>
   <data name="Backup_Keep" xml:space="preserve"><value>Хранить</value></data>
   <data name="Backup_KeepN_few" xml:space="preserve"><value>Последние {0}</value></data>
   <data name="Backup_KeepN_many" xml:space="preserve"><value>Последние {0}</value></data>
@@ -364,6 +364,14 @@
   <data name="WindowSizes_Standard" xml:space="preserve"><value>Как в Windows</value></data>
   <data name="WindowSizes_Classic" xml:space="preserve"><value>Оптимальный</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Запретить перетаскивание в списке</value></data>
+  <data name="DragLock_Title" xml:space="preserve"><value>Перетаскивание запрещено</value></data>
+  <data name="DragLock_Text" xml:space="preserve"><value>В настройках включён запрет, чтобы случайно не сдвинуть серверы и папки.</value></data>
+  <data name="DragLock_Allow10" xml:space="preserve"><value>Разрешить на 10 минут</value></data>
+  <data name="DragLock_Allow60" xml:space="preserve"><value>Разрешить на 1 час</value></data>
+  <data name="DragLock_Until" xml:space="preserve"><value>Перетаскивание разрешено до {0}.</value></data>
+  <data name="DragLock_LockNow" xml:space="preserve"><value>Запретить сейчас</value></data>
+  <data name="Appearance_IconOpens" xml:space="preserve"><value>Двойной щелчок по иконке открывает свойства</value></data>
+  <data name="Appearance_IconOpensHint" xml:space="preserve"><value>Если выключить, иконка работает как название: двойной щелчок по ней подключает к серверу, а папку раскрывает.</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Серверы и папки не сдвинуть мышью случайно.</value></data>
   <data name="Perf_Title" xml:space="preserve"><value>Производительность</value></data>
   <data name="Perf_Hint" xml:space="preserve"><value>Что сервер рисует в сеансе. У подключения можно задать своё.</value></data>

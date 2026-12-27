@@ -175,7 +175,7 @@ public sealed partial class MainWindow
     {
         if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;
         e.Handled = true;
-        if (OnRowIcon(e.OriginalSource)) EditFromIcon(item);
+        if (Settings.IconOpensProperties && OnRowIcon(e.OriginalSource)) EditFromIcon(item);
         else if (item.IsFolder) item.IsExpanded = !item.IsExpanded;
         else OpenConnection(item.Id);
     }
@@ -195,7 +195,8 @@ public sealed partial class MainWindow
     /// <summary>Before the row takes the press (it selects itself then).</summary>
     private void RowIcon_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is TreeItem item)
+        _iconPress = null;
+        if (Settings.IconOpensProperties && (sender as FrameworkElement)?.DataContext is TreeItem item)
             _iconPress = (item.Id, ReferenceEquals(ConnectionTree.SelectedItem, item));
     }
 
@@ -203,11 +204,12 @@ public sealed partial class MainWindow
     private void ConnectionTree_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         if (!OnRowIcon(e.OriginalSource)) _iconPress = null;
+        LockedRow_Pressed(e);
     }
 
     private void RowIcon_Tapped(object sender, TappedRoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.DataContext is not TreeItem item) return;
+        if (!Settings.IconOpensProperties || (sender as FrameworkElement)?.DataContext is not TreeItem item) return;
         if (_iconPress is { WasSelected: true } press && press.Id == item.Id) EditFromIcon(item);
         else item.OpensEdit = !item.IsRenaming && ReferenceEquals(ConnectionTree.SelectedItem, item); // selected now, the pointer still on it
     }
@@ -215,7 +217,7 @@ public sealed partial class MainWindow
     private void RowIcon_PointerMoved(object sender, PointerRoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is TreeItem item)
-            item.OpensEdit = !item.IsRenaming && ReferenceEquals(ConnectionTree.SelectedItem, item);
+            item.OpensEdit = Settings.IconOpensProperties && !item.IsRenaming && ReferenceEquals(ConnectionTree.SelectedItem, item);
     }
 
     private void RowIcon_PointerExited(object sender, PointerRoutedEventArgs e)
@@ -678,11 +680,10 @@ public sealed partial class MainWindow
         menu.Items.Add(Item(L.T("Tree_NewSshItem"), "", () => _ = NewConnectionAsync(NodeKind.Ssh, null), writable));
         menu.Items.Add(Item(L.T("Tree_NewFtpItem"), "", () => _ = NewConnectionAsync(NodeKind.Ftp, null), writable));
         menu.Items.Add(new MenuFlyoutSeparator());
-        var locked = Settings.LockTreeDrag;
+        var locked = TreeLocked; // lifted for a time: not ticked, and a click locks at once
         menu.Items.Add(Item(L.T("Tree_LockDrag"), "", locked ? "\u2713" : "", async () =>
         {
-            Settings.LockTreeDrag = !locked;
-            if (await SaveAsync()) ApplySettingsToUi();
+            await SetDragLockAsync(!locked);
         }, writable));
         // An empty icon still keeps its place at the left (1.2-beta2 had the words pushed right): none at all.
         WithoutIcons(menu.Items);

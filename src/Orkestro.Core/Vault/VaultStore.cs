@@ -801,8 +801,7 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
 
     /// <summary>
     /// Copy the file into the backup folder. label: "auto", "manual", "restore" or
-    /// "before-&lt;version&gt;". keep: backups kept (else <see cref="KeepBackups"/>), those made before an update apart
-    /// from them (<see cref="KeepBeforeUpdate"/>).
+    /// "before-&lt;version&gt;". keep: backups kept, of every kind together (else <see cref="KeepBackups"/>).
     /// </summary>
     public async Task<string> BackupAsync(string label, int? keep = null)
     {
@@ -1180,18 +1179,13 @@ public sealed class VaultStore(VaultPaths paths, IKeyProtection? oldRememberedKe
     }
 
     /// <summary>
-    /// Backups made before an update are kept apart, the last 3 (1.17, as Orkestro X 1.2): several betas in a day
-    /// pushed out the daily ones.
+    /// The newest <paramref name="keep"/> stay, whatever their kind (the owner's choice, 1.19 as Orkestro X 1.2: "the last
+    /// 14" means 14 lines in the list; 1.17 and 1.18 kept those made before an update apart).
     /// </summary>
-    public const int KeepBeforeUpdate = 3;
-
     private void PruneBackups(int keep)
     {
-        // Newest first: past the last N of all the others, and past the last 3 of those before an update.
-        var all = FindBackups();
-        var old = all.Where(b => b.Kind != BackupKind.Update).Skip(Math.Max(1, keep))
-            .Concat(all.Where(b => b.Kind == BackupKind.Update).Skip(KeepBeforeUpdate));
-        foreach (var b in old) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
+        // Newest first.
+        foreach (var b in FindBackups().Skip(Math.Max(1, keep)).ToList()) DeleteIfExists(Path.Combine(Paths.BackupDir, b.Name));
     }
 
     private static DateTimeOffset? StampTime(string stamp) =>

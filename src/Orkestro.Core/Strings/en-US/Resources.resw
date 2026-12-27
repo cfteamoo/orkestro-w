@@ -17,7 +17,7 @@
   <data name="Backup_Enabled" xml:space="preserve"><value>Make backups</value></data>
   <data name="Backup_Folder" xml:space="preserve"><value>Backup folder</value></data>
   <data name="Backup_Frequency" xml:space="preserve"><value>How often</value></data>
-  <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself. Copies made before an update are kept apart: the last {0}.</value></data>
+  <data name="Backup_Hint" xml:space="preserve"><value>Copies of the connections file. Passwords in them are encrypted, as in the file itself.</value></data>
   <data name="Backup_Keep" xml:space="preserve"><value>Keep</value></data>
   <data name="Backup_KeepN_one" xml:space="preserve"><value>The last {0}</value></data>
   <data name="Backup_KeepN_other" xml:space="preserve"><value>The last {0}</value></data>
@@ -356,6 +356,14 @@ The current connections file is saved as a separate copy first.</value></data>
   <data name="WindowSizes_Standard" xml:space="preserve"><value>Like Windows</value></data>
   <data name="WindowSizes_Classic" xml:space="preserve"><value>Optimal</value></data>
   <data name="Appearance_LockDrag" xml:space="preserve"><value>Lock dragging in the list</value></data>
+  <data name="DragLock_Title" xml:space="preserve"><value>Dragging is locked</value></data>
+  <data name="DragLock_Text" xml:space="preserve"><value>The lock is on in Settings, so that servers and folders are not moved by accident.</value></data>
+  <data name="DragLock_Allow10" xml:space="preserve"><value>Allow for 10 minutes</value></data>
+  <data name="DragLock_Allow60" xml:space="preserve"><value>Allow for 1 hour</value></data>
+  <data name="DragLock_Until" xml:space="preserve"><value>Dragging is allowed until {0}.</value></data>
+  <data name="DragLock_LockNow" xml:space="preserve"><value>Lock now</value></data>
+  <data name="Appearance_IconOpens" xml:space="preserve"><value>A double click on an icon opens the properties</value></data>
+  <data name="Appearance_IconOpensHint" xml:space="preserve"><value>If off, an icon works as the name does: a double click on it connects to the server, or opens the folder.</value></data>
   <data name="Appearance_LockDragHint" xml:space="preserve"><value>Servers and folders can't be moved with the mouse by accident.</value></data>
   <data name="Perf_Title" xml:space="preserve"><value>Performance</value></data>
   <data name="Perf_Hint" xml:space="preserve"><value>What the server draws in a session. A connection can set its own.</value></data>
