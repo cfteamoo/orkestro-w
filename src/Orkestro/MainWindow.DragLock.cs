@@ -139,11 +139,10 @@ public sealed partial class MainWindow
         {
             _dragNotice = new TeachingTip
             {
-                PreferredPlacement = TeachingTipPlacementMode.Right,
+                PreferredPlacement = TeachingTipPlacementMode.RightBottom, // its corner at the row, the notice down from there
                 IsLightDismissEnabled = true,
                 ShouldConstrainToRootBounds = false, // over a Remote Desktop picture
             };
-            _dragNotice.Resources["TeachingTipMaxWidth"] = 420.0;
             Root.Children.Add(_dragNotice);
         }
         // Made at each opening: the language and the sizes may have changed.
