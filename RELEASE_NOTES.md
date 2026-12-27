@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.19
+
+- **"Lock dragging in the list" says so.** A row pulled twice within 30 seconds while dragging is locked gets a notice beside it: "Allow for 10 minutes" or "Allow for 1 hour"; a cross, or a click anywhere else, leaves the lock on. Then, or after a start of the app, the lock holds again. Settings → Appearance shows until when dragging is allowed, with "Lock now". One attempt alone still does nothing.
+- **Settings → Appearance → Icons: "A double click on an icon opens the properties"** can be switched off. The icon is then as the name is: a double click connects or opens the folder.
+- **Backups made before an update count with all the others again** ("Keep" in Settings → Backups), as up to 1.16. In 1.17 and 1.18 the last 3 were kept apart. The next backup removes the oldest beyond that number.
+
 ## 1.19-beta1
 
 - **"Lock dragging in the list" says so.** A row pulled twice within 30 seconds while dragging is locked gets a notice beside it: "Allow for 10 minutes" or "Allow for 1 hour"; a cross, or a click anywhere else, leaves the lock on. Then, or after a start of the app, the lock holds again. Settings → Appearance shows until when dragging is allowed, with "Lock now". One attempt alone still does nothing.
